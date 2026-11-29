@@ -248,6 +248,9 @@ th .arrow{margin-left:4px;font-size:.65rem}
         <div class="row"><label for="dd">Trailing EOD drawdown ($)</label><input type="number" id="dd" step="50"></div>
         <div class="row"><label for="floor">Min cushion floor ($)</label><input type="number" id="floor" step="25"></div>
         <div class="row"><label for="lockAt">Trail stops at balance ($, blank = never)</label><input type="number" id="lockAt" step="100"></div>
+        <div class="row"><label for="dll">Daily loss limit ($, blank = none)</label><input type="number" id="dll" min="0" step="50"></div>
+        <div class="row"><label for="dllMode">When the daily limit is hit</label><select id="dllMode" style="font-family:var(--sans)"><option value="stop">Stop for the day (loss capped at the limit)</option><option value="fail">Fail the account</option></select></div>
+        <p class="hint">Daily loss limit: if a day's loss (or its intraday dip, with intraday dips on) reaches the limit, either the day ends at exactly minus the limit, or the run fails. Blank switches it off.</p>
         <p class="hint" id="ddHint">The floor trails the end-of-day high-water mark. With intraday dips on, any open loss that touches the floor fails the run: each trade's MAE column is how far it went against you, and trades open at the same time (from the entry and exit time columns) have their dips added together. Trades without an MAE use their closed loss. A pass whose cushion ever dipped below the cushion floor counts as a fail.</p>
       </fieldset>
       <fieldset>
@@ -482,8 +485,13 @@ function runChallenge(pnl, i0, iEnd, R, dip){
   let bal=R.startBal, hwm=R.startBal, minC=R.dd, n=0;
   for(let i=i0;i<iEnd;i++){
     let floorLine=hwm-R.dd; if(R.lockAt!=null && floorLine>R.lockAt-R.dd) floorLine=R.lockAt-R.dd;
-    const low=bal+(dip?Math.min(dip[i],pnl[i],0):Math.min(pnl[i],0));
-    bal+=pnl[i]; n++;
+    let dp=pnl[i], dLow=dip?Math.min(dip[i],pnl[i],0):Math.min(pnl[i],0);
+    if(R.dll!=null && dLow<=-R.dll){
+      if(R.dllMode==='fail'){ n++; bal-=R.dll; const c0=bal-floorLine; if(c0<minC) minC=c0; return {res:'FAIL', i, n, bal, minC, why:'Daily loss limit hit'}; }
+      dp=-R.dll; dLow=-R.dll;
+    }
+    const low=bal+dLow;
+    bal+=dp; n++;
     const c=Math.min(low,bal)-floorLine; if(c<minC) minC=c;
     if(c<=0) return {res:'FAIL', i, n, bal, minC, why:'Drawdown hit'};
     if(bal>hwm) hwm=bal;
@@ -509,13 +517,14 @@ function sequential(series, starts, R){
   const pass=out.filter(r=>r.res==='PASS'), fail=out.filter(r=>r.res==='FAIL'), to=out.filter(r=>r.res==='TIMEOUT');
   return {runs:out, pass:pass.length, fail:fail.length, timeout:to.length, total:out.length,
     medDays: median(pass.map(r=>r.n)), minCushion: pass.length?Math.min(...pass.map(r=>r.minC)):null,
-    worstDay: series.pnl.length?Math.min(...series.pnl.map((p,i)=>series.dip?Math.min(p,series.dip[i]):p)):0,
+    worstDay: series.pnl.length?Math.max((R.dll!=null&&R.dllMode!=='fail')?-R.dll:-Infinity,Math.min(...series.pnl.map((p,i)=>series.dip?Math.min(p,series.dip[i]):p))):0,
     ...worstDays(series,R)};
 }
 
 // Worst 5 days (date + value) and how many days were worse than the worst-day limit.
 function worstDays(series,R){
-  const v=series.pnl.map((p,i)=>({d:series.days[i],v:series.dip?Math.min(p,series.dip[i]):p}));
+  const cap=(R.dll!=null&&R.dllMode!=='fail')?-R.dll:-Infinity;
+  const v=series.pnl.map((p,i)=>({d:series.days[i],v:Math.max(cap,series.dip?Math.min(p,series.dip[i]):p)}));
   const worst5=v.filter(x=>x.v<0).sort((a,b)=>a.v-b.v).slice(0,5);
   const overDays=R.worstMax!=null?v.filter(x=>-x.v>R.worstMax).length:null;
   return {worst5,overDays};
@@ -673,12 +682,12 @@ function pickTop(res,R){
 (function(){
 const DAY=86400000;
 const $=id=>document.getElementById(id);
-const DEFAULTS={startBal:50000,target:53000,dd:2000,floor:250,lockAt:'',risk:1,firm:'lucid',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
+const DEFAULTS={startBal:50000,target:53000,dd:2000,floor:250,lockAt:'',dll:'',dllMode:'stop',risk:1,firm:'lucid',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
   seqFrom:'2026-01-01',seqTo:'2026-08-15',step:5,seqPassPct:87,seqMaxFails:2,seqExclTO:'1',seqMaxTOPct:25,
   mcTrials:10000,mcHorizon:300,autoHorizon:'1',mcPassPct:85,mcMaxFail:15,seed:42,
   dataFrom:'',dataTo:'',minSize:1,maxSize:5,topK:10,
   bots:{}};
-const FIELDS=['startBal','target','dd','floor','lockAt','risk','firm','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
+const FIELDS=['startBal','target','dd','floor','lockAt','dll','dllMode','risk','firm','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
 const RULE_FIELDS=['startBal','target','dd','floor','lockAt'];
 const FIRMS={lucid:{startBal:50000,target:53000,dd:2000,floor:250,lockAt:''},
   lucidFunded:{startBal:50000,target:52000,dd:2000,floor:250,lockAt:''},
@@ -715,7 +724,7 @@ function readForm(){
 }
 function updateRuleSummary(){ try{ updateVbox(); }catch(e){}
   const s=settings, usd0=x=>'$'+Math.round(+x||0).toLocaleString('en-US');
-  $('ruleSummary').innerHTML=`Start ${usd0(s.startBal)}, pass at ${usd0(s.target)} (+${usd0(s.target-s.startBal)}), trailing drawdown ${usd0(s.dd)}, cushion floor ${usd0(s.floor)}. `+
+  $('ruleSummary').innerHTML=`Start ${usd0(s.startBal)}, pass at ${usd0(s.target)} (+${usd0(s.target-s.startBal)}), trailing drawdown ${usd0(s.dd)}, cushion floor ${usd0(s.floor)}`+(+s.dll>0?`, daily loss limit ${usd0(s.dll)} (${s.dllMode==='fail'?'fails the account':'stops the day'})`:'')+`. `+
     (s.firm==='custom'?'These are custom rules. ':'')+`<a href="#" id="editRules">Change the rules in Advanced</a>`;
 }
 $('ruleSummary').addEventListener('click',e=>{ if(e.target.id==='editRules'){ e.preventDefault(); setMode('adv'); $('rules').scrollIntoView({behavior:'smooth',block:'start'}); } });
@@ -1026,7 +1035,7 @@ $('resetSettings').onclick=()=>{ if(!resetArmed){ resetArmed=true; $('resetSetti
 function setStatus(m,frac){ $('status').textContent=m; if(frac!=null) $('prog').style.width=(frac*100)+'%'; }
 function rulesForEngine(){
   const s=settings, nn=v=>v===''||v==null||isNaN(+v)?null:+v;
-  return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,
+  return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,dll:(s.dll===''||s.dll==null||!(+s.dll>0))?null:+s.dll,dllMode:s.dllMode==='fail'?'fail':'stop',
     seqPassPct:nn(s.seqPassPct),seqMaxFails:nn(s.seqMaxFails),seqExclTO:s.seqExclTO!=='0',seqMaxTOPct:nn(s.seqMaxTOPct),worstMax:nn(s.worstDayMax),noViab:s.useViab==='0',mcTrials:Math.max(100,+s.mcTrials|0),mcHorizon:Math.max(1,+s.mcHorizon|0),
     mcPassPct:nn(s.mcPassPct),mcMaxFail:nn(s.mcMaxFail),seed:+s.seed|0,minSize:Math.max(1,+s.minSize|0),maxSize:Math.max(1,+s.maxSize|0),topK:Math.max(1,+s.topK|0),
     from:toDay(s.dataFrom)??-1e9, to:toDay(s.dataTo)??1e9, useMae:s.intraday!=='0'};
