@@ -1369,7 +1369,8 @@ function renderRec(){
     <div class="rec-combo">${r.bots.map(esc).join(' + ')} <span class="pill vp adv ${ok?'good':'bad'}">${ok?'Viable':'Not viable'}</span></div>
     <p class="rec-why adv-only">${why}</p><p class="rec-why simple-only">${simpleWhy}</p>
     ${m.pass!=null?`<p class="rec-why">In simulation it passed in ${m.pass.toFixed(0)} of every 100 runs and failed in ${m.fail.toFixed(0)}, taking a median of ${m.med??'—'} trading days at ${risk}% risk per trade.</p>`:''}
-    <div class="rec-stats">${stat('Pass (Monte Carlo)',m.pass!=null?m.pass.toFixed(1)+'%':'—')}${stat('Fail (Monte Carlo)',m.fail!=null?m.fail.toFixed(1)+'%':'—')}${stat('Median days',m.med??'—')}${stat('Slow case (P90 days)',m.p90??'—')}${stat('Pass on real start dates',rate==null?'—':(rate*100).toFixed(0)+'%')}${stat('Worst single day',usd(s.worstDay))}</div>
+    <div class="rec-stats">${stat('Pass (Monte Carlo)',m.pass!=null?m.pass.toFixed(1)+'%':'—')}${stat('Fail (Monte Carlo)',m.fail!=null?m.fail.toFixed(1)+'%':'—')}${stat('Median days',m.med??'—')}${stat('Slow case (P90 days)',m.p90??'—')}${stat('Pass on real start dates',rate==null?'—':(rate*100).toFixed(0)+'%')}${stat('Worst single day',usd(s.worstDay))}${s.overDays!=null?stat('Days over worst-day limit',s.overDays):''}</div>
+    ${s.worst5&&s.worst5.length?`<p class="hint">Worst 5 days: ${s.worst5.map(x=>fmtDay(x.d)+' '+usd(x.v)).join(' · ')}</p>`:''}
     ${lastMeta.sizeActive?'<p class="hint">Each bot was first scaled so its worst loss equals 1% of the starting balance, then multiplied by the risk per trade above and rounded to whole contracts.</p>':''}${lastMeta.settings.intraday!=='0'?'<p class="hint">Intraday dips (MAE) count against the floor. Worst day is the worst intraday point.</p>':''}
     ${lastMeta.recNote?`<p class="hint">${esc(lastMeta.recNote.trim())}</p>`:''}
     <div class="btns simple-only"><button type="button" id="recAlt">Show the other options</button></div>`;
@@ -1396,7 +1397,7 @@ function renderPicks(){
       <dt>Days, median / P90</dt><dd>${m.med??'—'} / ${m.p90??'—'}</dd>
       <dt>Min cushion</dt><dd>${usd(s.minCushion)}</dd>
       <dt>P5 cushion (MC)</dt><dd>${usd(m.p5c)}</dd>
-      <dt>Worst day</dt><dd class="neg">${usd(s.worstDay)}</dd></dl></button>`; }).join('');
+      <dt>Worst day</dt><dd class="neg">${usd(s.worstDay)}${s.overDays?` (${s.overDays}d over)`:''}</dd></dl></button>`; }).join('');
 }
 $('picks').addEventListener('click',e=>{ const b=e.target.closest('.pick'); if(!b) return;
   document.querySelectorAll('.pick').forEach(x=>x.classList.toggle('sel',x===b)); showDetail(+b.dataset.i); $('detailPanel').scrollIntoView({behavior:'smooth',block:'start'}); });
