@@ -509,7 +509,16 @@ function sequential(series, starts, R){
   const pass=out.filter(r=>r.res==='PASS'), fail=out.filter(r=>r.res==='FAIL'), to=out.filter(r=>r.res==='TIMEOUT');
   return {runs:out, pass:pass.length, fail:fail.length, timeout:to.length, total:out.length,
     medDays: median(pass.map(r=>r.n)), minCushion: pass.length?Math.min(...pass.map(r=>r.minC)):null,
-    worstDay: series.pnl.length?Math.min(...series.pnl.map((p,i)=>series.dip?Math.min(p,series.dip[i]):p)):0};
+    worstDay: series.pnl.length?Math.min(...series.pnl.map((p,i)=>series.dip?Math.min(p,series.dip[i]):p)):0,
+    ...worstDays(series,R)};
+}
+
+// Worst 5 days (date + value) and how many days were worse than the worst-day limit.
+function worstDays(series,R){
+  const v=series.pnl.map((p,i)=>({d:series.days[i],v:series.dip?Math.min(p,series.dip[i]):p}));
+  const worst5=v.filter(x=>x.v<0).sort((a,b)=>a.v-b.v).slice(0,5);
+  const overDays=R.worstMax!=null?v.filter(x=>-x.v>R.worstMax).length:null;
+  return {worst5,overDays};
 }
 
 function monteCarlo(series, R, rng){
@@ -1127,7 +1136,7 @@ function renderRows(){
     const mr=verdictText(r,R)==='Viable'?[]:missReasons(r,R);
     return `<tr class="click" data-i="${i}" tabindex="0"><td class="name">${r.bots.join(' + ')}</td><td ${mr.length?`title="Not viable because ${mr.join('; ').replace(/"/g,'&quot;')}"`:''}>${verdict(r,R)}</td><td class="whynot" style="text-align:left;min-width:130px">${missList(r,R).join(', ')||'—'}</td>
     <td>${seqRate(s,R)==null?'—':(seqRate(s,R)*100).toFixed(0)+'%'}</td><td class="${s.fail?'neg':''}">${s.fail}</td><td>${s.timeout}</td>
-    <td>${s.medDays??'—'}</td><td>${money(s.minCushion)}</td><td class="neg">${money(s.worstDay)}</td>
+    <td>${s.medDays??'—'}</td><td>${money(s.minCushion)}</td><td class="neg">${money(s.worstDay)}${s.overDays?` <span class="hint">(${s.overDays}d over)</span>`:''}</td>
     <td>${m?m.pass.toFixed(1)+'%':'—'}</td><td>${m?m.fail.toFixed(1)+'%':'—'}</td><td>${m?m.timeout.toFixed(1)+'%':'—'}</td>
     <td>${m?.med??'—'}</td><td>${m?.p90??'—'}</td><td>${m?money(m.p5c):'—'}</td></tr>`; }).join('') +
     (lastResults.length>300?`<tr><td colspan="15" class="hint" style="font-family:var(--sans)">Showing the first 300 of ${lastResults.length.toLocaleString()} combos in this order.</td></tr>`:'');
@@ -1140,7 +1149,7 @@ function showDetail(i){
   $('detailPanel').hidden=false; $('detailTitle').textContent='Start dates: '+r.bots.join(' + '); $('detailTitle').dataset.i=String(i);
   const fails=r.seq.runs.filter(x=>x.res==='FAIL');
   const mrD=verdictText(r,curR)==='Viable'?[]:missReasons(r,curR);
-  $('detailKv').innerHTML=(mrD.length?`<span class="whynot" style="flex-basis:100%">Not viable because ${mrD.join('; ')}.</span>`:'')+`<span>Passes <b>${r.seq.pass}</b></span><span>Fails <b>${r.seq.fail}</b></span><span>Timeouts <b>${r.seq.timeout}</b></span><span>Worst day <b>${money(r.seq.worstDay)}</b></span>`+(fails.length?`<span>Fail starts <b>${fails.map(f=>fmtDay(f.start)).join(', ')}</b></span>`:'');
+  $('detailKv').innerHTML=(mrD.length?`<span class="whynot" style="flex-basis:100%">Not viable because ${mrD.join('; ')}.</span>`:'')+`<span>Passes <b>${r.seq.pass}</b></span><span>Fails <b>${r.seq.fail}</b></span><span>Timeouts <b>${r.seq.timeout}</b></span><span>Worst day <b>${money(r.seq.worstDay)}</b></span>`+(r.seq.overDays!=null?`<span>Days over limit <b>${r.seq.overDays}</b></span>`:'')+(r.seq.worst5&&r.seq.worst5.length?`<span style="flex-basis:100%">Worst 5 days <b>${r.seq.worst5.map(x=>fmtDay(x.d)+' '+money(x.v)).join(' · ')}</b></span>`:'')+(fails.length?`<span>Fail starts <b>${fails.map(f=>fmtDay(f.start)).join(', ')}</b></span>`:'');
   $('detailTests').innerHTML=testsTable(r,curR);
   $('detailBody').innerHTML=r.seq.runs.map(x=>`<tr><td>${fmtDay(x.start)}</td><td><span class="pill ${x.res==='PASS'?'good':x.res==='FAIL'?'bad':'warn'}">${x.res==='FAIL'&&x.why?'FAIL · '+x.why:x.res}</span></td><td>${fmtDay(x.end)}</td><td>${x.n}</td><td>${money(x.bal)}</td><td>${money(x.minC)}</td></tr>`).join('');
 }
@@ -1311,7 +1320,7 @@ function viabilityTests(r,R){
   if(R.seqPassPct!=null) t.push({short:'Real pass rate',name:'Pass rate on real start dates',val:rate==null?'—':Math.round(rate*100)+'%',limit:'at least '+R.seqPassPct+'%',ok:rate!=null&&rate*100>=R.seqPassPct});
   if(R.seqMaxFails!=null) t.push({short:'Failed starts',name:'Failed start dates',val:String(s.fail),limit:'at most '+R.seqMaxFails,ok:s.fail<=R.seqMaxFails});
   if(R.seqMaxTOPct!=null) t.push({short:'Timeouts',name:'Start dates that ran out of data',val:(s.total?Math.round(s.timeout/s.total*100):0)+'%',limit:'at most '+R.seqMaxTOPct+'%',ok:!(s.total>0&&s.timeout/s.total*100>R.seqMaxTOPct)});
-  if(R.worstMax!=null) t.push({short:'Worst day',name:'Worst single day',val:usd(s.worstDay),limit:'no worse than '+usd(-R.worstMax),ok:!(-s.worstDay>R.worstMax)});
+  if(R.worstMax!=null) t.push({short:'Worst day',name:'Worst single day',val:usd(s.worstDay)+(s.overDays!=null?' · '+s.overDays+' day'+(s.overDays===1?'':'s')+' over the limit':''),limit:'no worse than '+usd(-R.worstMax),ok:!(-s.worstDay>R.worstMax)});
   if(R.mcPassPct!=null) t.push({short:'Sim pass',name:'Simulated runs that pass',val:m?m.pass.toFixed(1)+'%':'not run',limit:'at least '+R.mcPassPct+'%',ok:m?m.pass>=R.mcPassPct:null});
   if(R.mcMaxFail!=null) t.push({short:'Sim fail',name:'Simulated runs that fail',val:m?m.fail.toFixed(1)+'%':'not run',limit:'at most '+R.mcMaxFail+'%',ok:m?m.fail<=R.mcMaxFail:null});
   return t;
@@ -1404,10 +1413,10 @@ function updateResNote(){
 function csvEsc(v){ v=v==null?'':String(v); return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 const r0=x=>x==null||isNaN(x)?'':Math.round(x), r1=x=>x==null||isNaN(x)?'':(+x).toFixed(1);
 function resultRows(results,R){
-  return results.map(r=>[r.bots.join(' + '),verdictText(r,R),missList(r,R).join('; '),r.seq.pass,r.seq.total,r.seq.fail,r.seq.timeout,r.seq.medDays??'',r0(r.seq.minCushion),r0(r.seq.worstDay),
+  return results.map(r=>[r.bots.join(' + '),verdictText(r,R),missList(r,R).join('; '),r.seq.pass,r.seq.total,r.seq.fail,r.seq.timeout,r.seq.medDays??'',r0(r.seq.minCushion),r0(r.seq.worstDay),r.seq.overDays??'',
     r.mc?r1(r.mc.pass):'',r.mc?r1(r.mc.fail):'',r.mc?r1(r.mc.timeout):'',r.mc?.med??'',r.mc?.p90??'',r.mc?r0(r.mc.p5c):'']);
 }
-const RES_HEAD=['Combo','Verdict','Tests missed','Seq passes','Start dates','Seq fails','Seq timeouts','Seq median days','Min cushion','Worst day','MC pass %','MC fail %','MC timeout %','MC median days','MC P90 days','MC P5 cushion'];
+const RES_HEAD=['Combo','Verdict','Tests missed','Seq passes','Start dates','Seq fails','Seq timeouts','Seq median days','Min cushion','Worst day','Days over worst-day limit','MC pass %','MC fail %','MC timeout %','MC median days','MC P90 days','MC P5 cushion'];
 function buildCSV(results,meta,name){
   const R=meta.R, s=meta.settings, L=[];
   L.push(['Bot Combo Simulator results']); L.push(['Run',name]); L.push(['Run date',new Date(meta.at).toLocaleString()]); L.push(['Trades file',meta.file]);
