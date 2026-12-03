@@ -140,6 +140,14 @@ th .arrow{margin-left:4px;font-size:.65rem}
 .modebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .quickrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .qf{display:flex;flex-direction:column;gap:4px}
+.firminfo{border:1px solid var(--line);border-radius:8px;background:var(--sunk);padding:10px 12px;font-size:.86rem;display:flex;flex-direction:column;gap:6px}
+.firminfo ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.firminfo .stale{color:var(--bad,#b42318)}
+.fr{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.fr li{display:flex;gap:6px;align-items:baseline}
+.frbox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.fr .i{flex:none;width:1.1em;text-align:center;font-weight:700}
+.fr .ok .i{color:var(--good,#067647)} .fr .no .i{color:var(--bad,#b42318)} .fr .na .i{color:var(--muted)}
 .qf label{color:var(--muted);font-size:.86rem}
 .qf select,.qf input{font-family:var(--sans);font-size:.95rem;padding:8px 9px}
 .dropacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -221,18 +229,15 @@ th .arrow{margin-left:4px;font-size:.65rem}
   <section class="panel" id="quick">
     <h2>2. Challenge rules</h2>
     <div class="quickrow">
-      <div class="qf"><label for="firm">Challenge</label>
-        <select id="firm">
-          <option value="lucid">Lucid Flex 50k challenge</option>
-          <option value="lucidFunded">Lucid funded, reach +$2,000</option>
-          <option value="fn">FundedNext 50k challenge</option>
-          <option value="custom">Custom (set in Advanced)</option>
-        </select></div>
+      <div class="qf"><label for="pfFirm">Prop firm</label><select id="pfFirm"></select></div>
+      <div class="qf" id="pfAcctWrap"><label for="pfAcct">Account</label><select id="pfAcct"></select></div>
+      <div class="qf" id="pfSizeWrap"><label for="pfSize">Size</label><select id="pfSize"></select></div>
       <div class="qf"><label for="risk">Risk per trade (%)</label><input type="number" id="risk" step="0.25" min="0.1"></div>
       <div class="qf"><label for="intraday">Intraday dips (MAE)</label><select id="intraday"><option value="1">Count against the floor</option><option value="0">Ignore, closed P&amp;L only</option></select></div>
       <div class="qf"><label for="autoSizeQ">Sizing</label><select id="autoSizeQ"><option value="auto">Automatic</option><option value="on">Scale each bot to 1%</option><option value="off">Use file as filed</option></select></div>
     </div>
     <p class="hint" id="ruleSummary"></p>
+    <div id="firmInfo" class="firminfo" hidden></div>
     <p class="hint" id="maeNote"></p>
   </section>
 
@@ -252,6 +257,14 @@ th .arrow{margin-left:4px;font-size:.65rem}
         <div class="row"><label for="dllMode">When the daily limit is hit</label><select id="dllMode" style="font-family:var(--sans)"><option value="stop">Stop for the day (loss capped at the limit)</option><option value="fail">Fail the account</option></select></div>
         <p class="hint">Daily loss limit: if a day's loss (or its intraday dip, with intraday dips on) reaches the limit, either the day ends at exactly minus the limit, or the run fails. Blank switches it off.</p>
         <p class="hint" id="ddHint">The floor trails the end-of-day high-water mark. With intraday dips on, any open loss that touches the floor fails the run: each trade's MAE column is how far it went against you, and trades open at the same time (from the entry and exit time columns) have their dips added together. Trades without an MAE use their closed loss. A pass whose cushion ever dipped below the cushion floor counts as a fail.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Firm rules</legend>
+        <div class="row"><label for="consPct">Consistency: best day at most (% of profit, blank = none)</label><input type="number" id="consPct" min="1" max="100" step="5"></div>
+        <div class="row"><label for="maxMinis">Max position (minis, 10 micros = 1; blank = no limit)</label><input type="number" id="maxMinis" min="0" step="1"></div>
+        <div class="row"><label for="hedgeIn">Opposite trades in one account</label><select id="hedgeIn" style="font-family:var(--sans)"><option value="none">Allowed</option><option value="same">Banned in the same contract</option><option value="corr">Banned in the same or related markets</option></select></div>
+        <div class="row"><label for="hedgeX">Opposite trades across your accounts</label><select id="hedgeX" style="font-family:var(--sans)"><option value="none">Allowed</option><option value="same">Banned in the same market (minis and micros too)</option><option value="corr">Banned in the same or related markets</option></select></div>
+        <p class="hint">Consistency: the run only passes once the best single day is at most this share of the total profit, so it can take extra days. Max position and hedging are checked from the trades: hedging needs the instrument, long/short and entry and exit time columns (a NinjaTrader trade export has them all). Related markets are grouped as stock indexes, metals, energies, rates, currencies, grains and meats, and crypto. Combos that break a rule are flagged, and the recommendation avoids them when it can.</p>
       </fieldset>
       <fieldset>
         <legend>Sizing</legend>
@@ -481,8 +494,10 @@ function buildDaily(trades, bots, mult, from, to, useMae){
 
 // one challenge run over a pnl sequence starting at index i0
 // dip (optional): worst intraday point of each day vs the start-of-day balance. Any touch of the floor fails.
+// R.cons (0-1 or null): consistency rule. A pass also needs the best single day to be at most that share of the
+// total profit; until then the run keeps trading (cd = the target was reached before consistency was met).
 function runChallenge(pnl, i0, iEnd, R, dip){
-  let bal=R.startBal, hwm=R.startBal, minC=R.dd, n=0;
+  let bal=R.startBal, hwm=R.startBal, minC=R.dd, n=0, best=0, cd=false;
   for(let i=i0;i<iEnd;i++){
     let floorLine=hwm-R.dd; if(R.lockAt!=null && floorLine>R.lockAt-R.dd) floorLine=R.lockAt-R.dd;
     let dp=pnl[i], dLow=dip?Math.min(dip[i],pnl[i],0):Math.min(pnl[i],0);
@@ -495,12 +510,14 @@ function runChallenge(pnl, i0, iEnd, R, dip){
     const c=Math.min(low,bal)-floorLine; if(c<minC) minC=c;
     if(c<=0) return {res:'FAIL', i, n, bal, minC, why:'Drawdown hit'};
     if(bal>hwm) hwm=bal;
+    if(dp>best) best=dp;
     if(bal>=R.target){
-      if(minC<R.floor) return {res:'FAIL', i, n, bal, minC, why:'Cushion below floor'};
-      return {res:'PASS', i, n, bal, minC};
+      if(R.cons!=null && best>R.cons*(bal-R.startBal)+1e-9){ cd=true; continue; }
+      if(minC<R.floor) return {res:'FAIL', i, n, bal, minC, cd, why:'Cushion below floor'};
+      return {res:'PASS', i, n, bal, minC, cd};
     }
   }
-  return {res:'TIMEOUT', i:iEnd-1, n, bal, minC};
+  return {res:'TIMEOUT', i:iEnd-1, n, bal, minC, cd};
 }
 
 function median(a){ if(!a.length) return null; const s=[...a].sort((x,y)=>x-y); const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
@@ -512,10 +529,10 @@ function sequential(series, starts, R){
     let i0=0; while(i0<days.length && days[i0]<s) i0++;
     if(i0>=days.length){ out.push({start:s,res:'TIMEOUT',end:null,n:0,bal:R.startBal,minC:R.dd}); continue; }
     const r=runChallenge(pnl,i0,days.length,R,series.dip);
-    out.push({start:s,res:r.res,end:days[r.i],n:r.n,bal:r.bal,minC:r.minC,why:r.why});
+    out.push({start:s,res:r.res,end:days[r.i],n:r.n,bal:r.bal,minC:r.minC,why:r.why,cd:r.cd});
   }
   const pass=out.filter(r=>r.res==='PASS'), fail=out.filter(r=>r.res==='FAIL'), to=out.filter(r=>r.res==='TIMEOUT');
-  return {runs:out, pass:pass.length, fail:fail.length, timeout:to.length, total:out.length,
+  return {runs:out, pass:pass.length, fail:fail.length, timeout:to.length, total:out.length, consDelayed:R.cons!=null?pass.filter(r=>r.cd).length:null,
     medDays: median(pass.map(r=>r.n)), minCushion: pass.length?Math.min(...pass.map(r=>r.minC)):null,
     worstDay: series.pnl.length?Math.max((R.dll!=null&&R.dllMode!=='fail')?-R.dll:-Infinity,Math.min(...series.pnl.map((p,i)=>series.dip?Math.min(p,series.dip[i]):p))):0,
     ...worstDays(series,R)};
@@ -532,15 +549,47 @@ function worstDays(series,R){
 
 function monteCarlo(series, R, rng){
   const p=series.pnl, q=series.dip, L=p.length; if(!L) return null;
-  let pass=0, fail=0, to=0; const d=[], cush=[]; const buf=new Float64Array(R.mcHorizon), bq=new Float64Array(R.mcHorizon);
+  let pass=0, fail=0, to=0, cdN=0; const d=[], cush=[]; const buf=new Float64Array(R.mcHorizon), bq=new Float64Array(R.mcHorizon);
   for(let t=0;t<R.mcTrials;t++){
     for(let k=0;k<R.mcHorizon;k++){ const j=(rng()*L)|0; buf[k]=p[j]; bq[k]=q?q[j]:Math.min(0,p[j]); }
     const r=runChallenge(buf,0,R.mcHorizon,R,bq);
-    if(r.res==='PASS'){pass++; d.push(r.n); cush.push(r.minC);} else if(r.res==='FAIL') fail++; else to++;
+    if(r.res==='PASS'){pass++; d.push(r.n); cush.push(r.minC); if(r.cd) cdN++;} else if(r.res==='FAIL') fail++; else to++;
   }
   const N=R.mcTrials;
-  return {pass:pass/N*100, fail:fail/N*100, timeout:to/N*100, med:median(d), p90:pct(d,0.9), p5c:pct(cush,0.05)};
+  return {pass:pass/N*100, fail:fail/N*100, timeout:to/N*100, med:median(d), p90:pct(d,0.9), p5c:pct(cush,0.05), consDelayedPct:R.cons!=null&&pass?cdN/pass*100:null};
 }
+
+// ---- firm rule checks (hedging, max contracts) ----
+// FR = {pairs:[{a,b,k:{same:[days],mm:[days],corr:[days]}}], hedgeIn, hedgeX, maxMinis}. Each pair lists the days two bots held
+// opposite positions at the same time: same = same contract, mm = mini vs micro of the same market, corr = related markets.
+const HEDGE_KINDS={in:{same:['same'],corr:['same','mm','corr']},x:{same:['same','mm'],corr:['same','mm','corr']}};
+function hedgeCheck(bots,used,FR){
+  const out={inDays:0,xDays:0,ex:[]}; if(!FR||!FR.pairs) return out;
+  const inK=HEDGE_KINDS.in[FR.hedgeIn]||[], xK=HEDGE_KINDS.x[FR.hedgeX]||[];
+  const inS=new Set(bots), usedS=new Set(used||[]), dIn=new Set(), dX=new Set();
+  for(const p of FR.pairs){
+    const inside=inS.has(p.a)&&inS.has(p.b), cross=(inS.has(p.a)&&usedS.has(p.b))||(inS.has(p.b)&&usedS.has(p.a));
+    if(inside) for(const k of inK) for(const d of p.k[k]||[]){ dIn.add(d); if(out.ex.length<3) out.ex.push({a:p.a,b:p.b,d,k,w:'in',s:p.s&&p.s[k]}); }
+    if(cross&&!inside) for(const k of xK) for(const d of p.k[k]||[]){ dX.add(d); if(out.ex.length<3) out.ex.push({a:p.a,b:p.b,d,k,w:'x',s:p.s&&p.s[k]}); }
+  }
+  out.inDays=dIn.size; out.xDays=dX.size; return out;
+}
+// Biggest position held at once (in minis; 10 micros = 1 mini) across the combo's bots, and the days over the limit.
+// With entry and exit times trades that overlap are added up; without them each trade is taken on its own.
+function contractCheck(trades,bots,FR){
+  const set=new Set(bots), byDay=new Map(); let any=false, timed=true;
+  for(const t of trades){ if(!set.has(t.bot)||t.me==null) continue; any=true; if(t.et==null||t.xt==null) timed=false; if(!byDay.has(t.d)) byDay.set(t.d,[]); byDay.get(t.d).push(t); }
+  if(!any) return null;
+  let peak=0, over=0, worstD=null; const lim=FR&&FR.maxMinis!=null?FR.maxMinis:null;
+  for(const [d,ts] of byDay){ let m=0;
+    if(ts.every(t=>t.et!=null&&t.xt!=null)){ const ev=[]; for(const t of ts){ ev.push([t.et,1,t.me]); ev.push([t.xt,0,t.me]); }
+      ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); let cur=0; for(const e of ev){ cur+=e[1]?e[2]:-e[2]; if(cur>m) m=cur; } }
+    else for(const t of ts) if(t.me>m) m=t.me;
+    m=Math.round(m*10)/10; if(m>peak){ peak=m; worstD=d; } if(lim!=null&&m>lim+1e-9) over++; }
+  return {peak,over,day:worstD,timed};
+}
+function firmChecks(trades,bots,used,FR){ if(!FR) return null; return {hedge:hedgeCheck(bots,used,FR),ct:contractCheck(trades,bots,FR)}; }
+function rulesClean(fc,FR){ if(!fc) return true; if(fc.hedge.inDays||fc.hedge.xDays) return false; if(fc.ct&&FR.maxMinis!=null&&fc.ct.over) return false; return true; }
 
 let CUR_R={};
 function seqRate(s,R){ R=R||CUR_R; const d=R.seqExclTO?s.pass+s.fail:s.total; return d>0?s.pass/d:null; }
@@ -558,7 +607,7 @@ function rankKey(s){ return [-(seqRate(s)??-1), s.fail, s.medDays==null?1e9:s.me
 function cmp(a,b){ const x=rankKey(a.seq), y=rankKey(b.seq); for(let i=0;i<x.length;i++){ if(x[i]!==y[i]) return x[i]-y[i]; } return 0; }
 
 self.onmessage = (e)=>{
-  const {trades, R, bots, mult, starts, mode} = e.data; CUR_R=R;
+  const {trades, R, bots, mult, starts, mode, FR} = e.data; CUR_R=R;
   const from=R.from, to=R.to;
   const post=(m)=>self.postMessage(m);
   if(mode==='accounts'){ runAccounts(e.data,R,from,to,post); return; }
@@ -567,7 +616,7 @@ self.onmessage = (e)=>{
     const seq=sequential(series,starts,R);
     post({type:'progress',frac:.3,msg:'Sequential done. Running Monte Carlo…'});
     const mc=monteCarlo(series,R,mulberry32(R.seed));
-    post({type:'done',results:[{bots,seq,mc}]});
+    post({type:'done',results:[{bots,seq,mc,fc:firmChecks(trades,bots,e.data.used,FR)}]});
     return;
   }
   // optimize
@@ -593,19 +642,23 @@ self.onmessage = (e)=>{
   idx.forEach((i,k)=>{
     const series=buildDaily(trades,res[i].bots,mult,from,to,R.useMae);
     res[i].mc=monteCarlo(series,R,mulberry32(R.seed));
+    res[i].fc=firmChecks(trades,res[i].bots,e.data.used,FR);
     post({type:'progress',frac:.5+(k+1)/idx.length*.5,msg:`Monte Carlo: ${k+1} of ${idx.length} combos`});
   });
   const out={type:'done',results:res,total:all.length,mcCount:idx.length};
-  if(mode==='best'){ out.picks=pickTop(res,R); if(e.data.wantRec) out.rec=recommend(res,R,new Set(e.data.used||[])); }
+  if(mode==='best'){ out.picks=pickTop(res,R,FR); if(e.data.wantRec) out.rec=recommend(res,R,new Set(e.data.used||[]),FR); }
   post(out);
 };
 
 // One recommendation. Prefer combos that meet both viability tests, then share as few bots as possible with the
 // bots already running elsewhere (at most 1, then at most 2, then any). Within a tier, best mix of Monte Carlo
 // pass rate and speed. Falls back to seq-only viable, then to the best available, and says which it used.
-function recommend(res,R,used){
-  const all=res.map((r,i)=>({r,i,sh:r.bots.filter(b=>used.has(b))})).filter(x=>x.r.mc);
-  if(!all.length) return null;
+function recommend(res,R,used,FR){
+  const every=res.map((r,i)=>({r,i,sh:r.bots.filter(b=>used.has(b))})).filter(x=>x.r.mc);
+  if(!every.length) return null;
+  // Combos that break a firm rule (hedging, max contracts) are only used when no other combo is left.
+  const clean=every.filter(x=>rulesClean(x.r.fc,FR));
+  const all=clean.length?clean:every, ruleNote=FR&&clean.length<every.length?(clean.length?'filtered':'none-clean'):null;
   const viable=all.filter(x=>seqViable(x.r.seq,R)&&mcViable(x.r.mc,R));
   const seqOnly=all.filter(x=>seqViable(x.r.seq,R));
   for(const [basis,arr] of [['viable',viable],['seq',seqOnly],['none',all]]){
@@ -614,7 +667,7 @@ function recommend(res,R,used){
       const rp=[...c].sort((a,b)=>b.r.mc.pass-a.r.mc.pass), rm=[...c].sort((a,b)=>(a.r.mc.med??1e9)-(b.r.mc.med??1e9));
       const score=x=>rp.indexOf(x)+rm.indexOf(x);
       c.sort((a,b)=>score(a)-score(b)||(b.r.mc.p5c??-1e9)-(a.r.mc.p5c??-1e9)||a.i-b.i);
-      return {idx:c[0].i,basis,sharedBots:c[0].sh,tier:L,poolSize:c.length,viableCount:viable.length};
+      return {idx:c[0].i,basis,sharedBots:c[0].sh,tier:L,poolSize:c.length,viableCount:viable.length,ruleNote,ruleDropped:every.length-clean.length};
     }
   }
   return null;
@@ -652,15 +705,17 @@ function runAccounts(data,R,from,to,post){
     if(passes===accs.length) jAll++; if(fails===1) jOne++; if(fails>=2) jTwo++; failSum+=fails;
     if(t%1000===999) post({type:'progress',frac:(t+1)/N,msg:`Monte Carlo: ${t+1} of ${N} trials`});
   }
-  post({type:'done',accounts:accs.map((a,k)=>({seq:seqs[k],mc:{pass:per[k].pass/N*100,fail:per[k].fail/N*100,timeout:per[k].to/N*100,med:median(per[k].d)}})),
+  const FR=data.FR, fcs=accs.map((a,k)=>{ if(!FR) return null; const others=accs.filter((_,j)=>j!==k).flatMap(b=>b.bots); return {hedge:hedgeCheck(a.bots,others,FR),ct:contractCheck(data.acctTrades[k],a.bots,FR)}; });
+  post({type:'done',accounts:accs.map((a,k)=>({fc:fcs[k],seq:seqs[k],mc:{pass:per[k].pass/N*100,fail:per[k].fail/N*100,timeout:per[k].to/N*100,med:median(per[k].d)}})),
     joint:{allPass:jAll/N*100,oneFail:jOne/N*100,twoFail:jTwo/N*100,expFails:failSum/N,seqAll,starts:starts.length},bad});
 }
 
 // Safest: fewest seq fails, then lowest MC fail %, highest MC pass %, highest P5 cushion.
 // Fastest: lowest MC median days to pass, then lowest seq median days, then highest MC pass %.
 // Balanced: lowest sum of (rank by MC pass %) + (rank by MC median days); kept different from the other two when possible.
-function pickTop(res,R){
-  const withMc=res.map((r,i)=>({r,i})).filter(x=>x.r.mc);
+function pickTop(res,R,FR){
+  const withMcAll=res.map((r,i)=>({r,i})).filter(x=>x.r.mc), cleanAll=withMcAll.filter(x=>rulesClean(x.r.fc,FR));
+  const withMc=cleanAll.length?cleanAll:withMcAll;
   let pool=withMc.filter(x=>seqViable(x.r.seq,R)&&mcViable(x.r.mc,R)), basis='viable';
   if(!pool.length){ pool=withMc.filter(x=>seqViable(x.r.seq,R)); basis='seq'; }
   if(!pool.length){ pool=withMc; basis='none'; }
@@ -682,16 +737,48 @@ function pickTop(res,R){
 (function(){
 const DAY=86400000;
 const $=id=>document.getElementById(id);
-const DEFAULTS={startBal:50000,target:53000,dd:2000,floor:250,lockAt:'',dll:'',dllMode:'stop',risk:1,firm:'lucid',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
+const DEFAULTS={startBal:50000,target:53000,dd:2000,floor:250,lockAt:52100,dll:'',dllMode:'stop',consPct:40,maxMinis:4,hedgeIn:'same',hedgeX:'corr',risk:1,firm:'lucid',acct:'flexEval',size:'50000',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
   seqFrom:'2026-01-01',seqTo:'2026-08-15',step:5,seqPassPct:87,seqMaxFails:2,seqExclTO:'1',seqMaxTOPct:25,
   mcTrials:10000,mcHorizon:300,autoHorizon:'1',mcPassPct:85,mcMaxFail:15,seed:42,
   dataFrom:'',dataTo:'',minSize:1,maxSize:5,topK:10,
   bots:{}};
-const FIELDS=['startBal','target','dd','floor','lockAt','dll','dllMode','risk','firm','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
-const RULE_FIELDS=['startBal','target','dd','floor','lockAt'];
-const FIRMS={lucid:{startBal:50000,target:53000,dd:2000,floor:250,lockAt:''},
-  lucidFunded:{startBal:50000,target:52000,dd:2000,floor:250,lockAt:''},
-  fn:{startBal:50000,target:52500,dd:1500,floor:250,lockAt:''}};
+const FIELDS=['startBal','target','dd','floor','lockAt','dll','dllMode','consPct','maxMinis','hedgeIn','hedgeX','risk','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
+// Prop firm presets. Each firm's rules were read from its official help pages on the date in "checked".
+// Firms change their rules, so the page warns when a firm's rules have not been checked for 60 days.
+// A preset fills the account fields; the cushion floor, risk and the daily loss limit mode stay the trader's own.
+const RULE_FIELDS=['startBal','target','dd','lockAt','consPct','maxMinis','hedgeIn','hedgeX'];
+const PROP={
+  lucid:{name:'Lucid Trading',checked:'2026-12-03',hedgeIn:'same',hedgeX:'corr',
+    hedge:'No opposite positions in the same contract, in one account or across accounts (a mini against a micro counts across accounts, but is allowed in one account). No opposite positions in related markets across accounts, for example long ES on one account and short NQ on another. First offence: the accounts are reset to the prior day\'s balance (drawdown used is not given back) and lose on-demand payouts. Repeat offences breach every account involved.',
+    notes:['News trading is allowed on Flex, Pro and Direct (not on LucidDaily).','Bots and trade copiers are allowed.','Positions are closed automatically at 4:45 PM ET, Monday to Friday. That is not a fail.','The daily loss limit is optional, chosen at checkout. Set it under Advanced if you have one.'],
+    sources:[['Hedging','https://support.lucidtrading.com/en/articles/11404734-prohibited-hedging'],['Evaluation','https://support.lucidtrading.com/en/articles/12945790-lucidflex-evaluation-account'],['Funded','https://support.lucidtrading.com/en/articles/12945795-lucidflex-funded-account'],['Drawdown','https://support.lucidtrading.com/en/articles/12945815-lucidflex-drawdown'],['Consistency','https://support.lucidtrading.com/en/articles/12945805-lucidflex-consistency-percentage'],['Scaling','https://support.lucidtrading.com/en/articles/12945808-lucidflex-scaling-plan'],['Other activities','https://support.lucidtrading.com/en/articles/11404728-other-trading-activities'],['Trading times','https://support.lucidtrading.com/en/articles/11404729-allowed-trading-times']],
+    accts:{
+      flexEval:{name:'LucidFlex evaluation',cons:40,note:'Pass at the target with the best day at most 40% of the profit (50% with the add-on). The drawdown stops trailing once the balance passes start + drawdown + $100, and then stays at start + $100.',
+        sizes:{25000:{target:26250,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4},100000:{target:106000,dd:3000,lockAt:103100,maxMinis:6},150000:{target:159000,dd:4500,lockAt:154600,maxMinis:10}}},
+      flexFunded:{name:'LucidFlex funded (goal: lock the drawdown)',cons:null,note:'No consistency rule. The goal is set to the balance where the drawdown locks; change it under Advanced. Max position grows with profit (scaling plan); the check uses the starting limit.',
+        sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:1,scale:[[0,1],[1000,2]]},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:2,scale:[[0,2],[1000,3],[2000,4]]},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:3,scale:[[0,3],[1000,4],[2000,5],[3000,6]]},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:4,scale:[[0,4],[1000,5],[2000,6],[3000,8],[4500,10]]}}}}},
+  fundednext:{name:'FundedNext Futures',checked:'2026-12-03',hedgeIn:'corr',hedgeX:'corr',
+    hedge:'No opposite positions in the same market or related markets, in one account or across accounts (for example long NQ and short MNQ, or long ES and short YM), and none across firms or with other traders. Penalty: suspension and disqualification; all challenge accounts can be cancelled without refund.',
+    notes:['No explicit news ban, but no trading in extreme gaps, low liquidity, or within 2% of the CME daily price limit.','Bots and copying between your own accounts are allowed.','All positions must be closed before the end of the trading day.','A challenge with no trade for 30 days becomes inactive.'],
+    sources:[['Terms','https://fundednext.com/futures-challenge-terms'],['Prohibited strategies','https://helpfutures.fundednext.com/en/articles/14298337'],['Flex challenge','https://helpfutures.fundednext.com/en/articles/17229829-fundednext-futures-flex-challenge-all-rules'],['Flex funded','https://helpfutures.fundednext.com/en/articles/17229848-fundednext-futures-flex-fundednext-account-all-rules'],['Rapid Daily','https://helpfutures.fundednext.com/en/articles/18568768-fundednext-futures-rapid-daily']],
+    accts:{
+      flexChallenge:{name:'Flex challenge',cons:40,note:'Best day at most 40% of the profit. No daily loss limit. The drawdown locks at start + $100.',
+        sizes:{50000:{target:52500,dd:1500,lockAt:51600,maxMinis:3},100000:{target:105000,dd:2500,lockAt:102600,maxMinis:5},150000:{target:158000,dd:4000,lockAt:154100,maxMinis:8}}},
+      flexFunded:{name:'Flex funded (goal: lock the drawdown)',cons:null,note:'No consistency rule and no daily loss limit. The goal is set to the balance where the drawdown locks.',
+        sizes:{50000:{target:51600,dd:1500,lockAt:51600,maxMinis:3},100000:{target:102600,dd:2500,lockAt:102600,maxMinis:5},150000:{target:154100,dd:4000,lockAt:154100,maxMinis:8}}},
+      rapidDaily:{name:'Rapid Daily challenge',cons:null,dllMode:'stop',note:'Daily loss limit is on. No consistency rule. The drawdown locks at start + $100.',
+        sizes:{25000:{target:26500,dd:1000,lockAt:26100,dll:500,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,dll:1000,maxMinis:4},100000:{target:105000,dd:2500,lockAt:102600,dll:1250,maxMinis:6}}}}}
+};
+function presetOf(f,a,z){ const F=PROP[f], A=F&&F.accts[a], Z=A&&A.sizes[z]; if(!Z) return null;
+  return {startBal:+z,target:Z.target,dd:Z.dd,lockAt:Z.lockAt??'',consPct:A.cons??'',maxMinis:Z.maxMinis??'',hedgeIn:F.hedgeIn,hedgeX:F.hedgeX}; }
+// Older saved settings named one of three fixed presets
+function migrateFirm(){ if(settings._mig==null) return;
+  const old={lucid:['lucid','flexEval','50000'],lucidFunded:['lucid','flexFunded','50000'],fn:['fundednext','flexChallenge','50000']}[settings._mig]; delete settings._mig;
+  if(old){ [settings.firm,settings.acct,settings.size]=old; applyPreset(); }
+  else Object.assign(settings,{firm:'custom',consPct:'',maxMinis:'',hedgeIn:'none',hedgeX:'none'}); }
+function applyPreset(){ const P=presetOf(settings.firm,settings.acct,settings.size); if(!P) return;
+  Object.assign(settings,P); const A=PROP[settings.firm].accts[settings.acct], Z=A.sizes[settings.size];
+  settings.dll=Z.dll??''; if(A.dllMode) settings.dllMode=A.dllMode; }
 const STORE='botComboSim.settings.v2';
 const MAPS='botComboSim.maps.v1';
 
@@ -700,17 +787,40 @@ let files=[];      // loaded files: {id,name,headers,rows,map,order,nameOverride
 let allTrades=[];  // every trade from every file, unsized: [{bot,d,p}]
 let botStats=[];   // [{bot,n,total,worst}] from the unsized trades
 let normMap=new Map(); let sizeActive=false; let sizeInfoText='';
-let worker=null; let lastResults=[]; let lastStarts=[];
+let worker=null; let lastResults=[]; let lastStarts=[]; let lastFR=null;
 
-function load(){ try{ const s=JSON.parse(localStorage.getItem(STORE)); if(s) return Object.assign(structuredClone(DEFAULTS),s,{bots:Object.assign({},DEFAULTS.bots,s.bots||{})}); }catch(e){} return structuredClone(DEFAULTS); }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(STORE)); if(s) return Object.assign(structuredClone(DEFAULTS),s,{bots:Object.assign({},DEFAULTS.bots,s.bots||{})},s.hedgeX===undefined?{_mig:s.firm||'custom'}:{}); }catch(e){} return structuredClone(DEFAULTS); }
 function save(){ try{ localStorage.setItem(STORE,JSON.stringify(settings)); }catch(e){} $('settingsText').value=JSON.stringify(settings,null,1); }
 
 function sameRules(S,P){ return RULE_FIELDS.every(k=>String(S[k]??'')===String(P[k]??'')); }
-function detectFirm(){ const k=Object.keys(FIRMS).find(k=>sameRules(settings,FIRMS[k])); settings.firm=k||'custom'; }
+// The preset stays selected while the account fields still match it; any change to them makes the rules custom.
+function detectFirm(){ if(settings.firm==='custom') return; const P=presetOf(settings.firm,settings.acct,settings.size); if(!P||!sameRules(settings,P)) settings.firm='custom'; }
+function fillFirmSelects(){
+  const f=settings.firm, F=PROP[f];
+  $('pfFirm').innerHTML=Object.entries(PROP).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join('')+'<option value="custom">Custom (set in Advanced)</option>';
+  $('pfFirm').value=f in PROP?f:'custom';
+  $('pfAcctWrap').hidden=$('pfSizeWrap').hidden=!F;
+  if(F){ $('pfAcct').innerHTML=Object.entries(F.accts).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join(''); $('pfAcct').value=settings.acct;
+    $('pfSize').innerHTML=Object.keys(F.accts[settings.acct].sizes).map(z=>`<option value="${z}">$${(+z/1000)}k</option>`).join(''); $('pfSize').value=settings.size; }
+}
+function daysSince(iso){ return Math.floor((Date.now()-Date.parse(iso+'T00:00:00Z'))/DAY); }
+function renderFirmInfo(){
+  const box=$('firmInfo'), F=PROP[settings.firm];
+  if(!F){ box.hidden=true; box.innerHTML=''; return; }
+  const A=F.accts[settings.acct], Z=A.sizes[settings.size], age=daysSince(F.checked);
+  const sc=Z.scale?' Max position by profit: '+Z.scale.map(([p,m])=>`${m} mini${m===1?'':'s'} from +$${p.toLocaleString('en-US')}`).join(', ')+'.':'';
+  box.hidden=false;
+  box.innerHTML=`<div><b>${esc(F.name)} rules</b>, checked ${fmtLong(F.checked)}.${age>60?` <span class="stale">That was ${age} days ago. Firms change their rules, so check the sources before relying on these.</span>`:''}</div>
+    <div>${esc(A.note)} Max position ${Z.maxMinis} mini${Z.maxMinis===1?'':'s'} (${Z.maxMinis*10} micros).${sc}</div>
+    <details><summary>Hedging and other rules</summary><ul><li><b>Hedging:</b> ${esc(F.hedge)}</li>${F.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+    <div class="hint">Sources: ${F.sources.map(([l,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</div></details>`;
+}
+function fmtLong(iso){ return new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
 function autoWorst(){ if(settings.worstAuto!==false) settings.worstDayMax=Math.max(0,(+settings.dd||0)-(+settings.floor||0)); }
 function fillForm(){
-  detectFirm(); autoWorst();
+  migrateFirm(); detectFirm(); autoWorst();
   for(const f of FIELDS){ $(f).value=settings[f]; }
+  fillFirmSelects(); renderFirmInfo();
   if($('autoSizeQ')) $('autoSizeQ').value=settings.autoSize;
   updateStartCount(); updateSizing(); updateRuleSummary(); applyMode(); updateMaeNote(); save();
 }
@@ -724,17 +834,28 @@ function readForm(){
 }
 function updateRuleSummary(){ try{ updateVbox(); }catch(e){}
   const s=settings, usd0=x=>'$'+Math.round(+x||0).toLocaleString('en-US');
-  $('ruleSummary').innerHTML=`Start ${usd0(s.startBal)}, pass at ${usd0(s.target)} (+${usd0(s.target-s.startBal)}), trailing drawdown ${usd0(s.dd)}, cushion floor ${usd0(s.floor)}`+(+s.dll>0?`, daily loss limit ${usd0(s.dll)} (${s.dllMode==='fail'?'fails the account':'stops the day'})`:'')+`. `+
+  $('ruleSummary').innerHTML=`Start ${usd0(s.startBal)}, pass at ${usd0(s.target)} (+${usd0(s.target-s.startBal)}), trailing drawdown ${usd0(s.dd)}, cushion floor ${usd0(s.floor)}`+(+s.dll>0?`, daily loss limit ${usd0(s.dll)} (${s.dllMode==='fail'?'fails the account':'stops the day'})`:'')+(+s.consPct>0?`, best day at most ${+s.consPct}% of profit`:'')+(+s.maxMinis>0?`, max ${+s.maxMinis} mini${+s.maxMinis===1?'':'s'}`:'')+`. `+
     (s.firm==='custom'?'These are custom rules. ':'')+`<a href="#" id="editRules">Change the rules in Advanced</a>`;
 }
 $('ruleSummary').addEventListener('click',e=>{ if(e.target.id==='editRules'){ e.preventDefault(); setMode('adv'); $('rules').scrollIntoView({behavior:'smooth',block:'start'}); } });
-$('firm').addEventListener('change',()=>{ const P=FIRMS[$('firm').value]; if(P){ Object.assign(settings,P); fillForm(); setStatus('Rules set: '+$('firm').selectedOptions[0].textContent+'.'); } });
+function onPreset(e){ const id=e.target.id;
+  if(id==='pfFirm'){ const f=e.target.value; settings.firm=f;
+    if(PROP[f]){ if(!PROP[f].accts[settings.acct]) settings.acct=Object.keys(PROP[f].accts)[0]; } }
+  if(id==='pfAcct') settings.acct=e.target.value;
+  if(id==='pfSize') settings.size=e.target.value;
+  const F=PROP[settings.firm];
+  if(F){ const sz=Object.keys(F.accts[settings.acct].sizes); if(!sz.includes(String(settings.size))) settings.size=sz.includes('50000')?'50000':sz[0];
+    applyPreset(); fillForm(); setStatus(`Rules set: ${F.name}, ${F.accts[settings.acct].name}, $${+settings.size/1000}k.`); }
+  else { fillForm(); setStatus('Custom rules: set them in Advanced.'); }
+  renderBots(); refreshJudgement(); }
+['pfFirm','pfAcct','pfSize'].forEach(id=>$(id).addEventListener('change',onPreset));
 function onRulesInput(e){
   if(!e.target.closest('#rules,#quick')) return;
-  if(e.target.id==='firm') return;
+  if(['pfFirm','pfAcct','pfSize'].includes(e.target.id)) return;
   readForm();
   if(e.target.id==='worstDayMax') settings.worstAuto=false;
-  if(RULE_FIELDS.includes(e.target.id)){ detectFirm(); $('firm').value=settings.firm; if(e.target.id==='dd'||e.target.id==='floor'){ autoWorst(); $('worstDayMax').value=settings.worstDayMax; } }
+  if(RULE_FIELDS.includes(e.target.id)){ const was=settings.firm; detectFirm(); if(was!==settings.firm){ fillFirmSelects(); renderFirmInfo(); } }
+  if(e.target.id==='dd'||e.target.id==='floor'){ autoWorst(); $('worstDayMax').value=settings.worstDayMax; }
   if(e.target.id==='useViab') applyMode();
   if(e.target.id==='autoSizeQ'){ settings.autoSize=e.target.value; $('autoSize').value=e.target.value; }
   if(e.target.id==='autoSize') $('autoSizeQ').value=settings.autoSize;
@@ -744,7 +865,7 @@ function onRulesInput(e){
   updateStartCount(); updateSizing(); updateRuleSummary(); renderBots(); renderFileReport(); if(e.target.id==='startBal'||e.target.id==='autoSize'||e.target.id==='autoSizeQ') renderPf(); refreshJudgement(); save();
 }
 document.querySelector('.wrap').addEventListener('input',onRulesInput);
-document.querySelector('.wrap').addEventListener('change',e=>{ if(['autoSize','autoSizeQ','useViab','intraday'].includes(e.target.id)) onRulesInput(e); });
+document.querySelector('.wrap').addEventListener('change',e=>{ if(['autoSize','autoSizeQ','useViab','intraday','hedgeIn','hedgeX','dllMode'].includes(e.target.id)) onRulesInput(e); });
 
 // ---------- Simple / Advanced ----------
 function applyMode(){ const w=document.querySelector('.wrap'); const adv=settings.mode==='adv'; w.classList.toggle('noviab',settings.useViab==='0');
@@ -798,7 +919,9 @@ function guessMap(headers){
   const qty=opt(['contracts','qty','quantity','size','lots','volume'],null);
   const et=opt(['entry time','entry datetime','open time','entry date time'],/^entry.*time/);
   const xt=opt(['exit time','exit datetime','close time','exit date time'],/^exit.*time/);
-  return {bot,date,pnl,mae,qty,et,xt};
+  const ins=opt(['instrument','symbol','contract','ticker','market','product'],/instrument|symbol/);
+  const dir=opt(['market pos','market position','direction','side','long/short','long short','position','buy/sell','action','type'],/market pos|direction|^side$/);
+  return {bot,date,pnl,mae,qty,et,xt,ins,dir};
 }
 function parseMoney(s){
   if(s==null) return null; s=String(s).trim(); if(!s) return null;
@@ -839,18 +962,35 @@ function parseStamp(s,order){
   let h=+m[4]; const ap=m[7]&&m[7].toLowerCase(); if(ap==='pm'&&h<12) h+=12; if(ap==='am'&&h===12) h=0;
   return Date.UTC(y,mo-1,d,h,+m[5])/60000;
 }
+// ---------- instruments ----------
+// Micro (and other smaller) contracts as a share of the full-size one, and the groups firms treat as related markets.
+const SMALL={MES:['ES',.1],MNQ:['NQ',.1],MYM:['YM',.1],M2K:['RTY',.1],MGC:['GC',.1],SIL:['SI',.2],SIC:['SI',.1],MHG:['HG',.1],MCL:['CL',.1],QM:['CL',.5],MNG:['NG',.1],QG:['NG',.25],
+  MBT:['BTC',.1],MET:['ETH',.1],M6E:['6E',.1],M6B:['6B',.1],M6A:['6A',.1],M6C:['6C',.1],M6J:['6J',.1],M6S:['6S',.1],E7:['6E',.5],J7:['6J',.5],XC:['ZC',.2],XW:['ZW',.2],XK:['ZS',.2],MBTC:['BTC',.1],MXP:['6M',.1],'10Y':['ZN',.1]};
+const GROUPS={'stock indexes':['ES','NQ','YM','RTY','EMD','NKD','FDAX','FESX'],metals:['GC','SI','HG','PL','PA'],energies:['CL','NG','RB','HO','BZ'],
+  rates:['ZB','ZN','ZF','ZT','UB','TN','SR3','GE'],currencies:['6E','6B','6J','6A','6C','6S','6N','6M','DX'],'grains and meats':['ZC','ZS','ZW','ZL','ZM','KE','LE','HE','GF'],crypto:['BTC','ETH']};
+const GROUP_OF={}; for(const [g,l] of Object.entries(GROUPS)) for(const x of l) GROUP_OF[x]=g;
+const KNOWN=new Set([...Object.keys(SMALL),...Object.keys(GROUP_OF)]);
+// "NQ 03-26", "MNQZ5", "/ESH26", "ES.CME", "@NQ" all become the bare root (NQ, MNQ, ES).
+function symRoot(v){ if(v==null) return null; let x=String(v).trim().toUpperCase(); if(!x) return null;
+  x=x.replace(/^[\/@]+/,'').split(/[\s.:_]/)[0]; if(KNOWN.has(x)) return x;
+  const m=/^([A-Z0-9]{1,5}?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(x); if(m&&KNOWN.has(m[1])) return m[1];
+  return x; }
+function baseOf(s){ return SMALL[s]?SMALL[s][0]:s; }
+function sizeOf(s){ return SMALL[s]?SMALL[s][1]:1; }
+function parseDir(v){ v=String(v||'').trim().toLowerCase(); if(/^(long|buy|bot|b|l)\b/.test(v)) return 1; if(/^(short|sell|sld|sold|s)\b/.test(v)) return -1; return null; }
 function fileBotName(name){ return name.replace(/\.[^.]+$/,'').trim(); }
 function mapSig(headers){ return headers.map(hnorm).join('|'); }
 function loadMaps(){ try{ return JSON.parse(localStorage.getItem(MAPS))||{}; }catch(e){ return {}; } }
 function rememberMap(f){ const all=loadMaps(); const h=f.headers;
-  all[mapSig(h)]={bot:f.map.bot>=0?h[f.map.bot]:null,date:f.map.date>=0?h[f.map.date]:null,pnl:f.map.pnl>=0?h[f.map.pnl]:null,order:f.order};
+  const nm=i=>i>=0?h[i]:null;
+  all[mapSig(h)]={bot:nm(f.map.bot),date:nm(f.map.date),pnl:nm(f.map.pnl),ins:nm(f.map.ins),dir:nm(f.map.dir),order:f.order};
   try{ localStorage.setItem(MAPS,JSON.stringify(all)); }catch(e){} }
 function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function applyHeaders(f,t){ // set a file's table and guess (or recall) its columns
   f.headers=t.headers; f.rows=t.rows; f.map=guessMap(t.headers);
   const saved=loadMaps()[mapSig(t.headers)];
   if(saved){ const ix=h=>h==null?-1:t.headers.findIndex(x=>x===h);
-    const m={bot:ix(saved.bot),date:ix(saved.date),pnl:ix(saved.pnl)}; if(m.date>=0&&m.pnl>=0){ f.map=Object.assign(f.map,m); if(saved.order) f.order=saved.order; } }
+    const m={bot:ix(saved.bot),date:ix(saved.date),pnl:ix(saved.pnl)}; if(saved.ins!==undefined) m.ins=ix(saved.ins); if(saved.dir!==undefined) m.dir=ix(saved.dir); if(m.date>=0&&m.pnl>=0){ f.map=Object.assign(f.map,m); if(saved.order) f.order=saved.order; } }
 }
 function buildFile(text,name){
   if(/\.xls[xmb]?$/i.test(name)||String(text).slice(0,2)==='PK') throw new Error('This looks like an Excel file but could not be read as one. Save it as .xlsx or CSV and try again.');
@@ -892,7 +1032,8 @@ function processFile(f){
       const w=(d+4)%7, day=w===0?d+1:w===6?d+2:d;
       const num=i=>{ if(i==null||i<0) return null; const v=parseMoney(r[i]); return v==null?null:Math.abs(v); };
       const c=num(map.qty), mae=num(map.mae), et=parseStamp(map.et>=0?r[map.et]:null,order), xt=parseStamp(map.xt>=0?r[map.xt]:null,order);
-      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt}); st.read++; }
+      const ins=map.ins>=0?symRoot(r[map.ins]):null, dir=map.dir>=0?parseDir(r[map.dir]):null;
+      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt,ins,dir}); st.read++; }
   }
   f.trades=out; f.stats=st; f.botsIn=[...new Set(out.map(t=>t.bot))];
 }
@@ -907,7 +1048,28 @@ function readFiles(list,replace){
     if(errs.length){ $('fileInfo').textContent=errs.join(' '); }
   });
 }
-function rebuildTrades(){ allTrades=[]; for(const f of files) for(const t of f.trades) allTrades.push(t); }
+function rebuildTrades(){ allTrades=[]; for(const f of files) for(const t of f.trades) allTrades.push(t); computeHedges(); }
+// For every pair of bots: the days they held opposite positions at the same time, by kind (same contract, mini vs micro
+// of one market, related markets). Uses only trades with instrument, long/short and entry and exit times.
+let hedgePairs=[], hedgeInfo={n:0,of:0};
+function computeHedges(){
+  const tr=allTrades.filter(t=>t.ins&&t.dir&&t.et!=null&&t.xt!=null), byDay=new Map(), P=new Map();
+  hedgeInfo={n:tr.length,of:allTrades.length};
+  for(const t of tr){ if(!byDay.has(t.d)) byDay.set(t.d,[]); byDay.get(t.d).push(t); }
+  for(const [d,ts] of byDay){ ts.sort((a,b)=>a.et-b.et);
+    for(let i=0;i<ts.length;i++){ const t=ts[i];
+      for(let j=i+1;j<ts.length;j++){ const u=ts[j]; if(u.et>=t.xt) break;
+        if(u.bot===t.bot||u.dir===t.dir) continue;
+        const k=t.ins===u.ins?'same':baseOf(t.ins)===baseOf(u.ins)?'mm':(GROUP_OF[baseOf(t.ins)]&&GROUP_OF[baseOf(t.ins)]===GROUP_OF[baseOf(u.ins)])?'corr':null; if(!k) continue;
+        const [a,b]=t.bot<u.bot?[t,u]:[u,t], key=a.bot+'\u0001'+b.bot;
+        if(!P.has(key)) P.set(key,{a:a.bot,b:b.bot,k:{same:new Set(),mm:new Set(),corr:new Set()},s:{}});
+        const p=P.get(key); p.k[k].add(d); if(!p.s[k]) p.s[k]=`${a.dir>0?'long':'short'} ${a.ins} vs ${b.dir>0?'long':'short'} ${b.ins}`; } } }
+  hedgePairs=[...P.values()].map(p=>({a:p.a,b:p.b,s:p.s,k:{same:[...p.k.same].sort((x,y)=>x-y),mm:[...p.k.mm].sort((x,y)=>x-y),corr:[...p.k.corr].sort((x,y)=>x-y)}}));
+}
+// What the engine needs to check firm rules for the current settings, or null when no rule is set.
+function firmRules(){ const s=settings, mm=+s.maxMinis>0?+s.maxMinis:null;
+  if(s.hedgeIn==='none'&&s.hedgeX==='none'&&mm==null) return null;
+  return {pairs:hedgePairs,hedgeIn:s.hedgeIn,hedgeX:s.hedgeX,maxMinis:mm,hedgeData:hedgeInfo.n>0}; }
 function afterFiles(refitDates){
   rebuildTrades();
   if(!files.length||!allTrades.length){ botStats=[]; normMap=new Map(); }
@@ -934,7 +1096,9 @@ $('fitDates').onclick=()=>{ fitDates(); setStatus('Start dates set to fit this f
 // Multiplier on one trade's P&L at a risk %: 1% sizing x risk, rounded to whole contracts when the file has a
 // contracts column (never below 1 contract). Without contracts the multiplier stays as calculated.
 function tradeMult(t,risk){ const k=(normMap.get(t.bot)||1)*risk; if(!t.c) return k; return Math.max(1,Math.round(t.c*k))/t.c; }
-function trades(risk){ if(risk==null) risk=+settings.risk||0; return allTrades.map(t=>{ const k=tradeMult(t,risk); return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt}; }); }
+// me = position size in minis after sizing (10 micros = 1 mini); null without a contracts column.
+function trades(risk){ if(risk==null) risk=+settings.risk||0; return allTrades.map(t=>{ const k=tradeMult(t,risk);
+  return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt,me:t.c?Math.max(1,Math.round(t.c*(normMap.get(t.bot)||1)*risk))*sizeOf(t.ins):null}; }); }
 function useMae(){ return settings.intraday!=='0'; }
 function maeInfo(){ const n=allTrades.length, wm=allTrades.filter(t=>t.mae!=null).length, wt=allTrades.filter(t=>t.et!=null&&t.xt!=null).length; return {n,wm,wt}; }
 function computeBotStats(){
@@ -977,7 +1141,7 @@ function renderFileReport(){
   const box=$('fileReport'); if(!files.length){ box.hidden=true; box.innerHTML=''; return; }
   box.hidden=false;
   const sample=(f,i)=>{ const r=f.rows.find(r=>(r[i]||'')!==''); return r?String(r[i]).slice(0,28):''; };
-  const opts=(f,sel,allowNone)=>(allowNone?`<option value="-1" ${sel<0?'selected':''}>(none: use the file name)</option>`:`<option value="-1" ${sel<0?'selected':''}>Choose a column…</option>`)+f.headers.map((h,i)=>`<option value="${i}" ${sel===i?'selected':''}>${esc(h||('Column '+(i+1)))}${sample(f,i)?'  ·  '+esc(sample(f,i)):''}</option>`).join('');
+  const opts=(f,sel,allowNone)=>(allowNone?`<option value="-1" ${sel<0?'selected':''}>${allowNone===true?'(none: use the file name)':allowNone}</option>`:`<option value="-1" ${sel<0?'selected':''}>Choose a column…</option>`)+f.headers.map((h,i)=>`<option value="${i}" ${sel===i?'selected':''}>${esc(h||('Column '+(i+1)))}${sample(f,i)?'  ·  '+esc(sample(f,i)):''}</option>`).join('');
   const nm=(f,i)=>i>=0?esc(f.headers[i]||('Column '+(i+1))):'not found';
   const multi={}; files.forEach(f=>f.botsIn.forEach(b=>multi[b]=(multi[b]||0)+1));
   const dupes=Object.keys(multi).filter(b=>multi[b]>1);
@@ -986,16 +1150,19 @@ function renderFileReport(){
     const ds=f.trades.map(t=>t.d); const rng=n?` · ${fmtDay(Math.min(...ds))} to ${fmtDay(Math.max(...ds))}`:'';
     const warns=[]; if(skipped) warns.push(`${skipped} row${skipped===1?'':'s'} skipped (${[st.badDate&&st.badDate+' with an unreadable date',st.badPnl&&st.badPnl+' with an unreadable profit',st.noBot&&st.noBot+' with no bot name'].filter(Boolean).join(', ')}).`);
     if(f.ambiguous) warns.push(`Dates like 03/04/2026 can be read two ways. Read as ${f.orderUsed==='dmy'?'day first':'month first'}; change this under "Columns used" if that is wrong.`);
+    if(n&&!bad&&(f.map.ins<0||f.map.dir<0||f.map.et<0||f.map.xt<0)) warns.push(`The hedging check needs ${[f.map.ins<0&&'an instrument',f.map.dir<0&&'a long/short',(f.map.et<0||f.map.xt<0)&&'entry and exit time'].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')} column${(f.map.ins<0)+(f.map.dir<0)+(f.map.et<0||f.map.xt<0)>1?'s':''}, so it is skipped for this file. A NinjaTrader trade export has them all.`);
     if(n&&!bad&&f.map.bot<0&&!(f.nameOverride||'').trim()) warns.push(`No bot column, so every trade is named "${esc(fileBotName(f.name))}". Set a different name under "Columns used" if needed.`);
     return `<div class="frep" data-f="${f.id}"><div class="frep-head"><strong>${esc(f.name)}</strong><span class="meta">${bad?'columns not found':`${n.toLocaleString()} trades · ${f.botsIn.length} bot${f.botsIn.length===1?'':'s'}${rng}`}</span><button type="button" data-act="rm">Remove</button></div>
       ${bad?'<div class="frep-bad">Could not tell which columns hold the exit date and the profit. Choose them below.</div>':''}
       ${warns.map(w=>`<div class="frep-warn">${w}</div>`).join('')}
-      <details ${bad||f.ambiguous?'open':''}><summary>Columns used: ${f.sheets?`sheet = ${esc(f.sheet)}, `:''}bot = ${f.map.bot>=0?nm(f,f.map.bot):'file name'}, exit date = ${nm(f,f.map.date)}, profit = ${nm(f,f.map.pnl)}</summary>
+      <details ${bad||f.ambiguous?'open':''}><summary>Columns used: ${f.sheets?`sheet = ${esc(f.sheet)}, `:''}bot = ${f.map.bot>=0?nm(f,f.map.bot):'file name'}, exit date = ${nm(f,f.map.date)}, profit = ${nm(f,f.map.pnl)}${f.map.ins>=0?`, instrument = ${nm(f,f.map.ins)}`:''}${f.map.dir>=0?`, long/short = ${nm(f,f.map.dir)}`:''}</summary>
         <div class="maprow">
           ${f.sheets&&f.sheets.length>1?`<label>Sheet<select data-k="sheet">${f.sheets.map(sn=>`<option value="${esc(sn)}" ${sn===f.sheet?'selected':''}>${esc(sn)}</option>`).join('')}</select></label>`:''}
           <label>Bot or strategy name<select data-k="bot">${opts(f,f.map.bot,true)}</select></label>
           <label>Exit date<select data-k="date">${opts(f,f.map.date)}</select></label>
           <label>Profit per trade<select data-k="pnl">${opts(f,f.map.pnl)}</select></label>
+          <label>Instrument (for firm rules)<select data-k="ins">${opts(f,f.map.ins,'(none)')}</select></label>
+          <label>Long or short (for firm rules)<select data-k="dir">${opts(f,f.map.dir,'(none)')}</select></label>
           <label>Date order<select data-k="order"><option value="auto" ${f.order==='auto'?'selected':''}>Work it out</option><option value="mdy" ${f.order==='mdy'?'selected':''}>Month first (03/04 = March 4)</option><option value="dmy" ${f.order==='dmy'?'selected':''}>Day first (03/04 = 3 April)</option></select></label>
           <label>Name every trade in this file as<input type="text" data-k="name" value="${esc(f.nameOverride||'')}" placeholder="(leave blank to use the column)"></label>
         </div></details></div>`; }).join('');
@@ -1026,7 +1193,7 @@ drop.addEventListener('drop',e=>{ const l=e.dataTransfer.files; if(l&&l.length) 
 
 // ---------- settings ----------
 $('copySettings').onclick=async()=>{ const t=$('settingsText'); try{ await navigator.clipboard.writeText(t.value); $('settingsMsg').textContent='Copied.'; }catch(e){ t.select(); $('settingsMsg').textContent='Text selected. Press Ctrl+C (or Cmd+C) to copy.'; } };
-$('applySettings').onclick=()=>{ try{ const s=JSON.parse($('settingsText').value); settings=Object.assign(structuredClone(DEFAULTS),s); if(allTrades.length) computeBotStats(); fillForm(); renderBots(); $('settingsMsg').textContent='Settings applied.'; }catch(e){ $('settingsMsg').textContent='That text is not valid settings. Copy it again from the source and paste the whole thing.'; } };
+$('applySettings').onclick=()=>{ try{ const s=JSON.parse($('settingsText').value); settings=Object.assign(structuredClone(DEFAULTS),s,s.hedgeX===undefined?{_mig:s.firm||'custom'}:{}); if(allTrades.length) computeBotStats(); fillForm(); renderBots(); $('settingsMsg').textContent='Settings applied.'; }catch(e){ $('settingsMsg').textContent='That text is not valid settings. Copy it again from the source and paste the whole thing.'; } };
 let resetArmed=false;
 $('resetSettings').onclick=()=>{ if(!resetArmed){ resetArmed=true; $('resetSettings').textContent='Click again to reset'; setTimeout(()=>{resetArmed=false;$('resetSettings').textContent='Reset to defaults';},3000); return; }
   resetArmed=false; $('resetSettings').textContent='Reset to defaults'; settings=structuredClone(DEFAULTS); if(allTrades.length) computeBotStats(); fillForm(); renderBots(); $('settingsMsg').textContent='Defaults restored.'; };
@@ -1035,7 +1202,7 @@ $('resetSettings').onclick=()=>{ if(!resetArmed){ resetArmed=true; $('resetSetti
 function setStatus(m,frac){ $('status').textContent=m; if(frac!=null) $('prog').style.width=(frac*100)+'%'; }
 function rulesForEngine(){
   const s=settings, nn=v=>v===''||v==null||isNaN(+v)?null:+v;
-  return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,dll:(s.dll===''||s.dll==null||!(+s.dll>0))?null:+s.dll,dllMode:s.dllMode==='fail'?'fail':'stop',
+  return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,dll:(s.dll===''||s.dll==null||!(+s.dll>0))?null:+s.dll,dllMode:s.dllMode==='fail'?'fail':'stop',cons:+s.consPct>0&&+s.consPct<100?+s.consPct/100:null,
     seqPassPct:nn(s.seqPassPct),seqMaxFails:nn(s.seqMaxFails),seqExclTO:s.seqExclTO!=='0',seqMaxTOPct:nn(s.seqMaxTOPct),worstMax:nn(s.worstDayMax),noViab:s.useViab==='0',mcTrials:Math.max(100,+s.mcTrials|0),mcHorizon:Math.max(1,+s.mcHorizon|0),
     mcPassPct:nn(s.mcPassPct),mcMaxFail:nn(s.mcMaxFail),seed:+s.seed|0,minSize:Math.max(1,+s.minSize|0),maxSize:Math.max(1,+s.maxSize|0),topK:Math.max(1,+s.topK|0),
     from:toDay(s.dataFrom)??-1e9, to:toDay(s.dataTo)??1e9, useMae:s.intraday!=='0'};
@@ -1072,13 +1239,14 @@ function run(mode,wantRec){
         const P=m.picks, ids=[...new Set([P.safest,P.fastest,P.balanced].concat(m.rec?[m.rec.idx]:[]))];
         const front=ids.map(i=>m.results[i]), rest=m.results.filter((_,i)=>!ids.includes(i)); m.results=[...front,...rest];
         const map=new Map(ids.map((id,k)=>[id,k])); ['safest','fastest','balanced'].forEach(k=>P[k]=map.get(P[k])); if(m.rec) m.rec.idx=map.get(m.rec.idx); }
-      lastResults=m.results; lastMeta={R,settings:structuredClone(settings),file:$('fileName').textContent,at:Date.now(),mode,total:m.total||1,bots,picks:m.picks||null,rec:m.rec||null,used,norm:normNow,sizeActive}; viewingSaved=null; renderResults(); finish(); const secs=((performance.now()-t0)/1000).toFixed(1);
+      lastResults=m.results; lastMeta={R,FR:FR&&{hedgeIn:FR.hedgeIn,hedgeX:FR.hedgeX,maxMinis:FR.maxMinis,hedgeData:FR.hedgeData},settings:structuredClone(settings),file:$('fileName').textContent,at:Date.now(),mode,total:m.total||1,bots,picks:m.picks||null,rec:m.rec||null,used,norm:normNow,sizeActive}; viewingSaved=null; renderResults(); finish(); const secs=((performance.now()-t0)/1000).toFixed(1);
       setStatus((wantRec?(m.rec?`Done in ${secs}s. Tested ${m.total.toLocaleString()} combos.`:'No combo could be evaluated.'):mode==='combo'?`Done in ${secs}s.`:mode==='opt'?`Tested ${m.total.toLocaleString()} combos in ${secs}s. Monte Carlo ran on the top ${m.mcCount}.`
         :`Tested ${m.total.toLocaleString()} combos in ${secs}s. Monte Carlo ran on ${m.mcCount}. Top picks are shown above the results.`)+(mode==='combo'?'':note),1);
       lastMeta.recNote=note; if(wantRec&&m.rec) renderRec();
       $(wantRec&&m.rec?'recPanel':mode==='best'?'picksPanel':'resultsPanel').scrollIntoView({behavior:'smooth',block:'start'}); } };
   worker.onerror=e=>{ finish(); setStatus('The simulation stopped with an error: '+e.message); };
-  worker.postMessage({trades:trades(+settings.risk||0),R,bots,mult,starts:st,mode,used,wantRec:!!wantRec});
+  const FR=firmRules(); lastFR=FR;
+  worker.postMessage({trades:trades(+settings.risk||0),R,bots,mult,starts:st,mode,used,wantRec:!!wantRec,FR});
 }
 function finish(){ ['runRec','runCombo','runOpt','runBest'].forEach(id=>$(id).disabled=!allTrades.length); $('cancel').hidden=true; }
 $('runRec').onclick=()=>run('best',true);
@@ -1159,7 +1327,7 @@ function showDetail(i){
   const fails=r.seq.runs.filter(x=>x.res==='FAIL');
   const mrD=verdictText(r,curR)==='Viable'?[]:missReasons(r,curR);
   $('detailKv').innerHTML=(mrD.length?`<span class="whynot" style="flex-basis:100%">Not viable because ${mrD.join('; ')}.</span>`:'')+`<span>Passes <b>${r.seq.pass}</b></span><span>Fails <b>${r.seq.fail}</b></span><span>Timeouts <b>${r.seq.timeout}</b></span><span>Worst day <b>${money(r.seq.worstDay)}</b></span>`+(r.seq.overDays!=null?`<span>Days over limit <b>${r.seq.overDays}</b></span>`:'')+(r.seq.worst5&&r.seq.worst5.length?`<span style="flex-basis:100%">Worst 5 days <b>${r.seq.worst5.map(x=>fmtDay(x.d)+' '+money(x.v)).join(' · ')}</b></span>`:'')+(fails.length?`<span>Fail starts <b>${fails.map(f=>fmtDay(f.start)).join(', ')}</b></span>`:'');
-  $('detailTests').innerHTML=testsTable(r,curR);
+  $('detailTests').innerHTML=(lastMeta&&frItems(r,lastMeta).length?`<div class="frbox"><b>Firm rules</b>${frList(r,lastMeta)}</div>`:'')+testsTable(r,curR);
   $('detailBody').innerHTML=r.seq.runs.map(x=>`<tr><td>${fmtDay(x.start)}</td><td><span class="pill ${x.res==='PASS'?'good':x.res==='FAIL'?'bad':'warn'}">${x.res==='FAIL'&&x.why?'FAIL · '+x.why:x.res}</span></td><td>${fmtDay(x.end)}</td><td>${x.n}</td><td>${money(x.bal)}</td><td>${money(x.minC)}</td></tr>`).join('');
 }
 $('resBody').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-i]'); if(tr) showDetail(+tr.dataset.i); });
@@ -1295,7 +1463,7 @@ function runAccts(){
       if(m.error){ $('acctStatus').textContent=m.error; return; }
       $('acctStatus').textContent=''; renderAcctResults(m,accs,R); } };
   acctWorker.onerror=e=>{ $('runAccts').disabled=false; $('acctStatus').textContent='The run stopped with an error: '+e.message; };
-  acctWorker.postMessage({acctTrades:accs.map(a=>trades(+a.risk)),R,accounts:payload,starts:st,mode:'accounts',mcMode:settings.mcMode});
+  acctWorker.postMessage({acctTrades:accs.map(a=>trades(+a.risk)),R,accounts:payload,starts:st,mode:'accounts',mcMode:settings.mcMode,FR:firmRules()});
 }
 $('runAccts').onclick=runAccts;
 function renderAcctResults(m,accs,R){
@@ -1307,9 +1475,9 @@ function renderAcctResults(m,accs,R){
     <div class="tile ${lvl(j.twoFail,3,8)}"><span>Two or more fail together</span><b>${j.twoFail.toFixed(1)}%</b></div>
     <div class="tile"><span>Expected failed challenges per round</span><b>${j.expFails.toFixed(2)}</b><span>≈ ${usd(j.expFails*cost)} at ${usd(cost)} each</span></div>`;
   const shared=(()=>{ const c={}; accs.forEach(a=>a.bots.forEach(b=>c[b]=(c[b]||0)+1)); return Object.keys(c).filter(b=>c[b]>1); })();
-  $('acctTable').innerHTML=`<thead><tr><th>Account</th><th>Bots</th><th>Risk</th><th>Verdict</th><th>Seq pass rate</th><th>Seq fails</th><th>MC pass</th><th>MC fail</th><th>MC median d</th><th>Worst day</th></tr></thead><tbody>${
+  $('acctTable').innerHTML=`<thead><tr><th>Account</th><th>Bots</th><th>Risk</th><th>Verdict</th><th>Seq pass rate</th><th>Seq fails</th><th>MC pass</th><th>MC fail</th><th>MC median d</th><th>Worst day</th><th>Firm rules</th></tr></thead><tbody>${
     m.accounts.map((r,k)=>{ const s=r.seq, mc=r.mc, rate=seqRate(s,R); return `<tr><td class="name">${esc(accs[k].name)}</td><td style="font-family:var(--sans);white-space:normal;min-width:160px;text-align:left">${esc(accs[k].bots.join(' + '))}</td><td>${accs[k].risk}%</td>
-      <td>${verdict({seq:s,mc},R)}</td><td>${rate==null?'—':(rate*100).toFixed(0)+'%'}</td><td class="${s.fail?'neg':''}">${s.fail}</td><td>${mc.pass.toFixed(1)}%</td><td>${mc.fail.toFixed(1)}%</td><td>${mc.med??'—'}</td><td class="neg">${usd(s.worstDay)}</td></tr>`; }).join('')}</tbody>`;
+      <td>${verdict({seq:s,mc},R)}</td><td>${rate==null?'—':(rate*100).toFixed(0)+'%'}</td><td class="${s.fail?'neg':''}">${s.fail}</td><td>${mc.pass.toFixed(1)}%</td><td>${mc.fail.toFixed(1)}%</td><td>${mc.med??'—'}</td><td class="neg">${usd(s.worstDay)}</td><td style="font-family:var(--sans);white-space:normal;min-width:180px;text-align:left">${frList({fc:r.fc,seq:s,mc:{}},{FR:firmRules(),R:{},acct:true})||'—'}</td></tr>`; }).join('')}</tbody>`;
   const b=m.bad;
   $('badStarts').textContent=`Sequential: all accounts passed on ${j.seqAll} of ${j.starts} start dates. `+(b.length?`Two or more failed together on ${b.length}: ${b.map(x=>fmtDay(x.start)+' ('+x.fails.map(k=>accs[k].name).join(', ')+')').join('; ')}.`:'No start date had two or more accounts fail together.')
     +(shared.length?` Shared bots: ${shared.join(', ')}.`:' No bots are shared between accounts.')
@@ -1356,6 +1524,33 @@ function refreshJudgement(){
   const di=$('detailTitle').dataset.i; if(!$('detailPanel').hidden&&di!=null&&lastResults[+di]) showDetail(+di);
   const n=$('resNote'); if(changed){ n.hidden=false; n.textContent='Viability settings changed since this run. The labels now follow your new settings. The top picks and recommendation were chosen with the old settings, so run again to choose afresh.'; } else n.hidden=true;
 }
+// ---------- firm rule results ----------
+const KIND_NAME={same:'same contract',mm:'mini against micro',corr:'related markets'};
+function plural(n,w){ return n+' '+w+(n===1?'':'s'); }
+function hedgeEx(h,w){ return h.ex.filter(x=>x.w===w).slice(0,2).map(x=>`${fmtDay(x.d)} ${esc(x.a)} and ${esc(x.b)} (${x.s?esc(x.s):KIND_NAME[x.k]})`).join('; '); }
+// Each line: st = ok / no / na, t = text (HTML-safe)
+function frItems(r,meta){
+  const FR=meta&&meta.FR, fc=r.fc, out=[], R=meta&&meta.R;
+  if(FR&&(FR.hedgeIn!=='none'||FR.hedgeX!=='none')){
+    if(!FR.hedgeData) out.push({st:'na',t:'Hedging not checked: the trades need instrument, long/short and entry and exit time columns (a NinjaTrader trade export has them).'});
+    else if(fc){ const h=fc.hedge;
+      if(h.inDays) out.push({st:'no',t:`Hedging inside this combo: bots held opposite positions at the same time on ${plural(h.inDays,'day')}, for example ${hedgeEx(h,'in')}. The firm bans this in one account.`});
+      if(h.xDays) out.push({st:'no',t:`Hedging across accounts: a bot here was opposite a bot ${meta.acct?'on another account':'ticked as "already running elsewhere"'} on ${plural(h.xDays,'day')}, for example ${hedgeEx(h,'x')}. The firm bans this across accounts.`});
+      if(!h.inDays&&!h.xDays) out.push({st:'ok',t:'No hedging: no two bots held opposite positions in the same or related markets at the same time'+(FR.hedgeX!=='none'?(meta.acct?', including against the other accounts.':', including against bots ticked as already running elsewhere.'):'.')}); } }
+  if(FR&&FR.maxMinis!=null&&fc){ const c=fc.ct, L=FR.maxMinis;
+    if(!c) out.push({st:'na',t:'Max position not checked: the file has no contracts column.'});
+    else if(c.over) out.push({st:'no',t:`Max position: up to ${c.peak} minis at once (on ${fmtDay(c.day)}), over the ${L} mini limit on ${plural(c.over,'day')}. Lower the risk per trade or use fewer bots.`});
+    else out.push({st:'ok',t:`Max position: at most ${c.peak} mini${c.peak===1?'':'s'} at once, within the ${L} mini limit`+(c.timed?'.':'. Some trades have no entry and exit times, so overlapping trades could not be added up.')}); }
+  if(R&&R.cons!=null){ const m=r.mc, sq=r.seq, pc=Math.round(R.cons*100);
+    const v=m&&m.consDelayedPct!=null?m.consDelayedPct:(sq.pass?sq.consDelayed/sq.pass*100:null);
+    if(v!=null) out.push({st:'ok',t:`Consistency (best day at most ${pc}% of profit): ${Math.round(v)}% of passes needed extra days to meet it. The pass rates and days above already include this.`}); }
+  return out;
+}
+function frList(r,meta){ const it=frItems(r,meta); if(!it.length) return '';
+  return `<ul class="fr">${it.map(x=>`<li class="${x.st}"><span class="i" aria-hidden="true">${x.st==='ok'?'✓':x.st==='no'?'!':'–'}</span><span>${x.t}</span></li>`).join('')}</ul>`; }
+function frBroken(r,meta){ return frItems(r,meta).filter(x=>x.st==='no').length; }
+function frShort(r,meta){ const fc=r.fc; if(!fc) return ''; const a=[]; if(fc.hedge.inDays) a.push('hedging in account '+fc.hedge.inDays+'d'); if(fc.hedge.xDays) a.push('hedging across accounts '+fc.hedge.xDays+'d');
+  if(fc.ct&&meta.FR&&meta.FR.maxMinis!=null&&fc.ct.over) a.push(`over ${meta.FR.maxMinis} minis ${fc.ct.over}d`); return a.join('; '); }
 function missReasons(r,R){ return viabilityTests(r,R).filter(x=>x.ok===false).map(x=>`${x.name.toLowerCase()} was ${x.val} (setting: ${x.limit})`); }
 function renderRec(){
   const P=$('recPanel'), rec=lastMeta&&lastMeta.rec, r=rec&&lastResults[rec.idx];
@@ -1380,6 +1575,9 @@ function renderRec(){
     ${m.pass!=null?`<p class="rec-why">In simulation it passed in ${m.pass.toFixed(0)} of every 100 runs and failed in ${m.fail.toFixed(0)}, taking a median of ${m.med??'—'} trading days at ${risk}% risk per trade.</p>`:''}
     <div class="rec-stats">${stat('Pass (Monte Carlo)',m.pass!=null?m.pass.toFixed(1)+'%':'—')}${stat('Fail (Monte Carlo)',m.fail!=null?m.fail.toFixed(1)+'%':'—')}${stat('Median days',m.med??'—')}${stat('Slow case (P90 days)',m.p90??'—')}${stat('Pass on real start dates',rate==null?'—':(rate*100).toFixed(0)+'%')}${stat('Worst single day',usd(s.worstDay))}${s.overDays!=null?stat('Days over worst-day limit',s.overDays):''}</div>
     ${s.worst5&&s.worst5.length?`<p class="hint">Worst 5 days: ${s.worst5.map(x=>fmtDay(x.d)+' '+usd(x.v)).join(' · ')}</p>`:''}
+    ${(()=>{ const l=frList(r,lastMeta); if(!l) return ''; const F=PROP[lastMeta.settings.firm];
+      const note=rec.ruleNote==='filtered'?`<p class="hint">${plural(rec.ruleDropped,'combo')} that broke a firm rule ${rec.ruleDropped===1?'was':'were'} left out.</p>`:rec.ruleNote==='none-clean'?'<p class="hint">Every combo tested breaks a firm rule, so this one does too. Untick the bots involved, or lower the risk per trade.</p>':'';
+      return `<div class="frbox"><b>${F?esc(F.name)+' rules':'Firm rules'}</b>${l}${note}</div>`; })()}
     ${lastMeta.sizeActive?'<p class="hint">Each bot was first scaled so its worst loss equals 1% of the starting balance, then multiplied by the risk per trade above and rounded to whole contracts.</p>':''}${lastMeta.settings.intraday!=='0'?'<p class="hint">Intraday dips (MAE) count against the floor. Worst day is the worst intraday point.</p>':''}
     ${lastMeta.recNote?`<p class="hint">${esc(lastMeta.recNote.trim())}</p>`:''}
     <div class="btns simple-only"><button type="button" id="recAlt">Show the other options</button></div>`;
@@ -1400,6 +1598,7 @@ function renderPicks(){
     const r=lastResults[i]; if(!r) return ''; const same=seen[i]; seen[i]=seen[i]||label; const s=r.seq, m=r.mc||{};
     return `<button type="button" class="pick" data-i="${i}"><span class="pick-label">${label}${same?` <span class="pill warn" style="text-transform:none;letter-spacing:0">same as ${same}</span>`:''}</span><span class="adv">${verdict(r,curR)}</span><span class="pick-why">${why}</span>
       ${(()=>{ const mr=verdictText(r,curR)==='Viable'?[]:missReasons(r,curR); return mr.length?`<span class="whynot adv">Not viable because ${mr.join('; ')}.</span>`:''; })()}
+      ${(()=>{ const t=frShort(r,lastMeta); return t?`<span class="whynot">Breaks a firm rule: ${esc(t)}.</span>`:''; })()}
       <strong class="pick-combo">${r.bots.join(' + ')}</strong>
       <dl><dt>Seq pass rate</dt><dd>${seqRate(s,curR)==null?'—':(seqRate(s,curR)*100).toFixed(0)+'%'}</dd>
       <dt>MC pass / fail</dt><dd>${m.pass!=null?m.pass.toFixed(1)+'% / '+m.fail.toFixed(1)+'%':'—'}</dd>
@@ -1424,18 +1623,20 @@ function csvEsc(v){ v=v==null?'':String(v); return /[",\r\n]/.test(v)?'"'+v.repl
 const r0=x=>x==null||isNaN(x)?'':Math.round(x), r1=x=>x==null||isNaN(x)?'':(+x).toFixed(1);
 function resultRows(results,R){
   return results.map(r=>[r.bots.join(' + '),verdictText(r,R),missList(r,R).join('; '),r.seq.pass,r.seq.total,r.seq.fail,r.seq.timeout,r.seq.medDays??'',r0(r.seq.minCushion),r0(r.seq.worstDay),r.seq.overDays??'',
-    r.mc?r1(r.mc.pass):'',r.mc?r1(r.mc.fail):'',r.mc?r1(r.mc.timeout):'',r.mc?.med??'',r.mc?.p90??'',r.mc?r0(r.mc.p5c):'']);
+    r.mc?r1(r.mc.pass):'',r.mc?r1(r.mc.fail):'',r.mc?r1(r.mc.timeout):'',r.mc?.med??'',r.mc?.p90??'',r.mc?r0(r.mc.p5c):'',lastMetaFor(results)?frShort(r,lastMetaFor(results)):'']);
 }
-const RES_HEAD=['Combo','Verdict','Tests missed','Seq passes','Start dates','Seq fails','Seq timeouts','Seq median days','Min cushion','Worst day','Days over worst-day limit','MC pass %','MC fail %','MC timeout %','MC median days','MC P90 days','MC P5 cushion'];
+let csvMeta=null; function lastMetaFor(){ return csvMeta||lastMeta; }
+const RES_HEAD=['Combo','Verdict','Tests missed','Seq passes','Start dates','Seq fails','Seq timeouts','Seq median days','Min cushion','Worst day','Days over worst-day limit','MC pass %','MC fail %','MC timeout %','MC median days','MC P90 days','MC P5 cushion','Firm rule issues'];
 function buildCSV(results,meta,name){
   const R=meta.R, s=meta.settings, L=[];
   L.push(['Bot Combo Simulator results']); L.push(['Run',name]); L.push(['Run date',new Date(meta.at).toLocaleString()]); L.push(['Trades file',meta.file]);
   if(meta.mode!=='combo') L.push(['Combos tested',meta.total]);
   if(meta.picks){ L.push([]); L.push(['TOP PICKS']); L.push(['Pick','Combo']);
     [['Safest',meta.picks.safest],['Fastest',meta.picks.fastest],['Balanced',meta.picks.balanced]].forEach(([k,i])=>results[i]&&L.push([k,results[i].bots.join(' + ')])); }
-  L.push([]); L.push(['RESULTS']); L.push(RES_HEAD); resultRows(results,R).forEach(r=>L.push(r));
+  L.push([]); L.push(['RESULTS']); L.push(RES_HEAD); csvMeta=meta; resultRows(results,R).forEach(r=>L.push(r)); csvMeta=null;
   L.push([]); L.push(['RULES']); L.push(['Setting','Value']);
-  [['Starting balance',s.startBal],['Pass target balance',s.target],['Trailing EOD drawdown',s.dd],['Min cushion floor',s.floor],['Trail stops at balance',s.lockAt===''?'Never':s.lockAt],
+  [['Prop firm preset',PROP[s.firm]?`${PROP[s.firm].name}, ${PROP[s.firm].accts[s.acct].name}, ${s.size} (rules checked ${PROP[s.firm].checked})`:'Custom'],['Starting balance',s.startBal],['Pass target balance',s.target],['Trailing EOD drawdown',s.dd],['Min cushion floor',s.floor],['Trail stops at balance',s.lockAt===''?'Never':s.lockAt],
+   ['Daily loss limit',s.dll===''?'None':`${s.dll} (${s.dllMode==='fail'?'fails':'stops the day'})`],['Consistency (best day % of profit)',s.consPct===''?'None':s.consPct],['Max position (minis)',s.maxMinis===''?'No limit':s.maxMinis],['Hedging in one account',s.hedgeIn],['Hedging across accounts',s.hedgeX],
    ['Risk per trade %',s.risk],['Size each bot to 1% first',meta.sizeActive?'Yes (worst loss = 1% of starting balance)':'No (file used as filed)'],['Sequential first start',s.seqFrom],['Sequential last start',s.seqTo],['Days between starts',s.step],
    ['Seq viable if pass % >=',s.seqPassPct],['Seq viable if fails <=',s.seqMaxFails],['Timeouts in pass rate',s.seqExclTO==='0'?'Counted':'Left out'],['Viable only if worst day loss <= drawdown minus floor ($)',(+s.dd||0)-(+s.floor||0)],['Seq viable if timeouts <= % of starts',s.seqMaxTOPct===''?'No limit':s.seqMaxTOPct],['MC trials',s.mcTrials],['MC horizon (trading days)',s.mcHorizon],
    ['MC viable if pass % >=',s.mcPassPct],['MC viable if fail % <=',s.mcMaxFail],['Random seed',s.seed],['Data from',s.dataFrom||'Start of file'],['Data to',s.dataTo||'End of file'],
