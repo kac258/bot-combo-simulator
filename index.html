@@ -220,6 +220,35 @@ th .arrow{margin-left:4px;font-size:.65rem}
 .firmlink a:hover{text-decoration:underline}
 .firmlink .code{font-family:var(--mono);font-size:.82rem}
 .firmlink .aff{flex-basis:100%;font-size:.74rem;color:var(--muted)}
+/* Start: two choice cards + advanced switch */
+.startcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.startcard{display:flex;gap:14px;align-items:flex-start;text-align:left;padding:16px 18px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);font-weight:400;font-size:.88rem;color:var(--muted);min-width:0}
+.startcard:hover{border-color:var(--accent)}
+.startcard[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
+.startcard svg{flex:none;width:30px;height:30px;color:var(--accent)}
+.startcard b{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:3px}
+.advswitch{display:inline-flex;align-items:center;gap:9px;font-size:.86rem;font-weight:600;cursor:pointer;user-select:none}
+.advswitch input{position:absolute;opacity:0;width:1px;height:1px}
+.advswitch .track{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:background .15s;flex:none}
+.advswitch .track i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.advswitch input:checked+.track{background:var(--accent)}
+.advswitch input:checked+.track i{transform:translateX(16px)}
+.advswitch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+/* Rules at a glance */
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;flex-direction:column;gap:1px;padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);min-width:0}
+.chip span{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.chip b{font-family:var(--mono);font-weight:500;font-size:.92rem;font-variant-numeric:tabular-nums}
+.chip.note b{font-family:var(--sans)}
+.chips a{font-size:.84rem;margin-left:4px}
+.firminfo>details>summary{font-weight:500;font-size:.86rem}
+.firminfo>details[open]>summary{margin-bottom:6px}
+.firminfo>details>div{margin-bottom:6px}
+/* One result style */
+.rec{border:1.5px solid var(--accent);background:var(--surface)}
+.rec.notviable{background:var(--surface)}
+.rec .qcv{margin:2px 0}
+.empty,.empty strong{font-family:var(--sans)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -227,19 +256,16 @@ th .arrow{margin-left:4px;font-size:.65rem}
   <header>
     <div>
       <h1>Bot Combo Simulator</h1>
-      <p class="sub">Load your backtest trades, pick the challenge rules, and get a combo of bots that is likely to pass. Everything runs in this browser; your trades are never uploaded.</p>
+      <p class="sub">Check whether your bots or your strategy are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.</p>
     </div>
     <div class="modebar">
-      <div class="tabs" id="modeTabs" role="group" aria-label="View">
-        <button type="button" data-mode="simple" aria-pressed="true">Simple</button>
-        <button type="button" data-mode="adv" aria-pressed="false">Advanced</button>
-      </div>
+      <label class="advswitch"><input type="checkbox" id="advSwitch" role="switch"><span class="track" aria-hidden="true"><i></i></span>Show advanced options</label>
     </div>
   </header>
 
-  <div class="tabs viewtabs" id="viewTabs" role="group" aria-label="What to check">
-    <button type="button" data-view="file" aria-pressed="true">Check my bots (trade files)</button>
-    <button type="button" data-view="quick" aria-pressed="false">Quick check (type a few stats)</button>
+  <div class="startcards" id="viewTabs" role="group" aria-label="What to check">
+    <button type="button" class="startcard" data-view="file" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span><b>I have a trade file</b>Load your bots' backtest trades and find the combo most likely to pass.</span></button>
+    <button type="button" class="startcard" data-view="quick" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span><b>I just know my stats</b>Type your win rate, average win and loss, and see the pass chance in seconds.</span></button>
   </div>
 
   <div class="drop" id="drop">
@@ -273,7 +299,7 @@ th .arrow{margin-left:4px;font-size:.65rem}
       <div class="qf fileonly"><label for="intraday">Intraday dips (MAE)</label><select id="intraday"><option value="1">Count against the floor</option><option value="0">Ignore, closed P&amp;L only</option></select></div>
       <div class="qf fileonly"><label for="autoSizeQ">Sizing</label><select id="autoSizeQ"><option value="auto">Automatic</option><option value="on">Scale each bot to 1%</option><option value="off">Use file as filed</option></select></div>
     </div>
-    <p class="hint" id="ruleSummary"></p>
+    <div class="chips" id="ruleSummary"></div>
     <div id="firmInfo" class="firminfo" hidden></div>
     <p class="hint fileonly" id="maeNote"></p>
   </section>
@@ -394,7 +420,7 @@ th .arrow{margin-left:4px;font-size:.65rem}
 
     <div class="col">
       <!-- BOTS -->
-      <section class="panel">
+      <section class="panel" id="botsPanel" hidden>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>3. Bots</h2><div class="btns"><button type="button" id="allOn">Check all</button><button type="button" id="allOff">Uncheck all</button></div></div>
         <p class="hint simple-only">Tick the bots you are willing to use. Also tick "Already running elsewhere" for bots on your other accounts at this firm, and the recommendation will avoid combos that overlap with them.</p>
         <div class="scroll"><table class="bots">
@@ -981,9 +1007,10 @@ function renderFirmInfo(){
   const A=F.accts[settings.acct], Z=A.sizes[settings.size], age=daysSince(F.checked);
   const sc=Z.scale?' Max position by profit: '+Z.scale.map(([p,m])=>`${m} mini${m===1?'':'s'} from +$${p.toLocaleString('en-US')}`).join(', ')+'.':'';
   box.hidden=false;
-  box.innerHTML=`<div><b>${esc(F.name)} rules</b>, checked ${fmtLong(F.checked)}.${age>60?` <span class="stale">That was ${age} days ago. Firms change their rules, so check the sources before relying on these.</span>`:''}</div>
+  box.innerHTML=`${age>60?`<div class="stale">${esc(F.name)}'s rules were checked ${age} days ago. Firms change their rules, so check the sources before relying on these.</div>`:''}
+    <details><summary>Firm details: ${esc(F.name)}, ${esc(A.name)}, checked ${fmtLong(F.checked)}</summary>
     <div>${esc(A.note)}${Z.maxMinis?` Max position ${Z.maxMinis} mini${Z.maxMinis===1?'':'s'} (${Z.maxMinis*10} micros).`:''}${sc}</div>
-    <details><summary>Hedging and other rules</summary><ul><li><b>Hedging:</b> ${esc(F.hedge)}</li>${F.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+    <ul><li><b>Hedging:</b> ${esc(F.hedge)}</li>${F.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
     <div class="hint">Sources: ${F.sources.map(([l,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</div></details>
     ${firmLink(settings.firm,settings.acct,settings.size)}`;
 }
@@ -1006,8 +1033,11 @@ function readForm(){
 }
 function updateRuleSummary(){ try{ updateVbox(); }catch(e){}
   const s=settings, usd0=x=>'$'+Math.round(+x||0).toLocaleString('en-US');
-  $('ruleSummary').innerHTML=`Start ${usd0(s.startBal)}, pass at ${usd0(s.target)} (+${usd0(s.target-s.startBal)}), trailing drawdown ${usd0(s.dd)}`+(s.view==='quick'?'':`, cushion floor ${usd0(s.floor)}`)+(+s.dll>0?`, daily loss limit ${usd0(s.dll)} (${s.dllMode==='fail'?'fails the account':'stops the day'})`:'')+(+s.consPct>0?`, best day at most ${+s.consPct}% of profit`:'')+(+s.maxMinis>0?`, max ${+s.maxMinis} mini${+s.maxMinis===1?'':'s'}`:'')+(+s.minDays>1?`, at least ${+s.minDays} trading days`:'')+`. `+
-    (s.firm==='custom'?'These are custom rules. ':'')+`<a href="#" id="editRules">Change the rules in Advanced</a>`;
+  const chip=(l,v,c)=>`<span class="chip${c?' '+c:''}"><span>${l}</span><b>${v}</b></span>`, qv=s.view==='quick';
+  $('ruleSummary').innerHTML=(s.firm==='custom'?chip('Rules','Custom','note'):'')+chip('Account',usd0(s.startBal))+chip('Profit target','+'+usd0(s.target-s.startBal))+chip('Drawdown',usd0(s.dd))+
+    (+s.dll>0?chip('Daily loss limit',usd0(s.dll)+(s.dllMode==='fail'?', fails':', stops the day')):'')+(+s.consPct>0?chip('Best day','max '+(+s.consPct)+'%'):'')+
+    (+s.maxMinis>0&&!qv?chip('Max size',(+s.maxMinis)+' mini'+(+s.maxMinis===1?'':'s')):'')+(+s.minDays>1?chip('Min days',+s.minDays):'')+(qv?'':chip('Your cushion floor',usd0(s.floor)))+
+    `<a href="#" id="editRules">Change the rules</a>`;
   renderAssumptions(); scheduleQc();
 }
 $('ruleSummary').addEventListener('click',e=>{ if(e.target.id==='editRules'){ e.preventDefault(); setMode('adv'); $('rules').scrollIntoView({behavior:'smooth',block:'start'}); } });
@@ -1043,8 +1073,9 @@ document.querySelector('.wrap').addEventListener('change',e=>{ if(['autoSize','a
 // ---------- Simple / Advanced ----------
 function applyMode(){ const w=document.querySelector('.wrap'); const adv=settings.mode==='adv'; w.classList.toggle('noviab',settings.useViab==='0');
   w.classList.toggle('simple',!adv); w.classList.toggle('adv',adv);
-  document.querySelectorAll('#modeTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===(adv?'adv':'simple'))));
+  $('advSwitch').checked=adv;
   applyView(); }
+$('advSwitch').addEventListener('change',e=>setMode(e.target.checked?'adv':'simple'));
 function setMode(m){ settings.mode=m; applyMode(); save(); }
 // ---------- Assumptions: what the simulations take for granted, in plain words ----------
 function firmAssumeItems(){ const F=PROP[settings.firm], out=[];
@@ -1448,7 +1479,7 @@ function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b
   row.cells[4].textContent=b.c?`${b.c} → ${Math.max(1,Math.round(b.c*nf*m))} ct`:(sizeActive?'×'+nf.toFixed(2):'—');
   row.cells[5].textContent=money(b.total*k,true); row.cells[5].className=b.total*k<0?'neg':'pos';
   row.cells[6].textContent=money(b.worst*k); row.cells[6].classList.add('neg'); }
-function renderBots(){
+function renderBots(){ $('botsPanel').hidden=!botStats.length;
   if(!botStats.length){ $('botBody').innerHTML='<tr><td colspan="7"><div class="empty"><strong>Bots appear here once trades are loaded</strong>Each bot in your files gets a row.</div></td></tr>'; return; }
   $('botBody').innerHTML=botStats.map(b=>{ const s=settings.bots[b.bot], n=esc(b.bot);
     return `<tr><td class="name">${n}</td><td><input type="checkbox" data-bot="${n}" data-k="on" ${s.on?'checked':''} aria-label="Use ${n}"></td><td><input type="checkbox" data-bot="${n}" data-k="used" ${s.used?'checked':''} aria-label="${n} is already running on another account"></td><td class="adv">${b.n}</td>
@@ -1909,12 +1940,14 @@ function renderRec(){
   else if(single) why='Only one bot was ticked. '+(miss.length?'It does not meet your viability settings because '+miss.join('; ')+'. ':'')+'You can lower the risk per trade or change the settings in Advanced.';
   const simpleWhy= single ? 'Only one bot was ticked, so these are its results on its own.'+(miss.length&&!ok?` Worth knowing: ${miss.join('; ')}.`:'') : ok ? why : (miss.length?`Worth knowing: ${miss.join('; ')}. `:'')+(usedAny&&sh.length?`It shares ${esc(list)} with your other accounts.`:'');
   P.className='panel rec'+(ok?'':' notviable'); P.hidden=false;
-  const stat=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  const stat=(l,v,c)=>`<div${c?` class="${c}"`:''}><span>${l}</span><b>${v}</b></div>`;
   P.innerHTML=`<h2>${single?(ok?'Single bot result':'<span class="adv">Single bot, not viable</span><span class="simple-only">Single bot result</span>'):ok?'Recommended combo':'<span class="adv">Closest combo, not viable</span><span class="simple-only">Recommended combo</span>'}</h2>
     <div class="rec-combo">${r.bots.map(esc).join(' + ')} <span class="pill vp adv ${ok?'good':'bad'}">${ok?'Viable':'Not viable'}</span></div>
     <p class="rec-why adv-only">${why}</p><p class="rec-why simple-only">${simpleWhy}</p>
-    ${m.pass!=null?`<p class="rec-why">In simulation it passed in ${m.pass.toFixed(0)} of every 100 runs and failed in ${m.fail.toFixed(0)}, taking a median of ${m.med??'—'} trading days at ${risk}% risk per trade.</p>`:''}
-    <div class="rec-stats">${stat('Pass (Monte Carlo)',m.pass!=null?m.pass.toFixed(1)+'%':'—')}${stat('Fail (Monte Carlo)',m.fail!=null?m.fail.toFixed(1)+'%':'—')}${stat('Median days',m.med??'—')}${stat('Slow case (P90 days)',m.p90??'—')}${stat('Pass on real start dates',rate==null?'—':(rate*100).toFixed(0)+'%')}${stat('Worst single day',usd(s.worstDay))}${s.overDays!=null?stat('Days over worst-day limit',s.overDays):''}</div>
+    ${m.pass!=null?(()=>{ const c=m.pass>=70?'good':m.pass>=40?'warn':'bad', sy=m.pass>=70?'Likely to pass':m.pass>=40?'Could go either way':'Unlikely to pass', S=lastMeta.settings, F=PROP[S.firm], A=F&&F.accts[S.acct];
+      return `<div class="qcv ${c}"><div class="qc-big"><b>${pc(m.pass)}</b><span>chance to pass</span></div><div class="qc-say"><strong>${sy}</strong>${F?`${esc(F.name)}, ${esc(A.name)}, $${+S.size/1000}k`:'Your custom rules'}, at ${risk}% risk per trade.</div></div>`; })():''}
+    ${m.pass!=null?`<p class="rec-why adv-only">In simulation it passed in ${m.pass.toFixed(0)} of every 100 runs and failed in ${m.fail.toFixed(0)}, taking a median of ${m.med??'—'} trading days at ${risk}% risk per trade.</p>`:''}
+    <div class="rec-stats">${stat('Pass chance',m.pass!=null?m.pass.toFixed(1)+'%':'—','adv')}${stat('Fail (Monte Carlo)',m.fail!=null?m.fail.toFixed(1)+'%':'—','adv')}${stat('Typical days to pass',m.med??'—')}${stat('Slow case (P90 days)',m.p90??'—','adv')}${stat('Pass on real start dates',rate==null?'—':(rate*100).toFixed(0)+'%','adv')}${stat('Worst single day',usd(s.worstDay))}${s.overDays!=null?stat('Days over worst-day limit',s.overDays,'adv'):''}</div>
     ${s.worst5&&s.worst5.length?`<p class="hint">Worst 5 days: ${s.worst5.map(x=>fmtDay(x.d)+' '+usd(x.v)).join(' · ')}</p>`:''}
     ${(()=>{ const l=frList(r,lastMeta); if(!l) return ''; const F=PROP[lastMeta.settings.firm];
       const note=rec.ruleNote==='filtered'?`<p class="hint">${plural(rec.ruleDropped,'combo')} that broke a firm rule ${rec.ruleDropped===1?'was':'were'} left out.</p>`:rec.ruleNote==='none-clean'?'<p class="hint">Every combo tested breaks a firm rule, so this one does too. Untick the bots involved, or lower the risk per trade.</p>':'';
