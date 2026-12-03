@@ -140,6 +140,14 @@ th .arrow{margin-left:4px;font-size:.65rem}
 .modebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .quickrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .qf{display:flex;flex-direction:column;gap:4px}
+.firminfo{border:1px solid var(--line);border-radius:8px;background:var(--sunk);padding:10px 12px;font-size:.86rem;display:flex;flex-direction:column;gap:6px}
+.firminfo ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.firminfo .stale{color:var(--bad,#b42318)}
+.fr{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
+.fr li{display:flex;gap:6px;align-items:baseline}
+.frbox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.fr .i{flex:none;width:1.1em;text-align:center;font-weight:700}
+.fr .ok .i{color:var(--good,#067647)} .fr .no .i{color:var(--bad,#b42318)} .fr .na .i{color:var(--muted)}
 .qf label{color:var(--muted);font-size:.86rem}
 .qf select,.qf input{font-family:var(--sans);font-size:.95rem;padding:8px 9px}
 .dropacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -180,6 +188,67 @@ th .arrow{margin-left:4px;font-size:.65rem}
 .tests td,.tests th{white-space:normal}
 .tests td:first-child{font-family:var(--sans);font-weight:600}
 .tests .ok{color:var(--good);font-weight:700}.tests .no{color:var(--bad);font-weight:700}.tests .na{color:var(--muted)}
+/* Quick check: type a few stats instead of loading trades */
+.viewtabs button{padding:9px 14px;font-size:.9rem}
+.wrap.qv #drop,.wrap.qv #fileReport,.wrap.qv .col,.wrap.qv .fileonly{display:none!important}
+.wrap.qv.simple .grid{display:none!important}
+.wrap.qv .grid{grid-template-columns:minmax(0,1fr)}
+.wrap.qv #rules{max-width:640px}
+.wrap:not(.qv) #qcPanel{display:none!important}
+.qcv{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;border:1.5px solid var(--line);border-radius:8px;padding:14px 16px;background:var(--sunk)}
+.qcv.good{border-color:var(--good);background:var(--good-soft)} .qcv.warn{border-color:var(--warn);background:var(--warn-soft)} .qcv.bad{border-color:var(--bad);background:var(--bad-soft)}
+.qc-big{display:flex;flex-direction:column;gap:2px}
+.qc-big b{font-family:var(--mono);font-size:2.4rem;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.qc-big span{font-size:.78rem;color:var(--muted)}
+.qcv.good .qc-big b{color:var(--good)} .qcv.warn .qc-big b{color:var(--warn)} .qcv.bad .qc-big b{color:var(--bad)}
+.qc-say{flex:1 1 240px;min-width:0;font-size:.88rem}
+.qc-say strong{display:block;font-size:1.08rem;margin-bottom:2px}
+.qc-reason{margin:0;font-size:.92rem}
+.qc-break{display:grid;grid-template-columns:minmax(0,auto) minmax(50px,1fr) 3.2em;gap:5px 10px;align-items:center;font-size:.84rem;max-width:620px}
+.qc-break .bar2{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.qc-break .bar2 i{display:block;height:100%;border-radius:4px}
+.qc-break .n{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.qc-break .ok i{background:var(--good)} .qc-break .no i{background:var(--bad)} .qc-break .slow i{background:var(--warn)}
+.assume{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.assume h3{margin:0;font-size:.95rem}
+.assume p{margin:0;font-size:.86rem;color:var(--muted)}
+.assume ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:.86rem;max-width:80ch}
+.assume li b{font-weight:600}
+#assumePanel .assume{border-top:0;padding-top:0}
+.firmlink{margin:0;font-size:.86rem;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.firmlink a{color:var(--accent);font-weight:600;text-decoration:none}
+.firmlink a:hover{text-decoration:underline}
+.firmlink .code{font-family:var(--mono);font-size:.82rem}
+.firmlink .aff{flex-basis:100%;font-size:.74rem;color:var(--muted)}
+/* Start: two choice cards + advanced switch */
+.startcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.startcard{display:flex;gap:14px;align-items:flex-start;text-align:left;padding:16px 18px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);font-weight:400;font-size:.88rem;color:var(--muted);min-width:0}
+.startcard:hover{border-color:var(--accent)}
+.startcard[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 1px var(--accent) inset}
+.startcard svg{flex:none;width:30px;height:30px;color:var(--accent)}
+.startcard b{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:3px}
+.advswitch{display:inline-flex;align-items:center;gap:9px;font-size:.86rem;font-weight:600;cursor:pointer;user-select:none}
+.advswitch input{position:absolute;opacity:0;width:1px;height:1px}
+.advswitch .track{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;transition:background .15s;flex:none}
+.advswitch .track i{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.advswitch input:checked+.track{background:var(--accent)}
+.advswitch input:checked+.track i{transform:translateX(16px)}
+.advswitch input:focus-visible+.track{outline:2px solid var(--accent);outline-offset:2px}
+/* Rules at a glance */
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;flex-direction:column;gap:1px;padding:6px 11px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);min-width:0}
+.chip span{font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.chip b{font-family:var(--mono);font-weight:500;font-size:.92rem;font-variant-numeric:tabular-nums}
+.chip.note b{font-family:var(--sans)}
+.chips a{font-size:.84rem;margin-left:4px}
+.firminfo>details>summary{font-weight:500;font-size:.86rem}
+.firminfo>details[open]>summary{margin-bottom:6px}
+.firminfo>details>div{margin-bottom:6px}
+/* One result style */
+.rec{border:1.5px solid var(--accent);background:var(--surface)}
+.rec.notviable{background:var(--surface)}
+.rec .qcv{margin:2px 0}
+.empty,.empty strong{font-family:var(--sans)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -187,15 +256,17 @@ th .arrow{margin-left:4px;font-size:.65rem}
   <header>
     <div>
       <h1>Bot Combo Simulator</h1>
-      <p class="sub">Load your backtest trades, pick the challenge rules, and get a combo of bots that is likely to pass. Everything runs in this browser; your trades are never uploaded.</p>
+      <p class="sub">Check whether your bots or your strategy are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.</p>
     </div>
     <div class="modebar">
-      <div class="tabs" id="modeTabs" role="group" aria-label="View">
-        <button type="button" data-mode="simple" aria-pressed="true">Simple</button>
-        <button type="button" data-mode="adv" aria-pressed="false">Advanced</button>
-      </div>
+      <label class="advswitch"><input type="checkbox" id="advSwitch" role="switch"><span class="track" aria-hidden="true"><i></i></span>Show advanced options</label>
     </div>
   </header>
+
+  <div class="startcards" id="viewTabs" role="group" aria-label="What to check">
+    <button type="button" class="startcard" data-view="file" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span><b>I have a trade file</b>Load your bots' backtest trades and find the combo most likely to pass.</span></button>
+    <button type="button" class="startcard" data-view="quick" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span><b>I just know my stats</b>Type your win rate, average win and loss, and see the pass chance in seconds.</span></button>
+  </div>
 
   <div class="drop" id="drop">
     <div>
@@ -219,21 +290,37 @@ th .arrow{margin-left:4px;font-size:.65rem}
   <div id="fileReport" hidden style="display:flex;flex-direction:column;gap:8px"></div>
 
   <section class="panel" id="quick">
-    <h2>2. Challenge rules</h2>
+    <h2 id="quickH">2. Challenge rules</h2>
     <div class="quickrow">
-      <div class="qf"><label for="firm">Challenge</label>
-        <select id="firm">
-          <option value="lucid">Lucid Flex 50k challenge</option>
-          <option value="lucidFunded">Lucid funded, reach +$2,000</option>
-          <option value="fn">FundedNext 50k challenge</option>
-          <option value="custom">Custom (set in Advanced)</option>
-        </select></div>
-      <div class="qf"><label for="risk">Risk per trade (%)</label><input type="number" id="risk" step="0.25" min="0.1"></div>
-      <div class="qf"><label for="intraday">Intraday dips (MAE)</label><select id="intraday"><option value="1">Count against the floor</option><option value="0">Ignore, closed P&amp;L only</option></select></div>
-      <div class="qf"><label for="autoSizeQ">Sizing</label><select id="autoSizeQ"><option value="auto">Automatic</option><option value="on">Scale each bot to 1%</option><option value="off">Use file as filed</option></select></div>
+      <div class="qf"><label for="pfFirm">Prop firm</label><select id="pfFirm"></select></div>
+      <div class="qf" id="pfAcctWrap"><label for="pfAcct">Account</label><select id="pfAcct"></select></div>
+      <div class="qf" id="pfSizeWrap"><label for="pfSize">Size</label><select id="pfSize"></select></div>
+      <div class="qf fileonly"><label for="risk">Risk per trade (%)</label><input type="number" id="risk" step="0.25" min="0.1"></div>
+      <div class="qf fileonly"><label for="intraday">Intraday dips (MAE)</label><select id="intraday"><option value="1">Count against the floor</option><option value="0">Ignore, closed P&amp;L only</option></select></div>
+      <div class="qf fileonly"><label for="autoSizeQ">Sizing</label><select id="autoSizeQ"><option value="auto">Automatic</option><option value="on">Scale each bot to 1%</option><option value="off">Use file as filed</option></select></div>
     </div>
-    <p class="hint" id="ruleSummary"></p>
-    <p class="hint" id="maeNote"></p>
+    <div class="chips" id="ruleSummary"></div>
+    <div id="firmInfo" class="firminfo" hidden></div>
+    <p class="hint fileonly" id="maeNote"></p>
+  </section>
+
+  <section class="panel" id="qcPanel">
+    <h2>2. Your strategy's stats</h2>
+    <p class="hint">Type the numbers from your backtest or trading journal, in dollars at the size you would trade on this account. The example numbers are only there to show how it works.</p>
+    <div class="quickrow">
+      <div class="qf"><label for="qWin">Win rate (%)</label><input type="number" id="qWin" min="0" max="100" step="1" inputmode="decimal"></div>
+      <div class="qf"><label for="qAvgWin">Average win ($)</label><input type="number" id="qAvgWin" min="0" step="10" inputmode="decimal"></div>
+      <div class="qf"><label for="qAvgLoss">Average loss ($)</label><input type="number" id="qAvgLoss" min="0" step="10" inputmode="decimal"></div>
+      <div class="qf"><label for="qTpd">Trades per day</label><input type="number" id="qTpd" min="0.1" max="200" step="0.5" inputmode="decimal"></div>
+    </div>
+    <div class="quickrow adv">
+      <div class="qf"><label for="qDays">Trading days allowed to pass</label><input type="number" id="qDays" min="1" max="1000" step="5"></div>
+      <div class="qf"><label for="qSpread">Size of each win and loss</label><select id="qSpread"><option value="0">Always exactly the average</option><option value="0.5">Varies around the average</option><option value="1">Varies a lot</option></select></div>
+      <div class="qf"><label for="qComm">Costs per trade ($)</label><input type="number" id="qComm" min="0" step="1"></div>
+      <div class="qf"><label for="qTrials">Simulated runs</label><input type="number" id="qTrials" min="500" max="50000" step="1000"></div>
+    </div>
+    <p class="hint adv">Each run plays out random trading days from these stats until it passes, fails or runs out of days. The number of trades each day varies around your average. Costs per trade: leave at 0 if your averages already include commission. The rules above come from the firm preset; change them in the Rules panel below.</p>
+    <div id="qcOut" aria-live="polite" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
 
   <div class="grid">
@@ -252,6 +339,23 @@ th .arrow{margin-left:4px;font-size:.65rem}
         <div class="row"><label for="dllMode">When the daily limit is hit</label><select id="dllMode" style="font-family:var(--sans)"><option value="stop">Stop for the day (loss capped at the limit)</option><option value="fail">Fail the account</option></select></div>
         <p class="hint">Daily loss limit: if a day's loss (or its intraday dip, with intraday dips on) reaches the limit, either the day ends at exactly minus the limit, or the run fails. Blank switches it off.</p>
         <p class="hint" id="ddHint">The floor trails the end-of-day high-water mark. With intraday dips on, any open loss that touches the floor fails the run: each trade's MAE column is how far it went against you, and trades open at the same time (from the entry and exit time columns) have their dips added together. Trades without an MAE use their closed loss. A pass whose cushion ever dipped below the cushion floor counts as a fail.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Firm rules</legend>
+        <div class="row"><label for="consPct">Consistency: best day at most (% of profit, blank = none)</label><input type="number" id="consPct" min="1" max="100" step="5"></div>
+        <div class="row"><label for="maxMinis">Max position (minis, 10 micros = 1; blank = no limit)</label><input type="number" id="maxMinis" min="0" step="1"></div>
+        <div class="row"><label for="hedgeIn">Opposite trades in one account</label><select id="hedgeIn" style="font-family:var(--sans)"><option value="none">Allowed</option><option value="same">Banned in the same contract</option><option value="corr">Banned in the same or related markets</option></select></div>
+        <div class="row"><label for="hedgeX">Opposite trades across your accounts</label><select id="hedgeX" style="font-family:var(--sans)"><option value="none">Allowed</option><option value="same">Banned in the same market (minis and micros too)</option><option value="corr">Banned in the same or related markets</option></select></div>
+        <div class="row"><label for="microSec">Microscalping: trades held this many seconds or less…</label><input type="number" id="microSec" min="0" step="1"></div>
+        <div class="row"><label for="microPct">…may make at most this % of profit (blank = no check)</label><input type="number" id="microPct" min="0" max="100" step="5"></div>
+        <div class="row"><label for="microTrades">…and the same % of trades</label><select id="microTrades" style="font-family:var(--sans)"><option value="0">Profit only</option><option value="1">Profit and number of trades</option></select></div>
+        <div class="row"><label for="scaleTiers">Scaling plan, profit:minis (e.g. 0:2, 1000:3, 2000:4)</label><input type="text" id="scaleTiers" placeholder="blank = none" style="width:12em"></div>
+        <div class="row"><label for="mplPct">Max loss on one open position (% of start, blank = none)</label><input type="number" id="mplPct" min="0" step="0.1"></div>
+        <div class="row"><label for="minDays">Minimum trading days to pass (blank = none)</label><input type="number" id="minDays" min="1" step="1"></div>
+        <div class="row"><label for="flatBy">Flat by, New York time (e.g. 16:45, blank = none)</label><input type="text" id="flatBy" inputmode="numeric" placeholder="16:45" style="width:7em"></div>
+        <div class="row"><label for="tzOff">Times in my trade file are</label><select id="tzOff" style="font-family:var(--sans)"><option value="0">New York (ET)</option><option value="1">Chicago (CT)</option><option value="2">Denver (MT)</option><option value="3">Los Angeles (PT)</option></select></div>
+        <div class="row"><label for="inactDays">Max days without a trade (blank = no check)</label><input type="number" id="inactDays" min="1" step="1"></div>
+        <p class="hint">Consistency: the run only passes once the best single day is at most this share of the total profit, so it can take extra days. Max position and hedging are checked from the trades: hedging needs the instrument, long/short and entry and exit time columns (a NinjaTrader trade export has them all). Related markets are grouped as stock indexes, metals, energies, rates, currencies, grains and meats, and crypto. Combos that break a rule are flagged, and the recommendation avoids them when it can.</p>
       </fieldset>
       <fieldset>
         <legend>Sizing</legend>
@@ -316,7 +420,7 @@ th .arrow{margin-left:4px;font-size:.65rem}
 
     <div class="col">
       <!-- BOTS -->
-      <section class="panel">
+      <section class="panel" id="botsPanel" hidden>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>3. Bots</h2><div class="btns"><button type="button" id="allOn">Check all</button><button type="button" id="allOff">Uncheck all</button></div></div>
         <p class="hint simple-only">Tick the bots you are willing to use. Also tick "Already running elsewhere" for bots on your other accounts at this firm, and the recommendation will avoid combos that overlap with them.</p>
         <div class="scroll"><table class="bots">
@@ -427,6 +531,8 @@ th .arrow{margin-left:4px;font-size:.65rem}
         </div>
       </details></section>
       <!--ACCT-END-->
+
+      <section class="panel" id="assumePanel"></section>
     </div>
   </div>
 </div>
@@ -464,6 +570,14 @@ function dayDip(ts, useMae){
   } else { let cum=0; for(const t of ts){ if(cum-m(t)<dip) dip=cum-m(t); cum+=t.p; } }
   return Math.min(dip,tot,0);
 }
+// Biggest position (minis) held at once in one day: overlapping trades added up when they have times.
+function dayPeak(ts){ let m=0;
+  if(ts.every(t=>t.et!=null&&t.xt!=null)){ const ev=[]; for(const t of ts) if(t.me!=null){ ev.push([t.et,1,t.me]); ev.push([t.xt,0,t.me]); }
+    ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); let cur=0; for(const e of ev){ cur+=e[1]?e[2]:-e[2]; if(cur>m) m=cur; } }
+  else for(const t of ts) if(t.me!=null&&t.me>m) m=t.me;
+  return Math.round(m*10)/10; }
+// Scaling plan: the max position allowed at a given profit (R.scale = [[profit from, minis], ...] ascending).
+function scaleAt(R,profit){ let m=R.scale[0][1]; for(const [p,c] of R.scale) if(profit>=p) m=c; return m; }
 // trades: [{bot, d, p, mae, et, xt}] already sized ; returns {days, pnl, dip}
 function buildDaily(trades, bots, mult, from, to, useMae){
   const set = new Set(bots); const map = new Map();
@@ -473,17 +587,20 @@ function buildDaily(trades, bots, mult, from, to, useMae){
   for(const t of trades){ if(t.d<from||t.d>to||!set.has(t.bot)) continue; const k=mult?(mult[t.bot]??1):1;
     const x=k===1?t:{...t,p:t.p*k,mae:t.mae!=null?t.mae*k:null};
     if(!map.has(t.d)) map.set(t.d,[]); map.get(t.d).push(x); }
-  const days=[], pnl=[], dip=[];
+  const days=[], pnl=[], dip=[], peak=[];
   for(let d=lo; d<=hi; d++){ const ts=map.get(d); if(isWeekend(d)&&!ts) continue; days.push(d);
-    if(ts){ let s=0; for(const t of ts) s+=t.p; pnl.push(s); dip.push(dayDip(ts,useMae)); } else { pnl.push(0); dip.push(0); } }
-  return {days, pnl, dip};
+    if(ts){ let s=0; for(const t of ts) s+=t.p; pnl.push(s); dip.push(dayDip(ts,useMae)); peak.push(dayPeak(ts)); } else { pnl.push(0); dip.push(0); peak.push(0); } }
+  return {days, pnl, dip, peak};
 }
 
 // one challenge run over a pnl sequence starting at index i0
 // dip (optional): worst intraday point of each day vs the start-of-day balance. Any touch of the floor fails.
-function runChallenge(pnl, i0, iEnd, R, dip){
-  let bal=R.startBal, hwm=R.startBal, minC=R.dd, n=0;
+// R.cons (0-1 or null): consistency rule. A pass also needs the best single day to be at most that share of the
+// total profit; until then the run keeps trading (cd = the target was reached before consistency was met).
+function runChallenge(pnl, i0, iEnd, R, dip, peak){
+  let bal=R.startBal, hwm=R.startBal, minC=R.dd, n=0, best=0, cd=false, td=0, so=0;
   for(let i=i0;i<iEnd;i++){
+    if(R.scale&&peak&&peak[i]>scaleAt(R,bal-R.startBal)+1e-9) so++;
     let floorLine=hwm-R.dd; if(R.lockAt!=null && floorLine>R.lockAt-R.dd) floorLine=R.lockAt-R.dd;
     let dp=pnl[i], dLow=dip?Math.min(dip[i],pnl[i],0):Math.min(pnl[i],0);
     if(R.dll!=null && dLow<=-R.dll){
@@ -495,12 +612,15 @@ function runChallenge(pnl, i0, iEnd, R, dip){
     const c=Math.min(low,bal)-floorLine; if(c<minC) minC=c;
     if(c<=0) return {res:'FAIL', i, n, bal, minC, why:'Drawdown hit'};
     if(bal>hwm) hwm=bal;
+    if(dp>best) best=dp; if(pnl[i]!==0) td++;
     if(bal>=R.target){
-      if(minC<R.floor) return {res:'FAIL', i, n, bal, minC, why:'Cushion below floor'};
-      return {res:'PASS', i, n, bal, minC};
+      if(R.minDays!=null && td<R.minDays) continue;
+      if(R.cons!=null && best>R.cons*(bal-R.startBal)+1e-9){ cd=true; continue; }
+      if(minC<R.floor) return {res:'FAIL', i, n, bal, minC, cd, so, why:'Cushion below floor'};
+      return {res:'PASS', i, n, bal, minC, cd, so};
     }
   }
-  return {res:'TIMEOUT', i:iEnd-1, n, bal, minC};
+  return {res:'TIMEOUT', i:iEnd-1, n, bal, minC, cd, so};
 }
 
 function median(a){ if(!a.length) return null; const s=[...a].sort((x,y)=>x-y); const m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; }
@@ -511,11 +631,11 @@ function sequential(series, starts, R){
   for(const s of starts){
     let i0=0; while(i0<days.length && days[i0]<s) i0++;
     if(i0>=days.length){ out.push({start:s,res:'TIMEOUT',end:null,n:0,bal:R.startBal,minC:R.dd}); continue; }
-    const r=runChallenge(pnl,i0,days.length,R,series.dip);
-    out.push({start:s,res:r.res,end:days[r.i],n:r.n,bal:r.bal,minC:r.minC,why:r.why});
+    const r=runChallenge(pnl,i0,days.length,R,series.dip,series.peak);
+    out.push({start:s,res:r.res,end:days[r.i],n:r.n,bal:r.bal,minC:r.minC,why:r.why,cd:r.cd,so:r.so||0});
   }
   const pass=out.filter(r=>r.res==='PASS'), fail=out.filter(r=>r.res==='FAIL'), to=out.filter(r=>r.res==='TIMEOUT');
-  return {runs:out, pass:pass.length, fail:fail.length, timeout:to.length, total:out.length,
+  return {runs:out, pass:pass.length, fail:fail.length, timeout:to.length, total:out.length, consDelayed:R.cons!=null?pass.filter(r=>r.cd).length:null, scaleOverRuns:R.scale?out.filter(r=>r.so>0).length:null,
     medDays: median(pass.map(r=>r.n)), minCushion: pass.length?Math.min(...pass.map(r=>r.minC)):null,
     worstDay: series.pnl.length?Math.max((R.dll!=null&&R.dllMode!=='fail')?-R.dll:-Infinity,Math.min(...series.pnl.map((p,i)=>series.dip?Math.min(p,series.dip[i]):p))):0,
     ...worstDays(series,R)};
@@ -532,15 +652,62 @@ function worstDays(series,R){
 
 function monteCarlo(series, R, rng){
   const p=series.pnl, q=series.dip, L=p.length; if(!L) return null;
-  let pass=0, fail=0, to=0; const d=[], cush=[]; const buf=new Float64Array(R.mcHorizon), bq=new Float64Array(R.mcHorizon);
+  let pass=0, fail=0, to=0, cdN=0, soN=0; const d=[], cush=[]; const buf=new Float64Array(R.mcHorizon), bq=new Float64Array(R.mcHorizon), bk=new Float64Array(R.mcHorizon), pk=series.peak;
   for(let t=0;t<R.mcTrials;t++){
-    for(let k=0;k<R.mcHorizon;k++){ const j=(rng()*L)|0; buf[k]=p[j]; bq[k]=q?q[j]:Math.min(0,p[j]); }
-    const r=runChallenge(buf,0,R.mcHorizon,R,bq);
-    if(r.res==='PASS'){pass++; d.push(r.n); cush.push(r.minC);} else if(r.res==='FAIL') fail++; else to++;
+    for(let k=0;k<R.mcHorizon;k++){ const j=(rng()*L)|0; buf[k]=p[j]; bq[k]=q?q[j]:Math.min(0,p[j]); if(pk) bk[k]=pk[j]; }
+    const r=runChallenge(buf,0,R.mcHorizon,R,bq,pk?bk:null); if(r.so) soN++;
+    if(r.res==='PASS'){pass++; d.push(r.n); cush.push(r.minC); if(r.cd) cdN++;} else if(r.res==='FAIL') fail++; else to++;
   }
   const N=R.mcTrials;
-  return {pass:pass/N*100, fail:fail/N*100, timeout:to/N*100, med:median(d), p90:pct(d,0.9), p5c:pct(cush,0.05)};
+  return {pass:pass/N*100, fail:fail/N*100, timeout:to/N*100, med:median(d), p90:pct(d,0.9), p5c:pct(cush,0.05), consDelayedPct:R.cons!=null&&pass?cdN/pass*100:null, scaleOverPct:R.scale?soN/N*100:null};
 }
+
+// ---- firm rule checks (hedging, max contracts) ----
+// FR = {pairs:[{a,b,k:{same:[days],mm:[days],corr:[days]}}], hedgeIn, hedgeX, maxMinis}. Each pair lists the days two bots held
+// opposite positions at the same time: same = same contract, mm = mini vs micro of the same market, corr = related markets.
+const HEDGE_KINDS={in:{same:['same'],corr:['same','mm','corr']},x:{same:['same','mm'],corr:['same','mm','corr']}};
+function hedgeCheck(bots,used,FR){
+  const out={inDays:0,xDays:0,ex:[]}; if(!FR||!FR.pairs) return out;
+  const inK=HEDGE_KINDS.in[FR.hedgeIn]||[], xK=HEDGE_KINDS.x[FR.hedgeX]||[];
+  const inS=new Set(bots), usedS=new Set(used||[]), dIn=new Set(), dX=new Set();
+  for(const p of FR.pairs){
+    const inside=inS.has(p.a)&&inS.has(p.b), cross=(inS.has(p.a)&&usedS.has(p.b))||(inS.has(p.b)&&usedS.has(p.a));
+    if(inside) for(const k of inK) for(const d of p.k[k]||[]){ dIn.add(d); if(out.ex.length<3) out.ex.push({a:p.a,b:p.b,d,k,w:'in',s:p.s&&p.s[k]}); }
+    if(cross&&!inside) for(const k of xK) for(const d of p.k[k]||[]){ dX.add(d); if(out.ex.length<3) out.ex.push({a:p.a,b:p.b,d,k,w:'x',s:p.s&&p.s[k]}); }
+  }
+  out.inDays=dIn.size; out.xDays=dX.size; return out;
+}
+// Biggest position held at once (in minis; 10 micros = 1 mini) across the combo's bots, and the days over the limit.
+// With entry and exit times trades that overlap are added up; without them each trade is taken on its own.
+function contractCheck(trades,bots,FR){
+  const set=new Set(bots), byDay=new Map(); let any=false, timed=true;
+  for(const t of trades){ if(!set.has(t.bot)||t.me==null) continue; any=true; if(t.et==null||t.xt==null) timed=false; if(!byDay.has(t.d)) byDay.set(t.d,[]); byDay.get(t.d).push(t); }
+  if(!any) return null;
+  let peak=0, over=0, worstD=null; const lim=FR&&FR.maxMinis!=null?FR.maxMinis:null;
+  for(const [d,ts] of byDay){ let m=0;
+    if(ts.every(t=>t.et!=null&&t.xt!=null)){ const ev=[]; for(const t of ts){ ev.push([t.et,1,t.me]); ev.push([t.xt,0,t.me]); }
+      ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); let cur=0; for(const e of ev){ cur+=e[1]?e[2]:-e[2]; if(cur>m) m=cur; } }
+    else for(const t of ts) if(t.me>m) m=t.me;
+    m=Math.round(m*10)/10; if(m>peak){ peak=m; worstD=d; } if(lim!=null&&m>lim+1e-9) over++; }
+  return {peak,over,day:worstD,timed};
+}
+// Microscalping (share of profit from trades held a few seconds or less), the daily flat-by time, the longest
+// stretch with no trade (inactivity), and the busiest day by trade count.
+function activityCheck(trades,bots,FR){
+  const set=new Set(bots), days=new Set(), perDay=new Map(); let mplN=0, mplKnown=0, mplDays=new Set(), tot=0, quick=0, quickN=0, withSec=0, n=0, flat=0, flatKnown=0; const flatDays=new Set();
+  for(const t of trades){ if(!set.has(t.bot)) continue; n++; days.add(t.d); perDay.set(t.d,(perDay.get(t.d)||0)+1); tot+=t.p;
+    if(t.hs!=null){ withSec++; if(FR.microSec!=null&&t.hs<=FR.microSec){ quick+=t.p; quickN++; } }
+    if(FR.mpl!=null&&t.mae!=null){ mplKnown++; if(t.mae>FR.mpl){ mplN++; mplDays.add(t.d); } }
+    if(t.fl!=null){ flatKnown++; if(t.fl){ flat++; flatDays.add(t.d); } } }
+  const ds=[...days].sort((a,b)=>a-b); let gap=0, gapFrom=null;
+  for(let i=1;i<ds.length;i++){ const g=ds[i]-ds[i-1]; if(g>gap){ gap=g; gapFrom=ds[i-1]; } }
+  let busy=0, busyDay=null; for(const [d,c] of perDay) if(c>busy){ busy=c; busyDay=d; }
+  return {n, microShare:withSec&&tot>0?quick/tot*100:null, microTradeShare:withSec?quickN/withSec*100:null, microKnown:withSec, mplN, mplKnown, mplDays:mplDays.size, flat, flatDays:flatDays.size, flatKnown, gap, gapFrom, busy, busyDay};
+}
+function firmChecks(trades,bots,used,FR){ if(!FR) return null; return {hedge:hedgeCheck(bots,used,FR),ct:contractCheck(trades,bots,FR),act:activityCheck(trades,bots,FR)}; }
+function rulesClean(fc,FR){ if(!fc) return true; if(fc.hedge.inDays||fc.hedge.xDays) return false; if(fc.ct&&FR.maxMinis!=null&&fc.ct.over) return false;
+  const a=fc.act; if(a&&FR.microPct!=null&&a.microShare!=null&&a.microShare>FR.microPct) return false; if(a&&FR.mpl!=null&&a.mplN>=3) return false;
+  if(a&&FR.microPct!=null&&FR.microTrades&&a.microTradeShare!=null&&a.microTradeShare>FR.microPct) return false; return true; }
 
 let CUR_R={};
 function seqRate(s,R){ R=R||CUR_R; const d=R.seqExclTO?s.pass+s.fail:s.total; return d>0?s.pass/d:null; }
@@ -558,7 +725,7 @@ function rankKey(s){ return [-(seqRate(s)??-1), s.fail, s.medDays==null?1e9:s.me
 function cmp(a,b){ const x=rankKey(a.seq), y=rankKey(b.seq); for(let i=0;i<x.length;i++){ if(x[i]!==y[i]) return x[i]-y[i]; } return 0; }
 
 self.onmessage = (e)=>{
-  const {trades, R, bots, mult, starts, mode} = e.data; CUR_R=R;
+  const {trades, R, bots, mult, starts, mode, FR} = e.data; CUR_R=R;
   const from=R.from, to=R.to;
   const post=(m)=>self.postMessage(m);
   if(mode==='accounts'){ runAccounts(e.data,R,from,to,post); return; }
@@ -567,7 +734,7 @@ self.onmessage = (e)=>{
     const seq=sequential(series,starts,R);
     post({type:'progress',frac:.3,msg:'Sequential done. Running Monte Carlo…'});
     const mc=monteCarlo(series,R,mulberry32(R.seed));
-    post({type:'done',results:[{bots,seq,mc}]});
+    post({type:'done',results:[{bots,seq,mc,fc:firmChecks(trades,bots,e.data.used,FR)}]});
     return;
   }
   // optimize
@@ -593,19 +760,23 @@ self.onmessage = (e)=>{
   idx.forEach((i,k)=>{
     const series=buildDaily(trades,res[i].bots,mult,from,to,R.useMae);
     res[i].mc=monteCarlo(series,R,mulberry32(R.seed));
+    res[i].fc=firmChecks(trades,res[i].bots,e.data.used,FR);
     post({type:'progress',frac:.5+(k+1)/idx.length*.5,msg:`Monte Carlo: ${k+1} of ${idx.length} combos`});
   });
   const out={type:'done',results:res,total:all.length,mcCount:idx.length};
-  if(mode==='best'){ out.picks=pickTop(res,R); if(e.data.wantRec) out.rec=recommend(res,R,new Set(e.data.used||[])); }
+  if(mode==='best'){ out.picks=pickTop(res,R,FR); if(e.data.wantRec) out.rec=recommend(res,R,new Set(e.data.used||[]),FR); }
   post(out);
 };
 
 // One recommendation. Prefer combos that meet both viability tests, then share as few bots as possible with the
 // bots already running elsewhere (at most 1, then at most 2, then any). Within a tier, best mix of Monte Carlo
 // pass rate and speed. Falls back to seq-only viable, then to the best available, and says which it used.
-function recommend(res,R,used){
-  const all=res.map((r,i)=>({r,i,sh:r.bots.filter(b=>used.has(b))})).filter(x=>x.r.mc);
-  if(!all.length) return null;
+function recommend(res,R,used,FR){
+  const every=res.map((r,i)=>({r,i,sh:r.bots.filter(b=>used.has(b))})).filter(x=>x.r.mc);
+  if(!every.length) return null;
+  // Combos that break a firm rule (hedging, max contracts) are only used when no other combo is left.
+  const clean=every.filter(x=>rulesClean(x.r.fc,FR));
+  const all=clean.length?clean:every, ruleNote=FR&&clean.length<every.length?(clean.length?'filtered':'none-clean'):null;
   const viable=all.filter(x=>seqViable(x.r.seq,R)&&mcViable(x.r.mc,R));
   const seqOnly=all.filter(x=>seqViable(x.r.seq,R));
   for(const [basis,arr] of [['viable',viable],['seq',seqOnly],['none',all]]){
@@ -614,7 +785,7 @@ function recommend(res,R,used){
       const rp=[...c].sort((a,b)=>b.r.mc.pass-a.r.mc.pass), rm=[...c].sort((a,b)=>(a.r.mc.med??1e9)-(b.r.mc.med??1e9));
       const score=x=>rp.indexOf(x)+rm.indexOf(x);
       c.sort((a,b)=>score(a)-score(b)||(b.r.mc.p5c??-1e9)-(a.r.mc.p5c??-1e9)||a.i-b.i);
-      return {idx:c[0].i,basis,sharedBots:c[0].sh,tier:L,poolSize:c.length,viableCount:viable.length};
+      return {idx:c[0].i,basis,sharedBots:c[0].sh,tier:L,poolSize:c.length,viableCount:viable.length,ruleNote,ruleDropped:every.length-clean.length};
     }
   }
   return null;
@@ -652,15 +823,17 @@ function runAccounts(data,R,from,to,post){
     if(passes===accs.length) jAll++; if(fails===1) jOne++; if(fails>=2) jTwo++; failSum+=fails;
     if(t%1000===999) post({type:'progress',frac:(t+1)/N,msg:`Monte Carlo: ${t+1} of ${N} trials`});
   }
-  post({type:'done',accounts:accs.map((a,k)=>({seq:seqs[k],mc:{pass:per[k].pass/N*100,fail:per[k].fail/N*100,timeout:per[k].to/N*100,med:median(per[k].d)}})),
+  const FR=data.FR, fcs=accs.map((a,k)=>{ if(!FR) return null; const others=accs.filter((_,j)=>j!==k).flatMap(b=>b.bots); return {hedge:hedgeCheck(a.bots,others,FR),ct:contractCheck(data.acctTrades[k],a.bots,FR),act:activityCheck(data.acctTrades[k],a.bots,FR)}; });
+  post({type:'done',accounts:accs.map((a,k)=>({fc:fcs[k],seq:seqs[k],mc:{pass:per[k].pass/N*100,fail:per[k].fail/N*100,timeout:per[k].to/N*100,med:median(per[k].d)}})),
     joint:{allPass:jAll/N*100,oneFail:jOne/N*100,twoFail:jTwo/N*100,expFails:failSum/N,seqAll,starts:starts.length},bad});
 }
 
 // Safest: fewest seq fails, then lowest MC fail %, highest MC pass %, highest P5 cushion.
 // Fastest: lowest MC median days to pass, then lowest seq median days, then highest MC pass %.
 // Balanced: lowest sum of (rank by MC pass %) + (rank by MC median days); kept different from the other two when possible.
-function pickTop(res,R){
-  const withMc=res.map((r,i)=>({r,i})).filter(x=>x.r.mc);
+function pickTop(res,R,FR){
+  const withMcAll=res.map((r,i)=>({r,i})).filter(x=>x.r.mc), cleanAll=withMcAll.filter(x=>rulesClean(x.r.fc,FR));
+  const withMc=cleanAll.length?cleanAll:withMcAll;
   let pool=withMc.filter(x=>seqViable(x.r.seq,R)&&mcViable(x.r.mc,R)), basis='viable';
   if(!pool.length){ pool=withMc.filter(x=>seqViable(x.r.seq,R)); basis='seq'; }
   if(!pool.length){ pool=withMc; basis='none'; }
@@ -682,16 +855,127 @@ function pickTop(res,R){
 (function(){
 const DAY=86400000;
 const $=id=>document.getElementById(id);
-const DEFAULTS={startBal:50000,target:53000,dd:2000,floor:250,lockAt:'',dll:'',dllMode:'stop',risk:1,firm:'lucid',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
+// Trade files carry the computer's local time; guess the US zone from the browser (New York when unknown).
+function guessTz(){ try{ const z=Intl.DateTimeFormat().resolvedOptions().timeZone||''; return /Chicago|Winnipeg|Mexico_City/.test(z)?'1':/Denver|Phoenix|Edmonton|Boise/.test(z)?'2':/Los_Angeles|Vancouver|Tijuana/.test(z)?'3':'0'; }catch(e){ return '0'; } }
+const DEFAULTS={startBal:50000,target:53000,dd:2000,floor:250,lockAt:52100,dll:'',dllMode:'stop',consPct:40,maxMinis:4,hedgeIn:'same',hedgeX:'corr',microSec:5,microPct:50,microTrades:'0',minDays:'',mplPct:'',scaleTiers:'',inactDays:30,flatBy:'16:45',tzOff:guessTz(),risk:1,firm:'lucid',acct:'flexEval',size:'50000',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
   seqFrom:'2026-01-01',seqTo:'2026-08-15',step:5,seqPassPct:87,seqMaxFails:2,seqExclTO:'1',seqMaxTOPct:25,
   mcTrials:10000,mcHorizon:300,autoHorizon:'1',mcPassPct:85,mcMaxFail:15,seed:42,
   dataFrom:'',dataTo:'',minSize:1,maxSize:5,topK:10,
+  view:'file',qWin:50,qAvgWin:300,qAvgLoss:200,qTpd:2,qDays:60,qSpread:'0.5',qComm:0,qTrials:10000,
   bots:{}};
-const FIELDS=['startBal','target','dd','floor','lockAt','dll','dllMode','risk','firm','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
-const RULE_FIELDS=['startBal','target','dd','floor','lockAt'];
-const FIRMS={lucid:{startBal:50000,target:53000,dd:2000,floor:250,lockAt:''},
-  lucidFunded:{startBal:50000,target:52000,dd:2000,floor:250,lockAt:''},
-  fn:{startBal:50000,target:52500,dd:1500,floor:250,lockAt:''}};
+const FIELDS=['startBal','target','dd','floor','lockAt','dll','dllMode','consPct','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','minDays','mplPct','scaleTiers','inactDays','flatBy','tzOff','risk','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
+// Prop firm presets. Each firm's rules were read from its official help pages on the date in "checked".
+// Firms change their rules, so the page warns when a firm's rules have not been checked for 60 days.
+// A preset fills the account fields; the cushion floor, risk and the daily loss limit mode stay the trader's own.
+const RULE_FIELDS=['startBal','target','dd','lockAt','consPct','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','minDays','mplPct','scaleTiers','inactDays','flatBy'];
+const PROP={
+  lucid:{name:'Lucid Trading',checked:'2026-12-03',hedgeIn:'same',hedgeX:'corr',micro:[5,50],inact:30,flatBy:'16:45',
+    hedge:'No opposite positions in the same contract, in one account or across accounts (a mini against a micro counts across accounts, but is allowed in one account). No opposite positions in related markets across accounts, for example long ES on one account and short NQ on another. First offence: the accounts are reset to the prior day\'s balance (drawdown used is not given back) and lose on-demand payouts. Repeat offences breach every account involved.',
+    notes:['Microscalping: more than 50% of profit from trades held 5 seconds or less is flagged for review; repeat cases forfeit that profit. Checked here.',
+      'High-frequency trading is banned (no number given). Warning first, then profits removed and accounts closed. The busiest day is shown for reference.',
+      'Positions are closed automatically at 4:45 PM ET, Monday to Friday, and trading reopens at 6 PM ET (Sunday to Thursday). Not a fail. On holidays with an early close, be flat before the market closes. Checked here.',
+      'Inactivity: an account with no trade (at least $1 profit or loss) for 30 calendar days is deleted. Checked here.',
+      'Trade with integrity: no exploiting system errors, update delays, simulated price gaps or fills that would not happen in a real market.',
+      'News trading is allowed on Flex, Pro and Direct (a hard breach on LucidDaily).','Scaling in, flipping, scalping in good faith, bots and trade copiers are allowed. Martingale is discouraged.',
+      'Restricted countries: residents or citizens of the listed countries cannot use Lucid (see the source).',
+      'The daily loss limit is optional, chosen at checkout. Set it under Advanced if you have one.'],
+    sources:[['Hedging','https://support.lucidtrading.com/en/articles/11404734-prohibited-hedging'],['Evaluation','https://support.lucidtrading.com/en/articles/12945790-lucidflex-evaluation-account'],['Funded','https://support.lucidtrading.com/en/articles/12945795-lucidflex-funded-account'],['Drawdown','https://support.lucidtrading.com/en/articles/12945815-lucidflex-drawdown'],['Consistency','https://support.lucidtrading.com/en/articles/12945805-lucidflex-consistency-percentage'],['Scaling','https://support.lucidtrading.com/en/articles/12945808-lucidflex-scaling-plan'],['Other activities','https://support.lucidtrading.com/en/articles/11404728-other-trading-activities'],['Trading times','https://support.lucidtrading.com/en/articles/11404729-allowed-trading-times'],['Pro evaluation','https://support.lucidtrading.com/en/articles/12890029-lucidpro-evaluation-account'],['Pro funded','https://support.lucidtrading.com/en/articles/12890069-lucidpro-funded-account'],['Pro payouts','https://support.lucidtrading.com/en/articles/12890092-lucidpro-payouts'],['Pro daily loss limit','https://support.lucidtrading.com/en/articles/12890122-lucidpro-daily-loss-limit'],['Daily evaluation','https://support.lucidtrading.com/en/articles/15996664-luciddaily-evaluation'],['Daily funded','https://support.lucidtrading.com/en/articles/15997244-luciddaily-funded-account'],['Daily loss limit (Daily)','https://support.lucidtrading.com/en/articles/16085900-luciddaily-daily-loss-limit'],['Microscalping','https://support.lucidtrading.com/en/articles/11404742-prohibited-microscalping'],['High frequency','https://support.lucidtrading.com/en/articles/11404736-prohibited-high-frequency-trading'],['Inactivity','https://support.lucidtrading.com/en/articles/11404632-inactivity-policy'],['Integrity','https://support.lucidtrading.com/en/articles/11404732-trade-with-integrity'],['Restricted countries','https://support.lucidtrading.com/en/articles/11404636-restricted-countries'],['All rules','https://support.lucidtrading.com/en/collections/12931279-rules-and-guidelines']],
+    accts:{
+      flexEval:{name:'LucidFlex evaluation',cons:40,note:'Pass at the target with the best day at most 40% of the profit (50% with the add-on). The drawdown stops trailing once the balance passes start + drawdown + $100, and then stays at start + $100. Daily loss limit optional at checkout.',sizes:{25000:{target:26250,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4},100000:{target:106000,dd:3000,lockAt:103100,maxMinis:6},150000:{target:159000,dd:4500,lockAt:154600,maxMinis:10}}},
+      flexFunded:{name:'LucidFlex funded (goal: lock the drawdown)',cons:null,note:'No consistency rule. The goal is the balance where the drawdown locks; change it under Advanced. Max position grows with profit (scaling plan), checked day by day in each run.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2,scale:[[0,1],[1000,2]]},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4,scale:[[0,2],[1000,3],[2000,4]]},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:6,scale:[[0,3],[1000,4],[2000,5],[3000,6]]},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:10,scale:[[0,4],[1000,5],[2000,6],[3000,8],[4500,10]]}}},
+      proEval:{name:'LucidPro evaluation',cons:null,dllMode:'stop',note:'Can pass in one day; no consistency rule is stated for the evaluation. Daily loss limit $1,200 / $1,800 / $2,700 (none on 25k) is soft: trading stops until the next session. Same drawdown and lock as Flex.',sizes:{25000:{target:26250,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4,dll:1200},100000:{target:106000,dd:3000,lockAt:103100,maxMinis:6,dll:1800},150000:{target:159000,dd:4500,lockAt:154600,maxMinis:10,dll:2700}}},
+      proFunded:{name:'LucidPro funded (goal: first payout)',cons:40,dllMode:'stop',note:'Goal: the payout buffer (start + drawdown + $100) with the best day at most 40% of the cycle profit. Full size from day one. Soft daily loss limit; above the buffer it becomes 60% of the peak end-of-day profit (not modelled). Payouts need $250 / $500 / $750 / $1,000 profit per cycle.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4,dll:1200},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:6,dll:1800},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:10,dll:2700}}},
+      dailyEval:{name:'LucidDaily evaluation (end-of-day drawdown)',cons:50,note:'Best day at most 50% of the profit (30% and 40% options exist). The daily loss limit ($600 / $1,200 / $1,800 / $2,700, soft) is on or off at checkout: set it under Advanced if you have it. Intraday drawdown is also offered; the simulator models the end-of-day version. Red-folder US news is a hard breach: be flat 1 minute before to 1 minute after.',sizes:{25000:{target:26250,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4},100000:{target:106000,dd:3000,lockAt:103100,maxMinis:6},150000:{target:159000,dd:4500,lockAt:154600,maxMinis:10}}},
+      dailyFunded:{name:'LucidDaily funded (goal: payout buffer)',cons:null,note:'No consistency rule. Goal: the payout buffer (start + drawdown + $100). Funded drawdown is intraday unless you chose end-of-day; the simulator models end-of-day. Red-folder US news is a hard breach.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:6},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:10}}}}},
+  fundednext:{name:'FundedNext Futures',checked:'2026-12-03',hedgeIn:'corr',hedgeX:'corr',inact:30,micro:[10,40],
+    hedge:'No opposite positions in the same market or related markets, in one account or across accounts (for example long NQ and short MNQ, or long ES and short YM), and none across firms or with other traders. Penalty: suspension and disqualification; all challenge accounts can be cancelled without refund.',
+    notes:['Micro-scalping: 30% of profit from trades held under 10 seconds brings a warning; at 40% the challenge is put on hold, or on funded that profit is deducted. Checked here at 40%.','Direct (instant funded) and Legacy (no longer sold) accounts are left out.','No explicit news ban, but no trading in extreme gaps, low liquidity, or within 2% of the CME daily price limit.','Bots and copying between your own accounts are allowed.','All positions must be closed before the end of the trading day.','A challenge with no trade for 30 days becomes inactive.'],
+    sources:[['Terms','https://fundednext.com/futures-challenge-terms'],['Prohibited strategies','https://helpfutures.fundednext.com/en/articles/14298337'],['Flex challenge','https://helpfutures.fundednext.com/en/articles/17229829-fundednext-futures-flex-challenge-all-rules'],['Flex funded','https://helpfutures.fundednext.com/en/articles/17229848-fundednext-futures-flex-fundednext-account-all-rules'],['Rapid Daily','https://helpfutures.fundednext.com/en/articles/18568768-fundednext-futures-rapid-daily'],['Rapid Pro','https://helpfutures.fundednext.com/en/articles/18568699-fundednext-futures-rapid-pro'],['Micro-scalping','https://helpfutures.fundednext.com/en/articles/17230376-what-is-the-micro-scalping-policy-in-fundednext-futures']],
+    accts:{
+      flexChallenge:{name:'Flex challenge',cons:40,note:'Best day at most 40% of the profit. No daily loss limit. The drawdown locks at start + $100.',sizes:{50000:{target:52500,dd:1500,lockAt:51600,maxMinis:3},100000:{target:105000,dd:2500,lockAt:102600,maxMinis:5},150000:{target:158000,dd:4000,lockAt:154100,maxMinis:8}}},
+      flexFunded:{name:'Flex funded (goal: lock the drawdown)',cons:null,minDays:5,note:'No consistency rule and no daily loss limit. Goal: the balance where the drawdown locks. Payouts need 5 benchmark days of $200 ($250 on 150k) and $500 cycle profit; the 5 days are approximated as 5 trading days.',sizes:{50000:{target:51600,dd:1500,lockAt:51600,maxMinis:3},100000:{target:102600,dd:2500,lockAt:102600,maxMinis:5},150000:{target:154100,dd:4000,lockAt:154100,maxMinis:8}}},
+      rapidProChallenge:{name:'Rapid Pro challenge',cons:null,note:'No consistency rule or daily loss limit in the challenge (a daily loss limit add-on of $500 / $1,000 / $1,250 pauses trading to the end of the day: set it under Advanced if you bought it).',sizes:{25000:{target:26500,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4},100000:{target:105000,dd:2500,lockAt:102600,maxMinis:6}}},
+      rapidProFunded:{name:'Rapid Pro funded (goal: lock the drawdown)',cons:40,minDays:3,note:'Best day at most 40% of the profit for payouts (about 3 days at least). Payouts every 3 days, $500 cycle profit minimum.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4},100000:{target:102600,dd:2500,lockAt:102600,maxMinis:6}}},
+      rapidDaily:{name:'Rapid Daily challenge',cons:null,dllMode:'stop',note:'Daily loss limit is on and pauses trading to the end of the day. No consistency rule. The drawdown locks at start + $100.',sizes:{25000:{target:26500,dd:1000,lockAt:26100,dll:500,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,dll:1000,maxMinis:4},100000:{target:105000,dd:2500,lockAt:102600,dll:1250,maxMinis:6}}},
+      rapidDailyFunded:{name:'Rapid Daily funded (goal: payout buffer)',cons:null,dllMode:'stop',note:'Goal: the payout buffer (start + drawdown + $100). Daily payouts, $500 cycle profit minimum. Same daily loss limit as the challenge.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,dll:500,maxMinis:2},50000:{target:52100,dd:2000,lockAt:52100,dll:1000,maxMinis:4},100000:{target:102600,dd:2500,lockAt:102600,dll:1250,maxMinis:6}}}}},
+  topstep:{name:'Topstep',checked:'2026-12-03',hedgeIn:'none',hedgeX:'corr',flatBy:'16:10',
+    hedge:'No opposite positions in the same or related markets across accounts at the same time, even briefly or by accident (examples: ES against MES, NQ against MNQ). Topstep\'s page does not say whether this applies inside one account. Enforcement: a warning with time to unhedge, then automatic liquidation; repeated cases can close every account permanently.',
+    notes:['All positions must be closed by 3:10 PM CT (4:10 PM ET); avoid new trades after 3:08 PM CT. Checked here.',
+      'News: around CPI, FOMC, NFP and PPI (5 minutes before and after), no new mini positions and micros are capped. Trading full size into a major release is banned.',
+      'The daily loss limit is optional at checkout ($1,000 / $2,000 / $3,000). Hitting it flattens you until 5 PM CT; it is not a violation. Set it under Advanced if you have one.',
+      'Bots are allowed in the Combine and Express Funded account (not in Live Funded). Trade copiers are allowed if they never create a hedge.',
+      'Banned: account stacking, exploiting simulated fills (hundreds of trades a day lasting seconds), trading outside the bid/offer, holding within 2% of a price limit, trading for others, VPNs.',
+      'Express Funded accounts: max 5; closed after 30 days without trading. Payouts: 5 winning days of $150+ (Standard) or 40% consistency over 3+ days (Consistency path).'],
+    sources:[['Combine','https://help.topstep.com/en/articles/8284197-trading-combine-parameters'],['Max loss limit','https://help.topstep.com/en/articles/8284204-what-is-the-maximum-loss-limit'],['Consistency','https://help.topstep.com/en/articles/8284208-consistency-at-topstep'],['Daily loss limit','https://help.topstep.com/en/articles/10490293-daily-loss-limit-in-the-trading-combine-and-express-funded-account'],['Hedging','https://help.topstep.com/en/articles/13747047-understanding-hedging'],['News limits','https://help.topstep.com/en/articles/13613539-risk-adjustments-high-risk-high-volatility'],['Products and hours','https://help.topstep.com/en/articles/8284206-when-and-what-products-can-i-trade'],['Prohibited conduct','https://help.topstep.com/en/articles/10296582-prohibited-conduct'],['Prohibited strategies','https://help.topstep.com/en/articles/10305426-prohibited-trading-strategies-at-topstep'],['Express Funded','https://help.topstep.com/en/articles/8284215-express-funded-account-parameters']],
+    accts:{combine:{name:'Trading Combine',cons:55,minDays:2,note:'Best day at most 55% of the profit (a bigger best day raises the target), at least 2 trading days. The drawdown trails the end-of-day balance and locks at the starting balance.',sizes:{50000:{target:53000,dd:2000,lockAt:52000,maxMinis:5},100000:{target:106000,dd:3000,lockAt:103000,maxMinis:10},150000:{target:159000,dd:4500,lockAt:154500,maxMinis:15}}},
+      xfa:{name:'Express Funded (goal: lock the drawdown)',cons:null,inact:30,note:'Balance starts at $0 (shown here as the account size). The drawdown locks at $0 (shown as the starting balance) once you are up by the drawdown amount; that is the goal. ASSUMPTION to check: Topstep publishes the scaling plan only as a picture, so the tiers here (50K: 2 minis, 3 from +$1,500, 5 from +$2,000; similar steps on 100K and 150K) come from its risk-adjustment thresholds. Confirm them on your TopstepX Risk Settings page and edit under Advanced.',sizes:{50000:{target:52000,dd:2000,lockAt:52000,maxMinis:5,scale:[[0,2],[1500,3],[2000,5]]},100000:{target:103000,dd:3000,lockAt:103000,maxMinis:10,scale:[[0,3],[1500,4],[2000,5],[3000,10]]},150000:{target:154500,dd:4500,lockAt:154500,maxMinis:15,scale:[[0,3],[1500,4],[2000,5],[3000,10],[4500,15]]}}}}},
+  tradeify:{name:'Tradeify',checked:'2026-12-03',hedgeIn:'corr',hedgeX:'corr',flatBy:'16:45',inact:7,
+    hedge:'No opposite positions in the same instrument or the same product group (stock indexes, energy, metals, currencies, rates, grains, livestock), in one account or across your accounts, minis and micros alike. Example: long ES on one account and short NQ on another. Penalty: every account involved gets violation status, profits from that period are forfeited, possible permanent ban.',
+    notes:['Positions are closed by 4:45 PM ET (12:59 PM ET on early-close holidays); auto-closed with no penalty. Checked here.',
+      'At least one trade per week (Monday to Friday) on every account, or it can be marked inactive. Checked here as 7 days.',
+      'Microscalping (funded only): over 50% of trades and over 50% of profit must come from trades held longer than 10 seconds, or no payout. Checked on the funded presets.','Lightning (instant funded) is left out.',
+      'News trading is allowed. DCA, flipping and scaling in are allowed.',
+      'Bots are allowed only if you solely own the strategy, it is not high-frequency and not shared; Tradeify may ask for proof.',
+      'Exploiting price display errors or delays ends the account.',
+      'Drawdown is end-of-day trailing but enforced live: touching it fails the account at once.'],
+    sources:[['Essential rules','https://intercom.help/tradeify/en/articles/12268167-essential-trading-rules-overview'],['Guidelines','https://intercom.help/tradeify/en/articles/10468318-guidelines-for-traders'],['Hedging','https://intercom.help/tradeify/en/articles/10495868-rules-hedging-correlated-products'],['Select evaluation','https://intercom.help/tradeify/en/articles/12853921-select-evaluation-accounts'],['Growth evaluation','https://intercom.help/tradeify/en/articles/10495915-growth-evaluation-accounts'],['Select payouts and scaling','https://intercom.help/tradeify/en/articles/12853966-select-flex-and-select-daily-payout-policies'],['Growth funded','https://intercom.help/tradeify/en/articles/11083796-advanced-and-growth-account-payout-policies'],['Drawdown','https://intercom.help/tradeify/en/articles/10495897-rules-trailing-max-drawdowns'],['Consistency','https://intercom.help/tradeify/en/articles/10468320'],['Daily loss limit','https://intercom.help/tradeify/en/articles/10468321-rules-daily-loss-limit']],
+    accts:{
+      selectEval:{name:'Select evaluation',cons:40,minDays:3,micro:null,note:'Best day at most 40% of the profit (30% option and 50% add-on exist), at least 3 trading days, no daily loss limit. Full size in the evaluation (2 / 4 / 8 / 12 minis). The drawdown locks at start + $100 once the balance passes start + drawdown + $100.',sizes:{25000:{target:26500,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4},100000:{target:106000,dd:3000,lockAt:103100,maxMinis:8},150000:{target:159000,dd:4500,lockAt:154600,maxMinis:12}}},
+      selectFlex:{name:'Select Flex funded (goal: lock the drawdown)',cons:null,micro:[10,50,1],note:'No consistency rule, no daily loss limit. Goal: the balance where the drawdown locks. Max position grows with profit (scaling), checked day by day. Payouts every 5 winning days ($100 / $150 / $200 / $250+ each).',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2,scale:[[0,1],[1500,2]]},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4,scale:[[0,2],[1500,3],[2000,4]]},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:8,scale:[[0,3],[1500,4],[2000,5],[3000,8]]},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:12,scale:[[0,3],[1500,4],[2000,5],[3000,8],[4500,12]]}}},
+      selectDaily:{name:'Select Daily funded (goal: payout buffer)',cons:null,dllMode:'stop',micro:[10,50,1],note:'Soft daily loss limit (pauses to 6 PM ET). Goal: the payout buffer. Max position grows with profit (scaling), checked day by day. Daily payouts.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,dll:500,maxMinis:2,scale:[[0,1],[1500,2]]},50000:{target:52100,dd:2000,lockAt:52100,dll:1000,maxMinis:4,scale:[[0,2],[1500,3],[2000,4]]},100000:{target:102600,dd:2500,lockAt:102600,dll:1250,maxMinis:8,scale:[[0,3],[1500,4],[2000,5],[3000,8]]},150000:{target:153600,dd:3500,lockAt:153600,dll:1750,maxMinis:12,scale:[[0,3],[1500,4],[2000,5],[3000,8],[4500,12]]}}},
+      growthEval:{name:'Growth evaluation',cons:null,micro:null,dllMode:'stop',note:'No consistency rule, can pass in one day. The daily loss limit is a soft breach: trading stops for the day. Drawdown does not lock on evaluations.',sizes:{25000:{target:26500,dd:1000,dll:600,maxMinis:1},50000:{target:53000,dd:2000,dll:1250,maxMinis:4},100000:{target:106000,dd:3500,dll:2500,maxMinis:8},150000:{target:159000,dd:5000,dll:3750,maxMinis:12}}},
+      growthFunded:{name:'Growth funded (goal: first payout)',cons:35,minDays:5,dllMode:'stop',micro:[10,50,1],note:'Goal: the first payout balance, with the best day at most 35% of the profit and 5 profitable days (approximated as 5 trading days). Full size from day one. The daily loss limit rises once you are up 6% (not modelled). Drawdown locks at start + $100.',sizes:{25000:{target:26500,dd:1000,lockAt:26100,dll:600,maxMinis:1},50000:{target:53000,dd:2000,lockAt:52100,dll:1250,maxMinis:4},100000:{target:104500,dd:3500,lockAt:103600,dll:2500,maxMinis:8},150000:{target:156500,dd:5000,lockAt:155100,dll:3750,maxMinis:12}}}}},
+  iqcapital:{name:'IQ Capital',checked:'2026-12-03',hedgeIn:'corr',hedgeX:'corr',flatBy:'16:45',inact:8,
+    hedge:'Hedging is banned on futures: no opposite positions in the same or related markets, in one account or across accounts or traders. The penalty is not spelled out beyond account termination.',
+    notes:['All positions are closed automatically at 4:45 PM New York time; no overnight or weekend holding. Checked here.',
+      'At least one trade every 8 calendar days, or access is revoked. Checked here.',
+      'Core accounts: max loss on one open position (all trades in one market together) is 1% of the start in the challenge and 0.5% funded. Each hit closes the position (soft breach); the third is a hard breach. Checked here from the MAE column, trade by trade.',
+      'News trading is fully allowed.','Extreme scalping (second- or tick-based) and high-frequency trading are banned, with no numbers given.',
+      'Your own bots are allowed if you keep full source access; commercial black-box bots are not. Copying between your own accounts is allowed.',
+      'Max accounts: 10 on Core, 5 on Rapid and Flex. Funded drawdowns freeze at the starting balance after the first payout. Instant funded accounts are left out.',
+      'The drawdown help page describes a different 6% model; the product pages and dashboard numbers are used here.'],
+    sources:[['Core challenge','https://support.iqcapital.io/en/articles/14964304-core-futures-challenge'],['Core-DLL challenge','https://support.iqcapital.io/en/articles/16087436-core-dll-futures-challenge'],['Rapid challenge','https://support.iqcapital.io/en/articles/16087696-rapid-futures-challenge'],['Flex','https://support.iqcapital.io/en/articles/18320032-new-flex-plan-challenge-funded'],['Max position loss','https://support.iqcapital.io/en/articles/15015211-max-position-loss'],['Consistency','https://support.iqcapital.io/en/articles/15001962-consistency-rule'],['Position sizes','https://support.iqcapital.io/en/articles/14941827-position-sizes-futures'],['Prohibited','https://support.iqcapital.io/en/articles/15001521-prohibited-trading-practices'],['Allowed','https://support.iqcapital.io/en/articles/15001540-allowed-trading-practices'],['News','https://support.iqcapital.io/en/articles/15002105-news-trading'],['Core funded','https://support.iqcapital.io/en/articles/14964929-core-futures-funding'],['Core-DLL funded','https://support.iqcapital.io/en/articles/16088276-core-dll-futures-funded'],['Rapid funded','https://support.iqcapital.io/en/articles/16088278-rapid-futures-funded'],['Minimum days','https://support.iqcapital.io/en/articles/15001609-required-minimum-trading-days']],
+    accts:{core:{name:'Core challenge',cons:null,mpl:1,note:'No consistency rule, no daily loss limit, no minimum days. Max loss on one open position 1% of the start.',sizes:{50000:{target:53000,dd:2000,maxMinis:5},100000:{target:106000,dd:3000,maxMinis:10}}},
+      coreDll:{name:'Core-DLL challenge',cons:null,dllMode:'stop',note:'Daily loss limit instead of the position loss rule. For accounts bought from Nov 9, 2026, hitting it closes positions for the day (not a fail).',sizes:{50000:{target:53000,dd:2000,dll:1000,maxMinis:5},100000:{target:106000,dd:3000,dll:1500,maxMinis:10}}},
+      rapid:{name:'Rapid challenge',cons:40,minDays:3,note:'Best day at most 40% of the profit, at least 3 trading days, no daily loss limit.',sizes:{50000:{target:53000,dd:2000,maxMinis:5},100000:{target:106000,dd:3000,maxMinis:10}}},
+      flex:{name:'Flex challenge',cons:null,dllMode:'stop',note:'No consistency rule, can pass in one day. Daily loss limit unless you buy the No-DLL upgrade (then clear it under Advanced). Contract limits for Flex are not published.',sizes:{25000:{target:26500,dd:1000,dll:650},50000:{target:53000,dd:2000,dll:1300},100000:{target:106000,dd:3000,dll:1800}}},
+      coreFunded:{name:'Core funded',cons:30,minDays:10,mpl:0.5,note:'Best day at most 30% of the profit and 10 active days before a payout. Max loss on one open position 0.5% of the start. ASSUMPTION: IQ publishes no profit goal for funded accounts, so the goal is set to start + drawdown + $100; change it under Advanced. The drawdown only freezes at the starting balance after the first payout, so it keeps trailing here.',sizes:{50000:{target:52100,dd:2000,maxMinis:5},100000:{target:103100,dd:3000,maxMinis:10}}},
+      coreDllFunded:{name:'Core-DLL funded',cons:30,minDays:10,dllMode:'stop',note:'Best day at most 30% of the profit, 10 active days before a payout, daily loss limit instead of the position loss rule. ASSUMPTION: IQ publishes no profit goal for funded accounts, so the goal is set to start + drawdown + $100; change it under Advanced. The drawdown only freezes at the starting balance after the first payout, so it keeps trailing here.',sizes:{50000:{target:52100,dd:2000,dll:1000,maxMinis:5},100000:{target:103100,dd:3000,dll:1500,maxMinis:10}}},
+      rapid1d:{name:'Rapid funded, 1-day payouts',cons:null,minDays:3,dllMode:'stop',note:'No consistency rule, daily loss limit, 3 active days before a payout. 25k contract limit not published. ASSUMPTION: IQ publishes no profit goal for funded accounts, so the goal is set to start + drawdown + $100; change it under Advanced. The drawdown only freezes at the starting balance after the first payout, so it keeps trailing here.',sizes:{25000:{target:26100,dd:1000,dll:500},50000:{target:52100,dd:2000,dll:1000,maxMinis:5},100000:{target:103100,dd:3000,dll:1500,maxMinis:10}}},
+      rapid3d:{name:'Rapid funded, 3-day payouts',cons:40,minDays:3,note:'Best day at most 40% of the profit, no daily loss limit, 3 active days. 25k contract limit not published. ASSUMPTION: IQ publishes no profit goal for funded accounts, so the goal is set to start + drawdown + $100; change it under Advanced. The drawdown only freezes at the starting balance after the first payout, so it keeps trailing here.',sizes:{25000:{target:26100,dd:1000},50000:{target:52100,dd:2000,maxMinis:5},100000:{target:103100,dd:3000,maxMinis:10}}},
+      flexFunded:{name:'Flex funded',cons:null,minDays:5,dllMode:'stop',note:'No consistency rule. Payouts every 5 profitable days ($150 / $250 / $500+), approximated as 5 trading days. Contract limits not published. ASSUMPTION: IQ publishes no profit goal for funded accounts, so the goal is set to start + drawdown + $100; change it under Advanced. The drawdown only freezes at the starting balance after the first payout, so it keeps trailing here.',sizes:{25000:{target:26100,dd:1000,dll:650},50000:{target:52100,dd:2000,dll:1300},100000:{target:103100,dd:3000,dll:1800}}}}}
+};
+// ---------- Firm links: EDIT HERE ----------
+// One link per firm (keys match the firm presets above). To use an affiliate link, paste it over the plain
+// website and set aff:true; the short disclosure then shows next to that firm's link. code: optional discount
+// code shown beside the link ('' = none). A firm with no entry, or url:'', shows no link.
+// SHOW_FIRM_LINKS switches every link line on or off (off until affiliate links are set up).
+const SHOW_FIRM_LINKS=false;
+const FIRM_LINKS={
+  lucid:     {url:'https://lucidtrading.com', code:'', aff:false},
+  fundednext:{url:'https://fundednext.com',   code:'', aff:false},
+  topstep:   {url:'https://www.topstep.com',  code:'', aff:false},
+  tradeify:  {url:'https://tradeify.co',      code:'', aff:false},
+  iqcapital: {url:'https://iqcapital.io',     code:'', aff:false}
+};
+const AFF_NOTE='Affiliate link: this site may earn a commission if you buy an account, at no extra cost to you. It never changes the results.';
+function firmLink(firm,acct,size){ const L=FIRM_LINKS[firm], F=PROP[firm]; if(!SHOW_FIRM_LINKS||!L||!L.url||!F) return '';
+  const A=F.accts[acct], an=A?A.name.replace(/\s*\(goal:[^)]*\)/,''):'';
+  return `<p class="firmlink"><a href="${esc(L.url)}" target="_blank" rel="noopener${L.aff?' sponsored':''}">Get ${size?'a $'+(+size/1000)+'k ':''}${esc(an)||'an account'} at ${esc(F.name)} ↗</a>`+
+    (L.code?`<span>Discount code <b class="code">${esc(L.code)}</b></span>`:'')+(L.aff?`<span class="aff">${AFF_NOTE}</span>`:'')+'</p>'; }
+function presetOf(f,a,z){ const F=PROP[f], A=F&&F.accts[a], Z=A&&A.sizes[z]; if(!Z) return null;
+  return {startBal:+z,target:Z.target,dd:Z.dd,lockAt:Z.lockAt??'',consPct:A.cons??'',maxMinis:Z.maxMinis??'',hedgeIn:F.hedgeIn,hedgeX:F.hedgeX,
+    ...(()=>{ const pick=k=>k in A?A[k]:F[k], mi=pick('micro'), ia=pick('inact');
+      return {microSec:mi?mi[0]:'',microPct:mi?mi[1]:'',microTrades:mi&&mi[2]?'1':'0',inactDays:ia??'',minDays:pick('minDays')??'',mplPct:pick('mpl')??'',scaleTiers:Z.scale?Z.scale.map(([p,m])=>p+':'+m).join(', '):''}; })(),
+    flatBy:F.flatBy??'',hedgeIn:A.hedgeIn||F.hedgeIn}; }
+// Older saved settings named one of three fixed presets
+function migrateFirm(){ if(settings._mig==null) return;
+  const old={lucid:['lucid','flexEval','50000'],lucidFunded:['lucid','flexFunded','50000'],fn:['fundednext','flexChallenge','50000']}[settings._mig]; delete settings._mig;
+  if(old){ [settings.firm,settings.acct,settings.size]=old; applyPreset(); }
+  else Object.assign(settings,{firm:'custom',consPct:'',maxMinis:'',hedgeIn:'none',hedgeX:'none',microSec:'',microPct:'',microTrades:'0',minDays:'',mplPct:'',scaleTiers:'',inactDays:'',flatBy:''}); }
+function applyPreset(){ const P=presetOf(settings.firm,settings.acct,settings.size); if(!P) return;
+  Object.assign(settings,P); const A=PROP[settings.firm].accts[settings.acct], Z=A.sizes[settings.size];
+  settings.dll=Z.dll??''; if(A.dllMode) settings.dllMode=A.dllMode; }
 const STORE='botComboSim.settings.v2';
 const MAPS='botComboSim.maps.v1';
 
@@ -700,17 +984,42 @@ let files=[];      // loaded files: {id,name,headers,rows,map,order,nameOverride
 let allTrades=[];  // every trade from every file, unsized: [{bot,d,p}]
 let botStats=[];   // [{bot,n,total,worst}] from the unsized trades
 let normMap=new Map(); let sizeActive=false; let sizeInfoText='';
-let worker=null; let lastResults=[]; let lastStarts=[];
+let worker=null; let lastResults=[]; let lastStarts=[]; let lastFR=null;
 
-function load(){ try{ const s=JSON.parse(localStorage.getItem(STORE)); if(s) return Object.assign(structuredClone(DEFAULTS),s,{bots:Object.assign({},DEFAULTS.bots,s.bots||{})}); }catch(e){} return structuredClone(DEFAULTS); }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(STORE)); if(s) return Object.assign(structuredClone(DEFAULTS),s,{bots:Object.assign({},DEFAULTS.bots,s.bots||{})},s.hedgeX===undefined?{_mig:s.firm||'custom'}:{}); }catch(e){} return structuredClone(DEFAULTS); }
 function save(){ try{ localStorage.setItem(STORE,JSON.stringify(settings)); }catch(e){} $('settingsText').value=JSON.stringify(settings,null,1); }
 
 function sameRules(S,P){ return RULE_FIELDS.every(k=>String(S[k]??'')===String(P[k]??'')); }
-function detectFirm(){ const k=Object.keys(FIRMS).find(k=>sameRules(settings,FIRMS[k])); settings.firm=k||'custom'; }
+// The preset stays selected while the account fields still match it; any change to them makes the rules custom.
+function detectFirm(){ if(settings.firm==='custom') return; const P=presetOf(settings.firm,settings.acct,settings.size); if(!P||!sameRules(settings,P)) settings.firm='custom'; }
+function fillFirmSelects(){
+  const f=settings.firm, F=PROP[f];
+  $('pfFirm').innerHTML=Object.entries(PROP).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join('')+'<option value="custom">Custom (set in Advanced)</option>';
+  $('pfFirm').value=f in PROP?f:'custom';
+  $('pfAcctWrap').hidden=$('pfSizeWrap').hidden=!F;
+  if(F){ $('pfAcct').innerHTML=Object.entries(F.accts).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join(''); $('pfAcct').value=settings.acct;
+    $('pfSize').innerHTML=Object.keys(F.accts[settings.acct].sizes).map(z=>`<option value="${z}">$${(+z/1000)}k</option>`).join(''); $('pfSize').value=settings.size; }
+}
+function daysSince(iso){ return Math.floor((Date.now()-Date.parse(iso+'T00:00:00Z'))/DAY); }
+function renderFirmInfo(){
+  const box=$('firmInfo'), F=PROP[settings.firm];
+  if(!F){ box.hidden=true; box.innerHTML=''; return; }
+  const A=F.accts[settings.acct], Z=A.sizes[settings.size], age=daysSince(F.checked);
+  const sc=Z.scale?' Max position by profit: '+Z.scale.map(([p,m])=>`${m} mini${m===1?'':'s'} from +$${p.toLocaleString('en-US')}`).join(', ')+'.':'';
+  box.hidden=false;
+  box.innerHTML=`${age>60?`<div class="stale">${esc(F.name)}'s rules were checked ${age} days ago. Firms change their rules, so check the sources before relying on these.</div>`:''}
+    <details><summary>Firm details: ${esc(F.name)}, ${esc(A.name)}, checked ${fmtLong(F.checked)}</summary>
+    <div>${esc(A.note)}${Z.maxMinis?` Max position ${Z.maxMinis} mini${Z.maxMinis===1?'':'s'} (${Z.maxMinis*10} micros).`:''}${sc}</div>
+    <ul><li><b>Hedging:</b> ${esc(F.hedge)}</li>${F.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+    <div class="hint">Sources: ${F.sources.map(([l,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</div></details>
+    ${firmLink(settings.firm,settings.acct,settings.size)}`;
+}
+function fmtLong(iso){ return new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
 function autoWorst(){ if(settings.worstAuto!==false) settings.worstDayMax=Math.max(0,(+settings.dd||0)-(+settings.floor||0)); }
 function fillForm(){
-  detectFirm(); autoWorst();
+  migrateFirm(); detectFirm(); autoWorst();
   for(const f of FIELDS){ $(f).value=settings[f]; }
+  fillFirmSelects(); renderFirmInfo();
   if($('autoSizeQ')) $('autoSizeQ').value=settings.autoSize;
   updateStartCount(); updateSizing(); updateRuleSummary(); applyMode(); updateMaeNote(); save();
 }
@@ -724,17 +1033,32 @@ function readForm(){
 }
 function updateRuleSummary(){ try{ updateVbox(); }catch(e){}
   const s=settings, usd0=x=>'$'+Math.round(+x||0).toLocaleString('en-US');
-  $('ruleSummary').innerHTML=`Start ${usd0(s.startBal)}, pass at ${usd0(s.target)} (+${usd0(s.target-s.startBal)}), trailing drawdown ${usd0(s.dd)}, cushion floor ${usd0(s.floor)}`+(+s.dll>0?`, daily loss limit ${usd0(s.dll)} (${s.dllMode==='fail'?'fails the account':'stops the day'})`:'')+`. `+
-    (s.firm==='custom'?'These are custom rules. ':'')+`<a href="#" id="editRules">Change the rules in Advanced</a>`;
+  const chip=(l,v,c)=>`<span class="chip${c?' '+c:''}"><span>${l}</span><b>${v}</b></span>`, qv=s.view==='quick';
+  $('ruleSummary').innerHTML=(s.firm==='custom'?chip('Rules','Custom','note'):'')+chip('Account',usd0(s.startBal))+chip('Profit target','+'+usd0(s.target-s.startBal))+chip('Drawdown',usd0(s.dd))+
+    (+s.dll>0?chip('Daily loss limit',usd0(s.dll)+(s.dllMode==='fail'?', fails':', stops the day')):'')+(+s.consPct>0?chip('Best day','max '+(+s.consPct)+'%'):'')+
+    (+s.maxMinis>0&&!qv?chip('Max size',(+s.maxMinis)+' mini'+(+s.maxMinis===1?'':'s')):'')+(+s.minDays>1?chip('Min days',+s.minDays):'')+(qv?'':chip('Your cushion floor',usd0(s.floor)))+
+    `<a href="#" id="editRules">Change the rules</a>`;
+  renderAssumptions(); scheduleQc();
 }
 $('ruleSummary').addEventListener('click',e=>{ if(e.target.id==='editRules'){ e.preventDefault(); setMode('adv'); $('rules').scrollIntoView({behavior:'smooth',block:'start'}); } });
-$('firm').addEventListener('change',()=>{ const P=FIRMS[$('firm').value]; if(P){ Object.assign(settings,P); fillForm(); setStatus('Rules set: '+$('firm').selectedOptions[0].textContent+'.'); } });
+function onPreset(e){ const id=e.target.id;
+  if(id==='pfFirm'){ const f=e.target.value; settings.firm=f;
+    if(PROP[f]){ if(!PROP[f].accts[settings.acct]) settings.acct=Object.keys(PROP[f].accts)[0]; } }
+  if(id==='pfAcct') settings.acct=e.target.value;
+  if(id==='pfSize') settings.size=e.target.value;
+  const F=PROP[settings.firm];
+  if(F){ const sz=Object.keys(F.accts[settings.acct].sizes); if(!sz.includes(String(settings.size))) settings.size=sz.includes('50000')?'50000':sz[0];
+    applyPreset(); fillForm(); setStatus(`Rules set: ${F.name}, ${F.accts[settings.acct].name}, $${+settings.size/1000}k.`); }
+  else { fillForm(); setStatus('Custom rules: set them in Advanced.'); }
+  renderBots(); refreshJudgement(); }
+['pfFirm','pfAcct','pfSize'].forEach(id=>$(id).addEventListener('change',onPreset));
 function onRulesInput(e){
   if(!e.target.closest('#rules,#quick')) return;
-  if(e.target.id==='firm') return;
+  if(['pfFirm','pfAcct','pfSize'].includes(e.target.id)) return;
   readForm();
   if(e.target.id==='worstDayMax') settings.worstAuto=false;
-  if(RULE_FIELDS.includes(e.target.id)){ detectFirm(); $('firm').value=settings.firm; if(e.target.id==='dd'||e.target.id==='floor'){ autoWorst(); $('worstDayMax').value=settings.worstDayMax; } }
+  if(RULE_FIELDS.includes(e.target.id)){ const was=settings.firm; detectFirm(); if(was!==settings.firm){ fillFirmSelects(); renderFirmInfo(); } }
+  if(e.target.id==='dd'||e.target.id==='floor'){ autoWorst(); $('worstDayMax').value=settings.worstDayMax; }
   if(e.target.id==='useViab') applyMode();
   if(e.target.id==='autoSizeQ'){ settings.autoSize=e.target.value; $('autoSize').value=e.target.value; }
   if(e.target.id==='autoSize') $('autoSizeQ').value=settings.autoSize;
@@ -744,13 +1068,146 @@ function onRulesInput(e){
   updateStartCount(); updateSizing(); updateRuleSummary(); renderBots(); renderFileReport(); if(e.target.id==='startBal'||e.target.id==='autoSize'||e.target.id==='autoSizeQ') renderPf(); refreshJudgement(); save();
 }
 document.querySelector('.wrap').addEventListener('input',onRulesInput);
-document.querySelector('.wrap').addEventListener('change',e=>{ if(['autoSize','autoSizeQ','useViab','intraday'].includes(e.target.id)) onRulesInput(e); });
+document.querySelector('.wrap').addEventListener('change',e=>{ if(['autoSize','autoSizeQ','useViab','intraday','hedgeIn','hedgeX','dllMode','tzOff','microTrades'].includes(e.target.id)) onRulesInput(e); });
 
 // ---------- Simple / Advanced ----------
 function applyMode(){ const w=document.querySelector('.wrap'); const adv=settings.mode==='adv'; w.classList.toggle('noviab',settings.useViab==='0');
   w.classList.toggle('simple',!adv); w.classList.toggle('adv',adv);
-  document.querySelectorAll('#modeTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===(adv?'adv':'simple')))); }
+  $('advSwitch').checked=adv;
+  applyView(); }
+$('advSwitch').addEventListener('change',e=>setMode(e.target.checked?'adv':'simple'));
 function setMode(m){ settings.mode=m; applyMode(); save(); }
+// ---------- Assumptions: what the simulations take for granted, in plain words ----------
+function firmAssumeItems(){ const F=PROP[settings.firm], out=[];
+  if(!F){ out.push('<b>Rules:</b> these are custom rules you set yourself. The simulator uses them exactly as typed.'); return out; }
+  const A=F.accts[settings.acct], age=daysSince(F.checked);
+  out.push(`<b>Firm rules:</b> ${esc(F.name)}'s rules were read from its official help pages on ${fmtLong(F.checked)}${age>60?` (${age} days ago)`:''}. Firms change their rules without notice, so check the sources before you buy an account.`);
+  const m=/ASSUMPTION[^:]*:\s*([^]*)$/.exec(A.note||''); if(m) out.push(`<b>Stand-in numbers:</b> ${esc(m[1])}`);
+  return out; }
+function ruleList(R,file){ const r=['a trailing drawdown of '+usd(R.dd)+' measured at the end of each day'];
+  if(R.lockAt!=null) r.push('the drawdown stops trailing at '+usd(R.lockAt));
+  if(R.dll!=null) r.push('a daily loss limit of '+usd(R.dll)+(R.dllMode==='fail'?' that fails the account':' that stops trading for the day'));
+  if(R.cons!=null) r.push('the best day at most '+Math.round(R.cons*100)+'% of the profit');
+  if(R.minDays!=null) r.push('at least '+R.minDays+' trading days');
+  if(file){ if(R.scale) r.push('the scaling plan'); if(+settings.maxMinis>0) r.push('max position'); if(settings.hedgeIn!=='none'||settings.hedgeX!=='none') r.push('hedging'); if(+settings.microPct>0) r.push('microscalping'); if(+settings.mplPct>0) r.push('max loss on one position'); if(flatMin()!=null) r.push('flat-by time'); if(+settings.inactDays>0) r.push('inactivity'); }
+  return r.join(', '); }
+function assumeBox(intro,items){ return `<div class="assume"><h3>Keep in mind: this is a simulation</h3><p>${intro}</p><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }
+function qcAssumptions(S,R){
+  const spread=S.spread===0?'every win is exactly your average win and every loss exactly your average loss':S.spread>=1?'wins and losses vary a lot around your averages (some much bigger, some much smaller)':'wins and losses vary around your averages, some bigger and some smaller';
+  const items=[
+    '<b>Every trade is independent:</b> a loss does not make the next trade more likely to lose. Real bots can have losing streaks and bad market days that hit several trades at once, which this does not capture, so real results can be worse.',
+    '<b>Your stats are the true numbers:</b> the win rate and averages you typed are treated as exactly right for the future. Stats from a short backtest or a few weeks of trading can be far off.',
+    '<b>Trade sizes:</b> '+spread+'. Change this under Advanced.',
+    `<b>Trades per day:</b> ${S.tpd} on average, but some days have more, fewer or none. Every simulated day is a trading day.`,
+    S.comm>0?`<b>Costs:</b> ${usd(S.comm)} is taken off every trade.`:'<b>Costs:</b> none added. Your averages are assumed to already include commission and slippage; if not, add a cost per trade under Advanced.',
+    '<b>Dips while a trade is open are not known:</b> the drawdown is checked against each closed trade, one after another. A trade that goes far against you before closing in profit could fail a real account where this one survives.',
+    `<b>Time limit:</b> a run that has not passed within ${S.days} trading days counts as "ran out of time". Most firms have no time limit, but each month usually costs a fee.`,
+    `<b>Rules modelled:</b> ${ruleList(R,false)}.`,
+    '<b>Rules not checked:</b> max position, scaling plan, hedging, news, trading hours, microscalping, inactivity and payout rules. These need real trades.',
+    ...firmAssumeItems(),
+    `<b>Random runs:</b> the pass chance comes from ${S.trials.toLocaleString('en-US')} simulated runs, so it can move by about 1% when you change anything.`,
+    '<b>Not a promise:</b> past results do not guarantee future ones. For a firmer answer, load your trade file in "Check my bots".'];
+  return assumeBox('These are the assumptions behind the numbers above.',items); }
+function renderAssumptions(){ const el=$('assumePanel'); if(!el) return; const R=rulesForEngine(), risk=+settings.risk||1;
+  const items=[
+    '<b>Your trades are the future:</b> the results replay the trades in your file. Live trading can do worse than a backtest (fills, slippage, and rules tuned to past data).',
+    '<b>Costs:</b> the profit column is used as it is. If your export does not include commission and slippage, results are too optimistic.',
+    `<b>Sizing:</b> each file is treated as 1% risk and multiplied by your risk setting (now ${risk}%). Trades are rounded to whole contracts, never below 1.`,
+    '<b>Bots share one account:</b> the bots in a combo trade together and their daily results are added up on the real dates they happened, so bad days they share are kept.',
+    settings.intraday!=='0'?'<b>Intraday dips:</b> each trade\'s MAE (how far it went against you) counts against the floor, and trades open at the same time have their dips added. Trades without an MAE use their closed loss. The firm\'s drawdown is modelled as end-of-day; intraday trailing drawdown is not modelled.':'<b>Intraday dips are off:</b> only closed end-of-day results are checked, so a trade that dipped through the floor before recovering is not caught.',
+    '<b>Real start dates:</b> each start date plays the real days that followed it. Late start dates have less data left and may "run out of data".',
+    `<b>Simulation (Monte Carlo):</b> picks whole trading days from your history at random, ${(+settings.mcTrials||0).toLocaleString('en-US')} times over up to ${+settings.mcHorizon||0} trading days. Bots that traded on the same day stay together, but losing streaks across several days get broken up, so long bad spells can be underestimated.`,
+    '<b>Trading days:</b> weekdays only. A weekday with no trades counts as a flat day.',
+    `<b>Rules modelled:</b> ${ruleList(R,true)}.`,
+    '<b>Rules not checked:</b> news rules, payout rules, and anything a firm judges case by case (such as high-frequency trading).',
+    ...firmAssumeItems(),
+    '<b>Not a promise:</b> past results do not guarantee future ones.'];
+  el.innerHTML=assumeBox('These are the assumptions behind every result on this page.',items); }
+
+// ---------- Quick check: pass chance from a few typed stats ----------
+// Simulates trading days from win rate, average win and loss and trades per day, then runs each one through the
+// same challenge engine as the trade-file sim (trailing drawdown, lock, daily loss limit, best-day rule, min days).
+const Q_FIELDS=['qWin','qAvgWin','qAvgLoss','qTpd','qDays','qSpread','qComm','qTrials'];
+let QE=null, qcTimer=null;
+function qEngine(){ if(!QE) QE=new Function('const self={};'+$('engineSrc').textContent+'\n;return {runChallenge,mulberry32,median};')(); return QE; }
+(function markFileOnly(){
+  ['floor','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','scaleTiers','mplPct','flatBy','tzOff','inactDays'].forEach(id=>{ const r=$(id)&&$(id).closest('.row'); if(r) r.classList.add('fileonly'); });
+  const fh=$('consPct').closest('fieldset').querySelector('p.hint'); if(fh) fh.classList.add('fileonly');
+  ['ddHint','vbox'].forEach(id=>$(id)&&$(id).classList.add('fileonly'));
+  document.querySelectorAll('#rules fieldset').forEach(fs=>{ const l=fs.querySelector('legend'); if(l&&/^(Sizing|Sequential|Monte|Viability|Data window|Optimizer)/.test(l.textContent.trim())) fs.classList.add('fileonly'); });
+})();
+function applyView(){ const qv=settings.view==='quick', w=document.querySelector('.wrap'); w.classList.toggle('qv',qv);
+  document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===(qv?'quick':'file'))));
+  $('quickH').textContent=qv?'1. Challenge rules':'2. Challenge rules';
+  for(const k of Q_FIELDS){ const el=$(k); if(el&&document.activeElement!==el) el.value=settings[k]??''; } }
+document.querySelectorAll('#viewTabs button').forEach(b=>b.onclick=()=>{ settings.view=b.dataset.view; applyView(); updateRuleSummary(); save(); if(settings.view==='quick') runQc(); });
+function onQcInput(e){ const el=e.target; if(!Q_FIELDS.includes(el.id)) return; settings[el.id]=el.type==='number'?(el.value===''?'':Number(el.value)):el.value; save(); scheduleQc(); }
+$('qcPanel').addEventListener('input',onQcInput); $('qcPanel').addEventListener('change',onQcInput);
+function scheduleQc(){ if(settings.view!=='quick') return; clearTimeout(qcTimer); qcTimer=setTimeout(runQc,250); }
+
+function qcSim(S,R,k){
+  const {runChallenge,mulberry32,median}=qEngine();
+  const wr=S.win/100, aw=S.aw*k, al=S.al*k, c=S.comm*k, tpd=S.tpd, H=S.days, N=S.trials, sg=S.spread, rng=mulberry32(S.seed);
+  const gauss=()=>{ let u=0; while(!u) u=rng(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rng()); };
+  const size=a=>sg?a*Math.exp(sg*gauss()-sg*sg/2):a;
+  const nTrades=()=>{ if(tpd>60) return Math.max(0,Math.round(tpd+Math.sqrt(tpd)*gauss())); const L=Math.exp(-tpd); let n=0,p=rng(); while(p>L){ n++; p*=rng(); } return n; };
+  const pnl=new Float64Array(H), dip=new Float64Array(H);
+  const out={pass:0,dd:0,dll:0,cons:0,minDays:0,time:0,days:[]};
+  for(let t=0;t<N;t++){
+    for(let d=0;d<H;d++){ const n=nTrades(); let cum=0, low=0;
+      for(let j=0;j<n;j++){ cum+=(rng()<wr?size(aw):-size(al))-c; if(cum<low) low=cum; }
+      pnl[d]=cum; dip[d]=low; }
+    const r=runChallenge(pnl,0,H,R,dip,null);
+    if(r.res==='PASS'){ out.pass++; out.days.push(r.n); }
+    else if(r.res==='FAIL') out[/Daily/.test(r.why)?'dll':'dd']++;
+    else if(r.cd) out.cons++; else if(r.bal>=R.target) out.minDays++; else out.time++;
+  }
+  for(const key of ['pass','dd','dll','cons','minDays','time']) out[key]=out[key]/N*100;
+  out.med=median(out.days); delete out.days; return out;
+}
+function qcInputs(){ const s=settings, n=v=>v===''||v==null?NaN:+v;
+  const S={win:n(s.qWin),aw:n(s.qAvgWin),al:n(s.qAvgLoss),tpd:n(s.qTpd),days:Math.round(n(s.qDays)),comm:+s.qComm||0,spread:+s.qSpread||0,trials:Math.round(n(s.qTrials)),seed:(+s.seed|0)||42};
+  if(!(S.win>=0&&S.win<=100)) return 'Type a win rate between 0 and 100%.';
+  if(!(S.aw>0)) return 'Type your average win in dollars.';
+  if(!(S.al>0)) return 'Type your average loss in dollars (as a positive number).';
+  if(!(S.tpd>0)) return 'Type how many trades a day it takes on average (0.5 means one every other day).';
+  if(!(S.days>=1)) S.days=60; if(!(S.trials>=500)) S.trials=10000; S.days=Math.min(S.days,1000); S.trials=Math.min(S.trials,50000); S.tpd=Math.min(S.tpd,200);
+  return S; }
+const pc=x=>x>=99.5&&x<100?'>99%':x>0&&x<0.5?'<1%':Math.round(x)+'%';
+function runQc(){ if(settings.view!=='quick') return; const box=$('qcOut');
+  const S=qcInputs(); if(typeof S==='string'){ box.innerHTML=`<p class="hint">${esc(S)}</p>`; return; }
+  const R0=rulesForEngine(), R={...R0,floor:0,scale:null};
+  if(!(R.target>R.startBal)){ box.innerHTML='<p class="hint">The pass target must be above the starting balance.</p>'; return; }
+  if(!(R.dd>0)){ box.innerHTML='<p class="hint">Set a drawdown above $0 in the Rules.</p>'; return; }
+  const m=qcSim(S,R,1), half=qcSim(S,R,0.5), dbl=qcSim(S,R,2);
+  const F=PROP[settings.firm], A=F&&F.accts[settings.acct];
+  const where=F?`${esc(F.name)}, ${esc(A.name)}, $${+settings.size/1000}k`:'Your custom rules';
+  const cls=m.pass>=70?'good':m.pass>=40?'warn':'bad', say=m.pass>=70?'Likely to pass':m.pass>=40?'Could go either way':'Unlikely to pass';
+  const exp=S.win/100*S.aw-(1-S.win/100)*S.al-S.comm, perDay=exp*S.tpd, need=R.target-R.startBal;
+  const cats=[['pass','Passed','ok'],['dd','Hit the drawdown','no'],['dll','Hit the daily loss limit','no'],['cons','Best day too big (consistency rule)','slow'],['minDays','Not enough trading days yet','slow'],['time',`Ran out of time (${S.days} days)`,'slow']];
+  const fails=cats.slice(1).filter(c=>m[c[0]]>0).sort((a,b)=>m[b[0]]-m[a[0]]), main=fails[0];
+  const lossesIn=x=>Math.max(1,Math.round(x/S.al));
+  let reason;
+  if(!main||100-m.pass<1) reason='<b>It almost never fails</b> under these rules.';
+  else if(exp<=0) reason=`<b>Main reason it fails: it does not make money on average</b> (${usd(exp)} per trade), so it can only pass by luck.`;
+  else { const k=main[0], p=pc(m[k]);
+    if(k==='dd') reason=`<b>Main reason it fails: the drawdown</b> (${p} of runs). The ${usd(R.dd)} drawdown is only about ${lossesIn(R.dd)} average losses in a row` + (R.lockAt!=null?`, and it keeps trailing until the balance reaches ${usd(R.lockAt)}`:'')+'.';
+    else if(k==='dll') reason=`<b>Main reason it fails: the daily loss limit</b> (${p} of runs). ${usd(R.dll)} is about ${lossesIn(R.dll)} average losses in one day, and the limit fails the account.`;
+    else if(k==='cons') reason=`<b>Main reason it doesn't pass: the best-day rule</b> (${p} of runs). It reaches the target, but one big day is more than ${Math.round(R.cons*100)}% of the profit, so it needs more days than the ${S.days} allowed.`;
+    else if(k==='minDays') reason=`<b>Main reason it doesn't pass: minimum trading days</b> (${p} of runs). It reaches the target before the ${R.minDays} trading days the firm requires and then gives it back.`;
+    else reason=`<b>Main reason it doesn't pass: it is too slow</b> (${p} of runs). It makes about ${usd(perDay)} a day, so the ${usd(need)} target takes about ${Math.ceil(need/perDay)} trading days, more than the ${S.days} allowed.`;
+  }
+  const sizeLine=(r,lab)=>`${lab}: <b>${pc(r.pass)}</b>`+(r.med!=null?` (typical ${Math.round(r.med)} days)`:'');
+  box.innerHTML=`<div class="qcv ${cls}"><div class="qc-big"><b>${pc(m.pass)}</b><span>chance to pass</span></div>
+      <div class="qc-say"><strong>${say}</strong>${where}, within ${S.days} trading days.</div></div>
+    <p class="qc-reason">${reason}</p>
+    <div class="qc-break">${cats.filter(c=>c[0]==='pass'||m[c[0]]>0).map(c=>`<span>${c[1]}</span><span class="bar2 ${c[2]}"><i style="width:${Math.min(100,m[c[0]]).toFixed(1)}%"></i></span><span class="n">${pc(m[c[0]])}</span>`).join('')}</div>
+    <div class="kv"><span>Typical days to pass <b>${m.med!=null?Math.round(m.med):'—'}</b></span><span>Average per trade <b>${usd(exp)}</b></span><span>Average per day <b>${usd(perDay)}</b></span></div>
+    <p class="hint">Same stats ${sizeLine(half,'at half size')}; ${sizeLine(dbl,'at double size')}.</p>
+    ${firmLink(settings.firm,settings.acct,settings.size)}
+    ${qcAssumptions(S,R)}`;
+}
+
 document.querySelectorAll('#modeTabs button').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 
 function toDay(s){ if(!s) return null; const m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s.trim()); if(m) return Date.UTC(+m[1],+m[2]-1,+m[3])/DAY;
@@ -798,7 +1255,9 @@ function guessMap(headers){
   const qty=opt(['contracts','qty','quantity','size','lots','volume'],null);
   const et=opt(['entry time','entry datetime','open time','entry date time'],/^entry.*time/);
   const xt=opt(['exit time','exit datetime','close time','exit date time'],/^exit.*time/);
-  return {bot,date,pnl,mae,qty,et,xt};
+  const ins=opt(['instrument','symbol','contract','ticker','market','product'],/instrument|symbol/);
+  const dir=opt(['market pos','market position','direction','side','long/short','long short','position','buy/sell','action','type'],/market pos|direction|^side$/);
+  return {bot,date,pnl,mae,qty,et,xt,ins,dir};
 }
 function parseMoney(s){
   if(s==null) return null; s=String(s).trim(); if(!s) return null;
@@ -837,20 +1296,37 @@ function parseStamp(s,order){
   else { m=/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/.exec(s); if(!m) return null;
     y=+m[3]; if(y<100) y+=2000; if(order==='dmy'){ d=+m[1]; mo=+m[2]; } else { mo=+m[1]; d=+m[2]; } }
   let h=+m[4]; const ap=m[7]&&m[7].toLowerCase(); if(ap==='pm'&&h<12) h+=12; if(ap==='am'&&h===12) h=0;
-  return Date.UTC(y,mo-1,d,h,+m[5])/60000;
+  return Date.UTC(y,mo-1,d,h,+m[5],+(m[6]||0))/60000;
 }
+// ---------- instruments ----------
+// Micro (and other smaller) contracts as a share of the full-size one, and the groups firms treat as related markets.
+const SMALL={MES:['ES',.1],MNQ:['NQ',.1],MYM:['YM',.1],M2K:['RTY',.1],MGC:['GC',.1],SIL:['SI',.2],SIC:['SI',.1],MHG:['HG',.1],MCL:['CL',.1],QM:['CL',.5],MNG:['NG',.1],QG:['NG',.25],
+  MBT:['BTC',.1],MET:['ETH',.1],M6E:['6E',.1],M6B:['6B',.1],M6A:['6A',.1],M6C:['6C',.1],M6J:['6J',.1],M6S:['6S',.1],E7:['6E',.5],J7:['6J',.5],XC:['ZC',.2],XW:['ZW',.2],XK:['ZS',.2],MBTC:['BTC',.1],MXP:['6M',.1],'10Y':['ZN',.1]};
+const GROUPS={'stock indexes':['ES','NQ','YM','RTY','EMD','NKD','FDAX','FESX'],metals:['GC','SI','HG','PL','PA'],energies:['CL','NG','RB','HO','BZ'],
+  rates:['ZB','ZN','ZF','ZT','UB','TN','SR3','GE'],currencies:['6E','6B','6J','6A','6C','6S','6N','6M','DX'],'grains and meats':['ZC','ZS','ZW','ZL','ZM','KE','LE','HE','GF'],crypto:['BTC','ETH']};
+const GROUP_OF={}; for(const [g,l] of Object.entries(GROUPS)) for(const x of l) GROUP_OF[x]=g;
+const KNOWN=new Set([...Object.keys(SMALL),...Object.keys(GROUP_OF)]);
+// "NQ 03-26", "MNQZ5", "/ESH26", "ES.CME", "@NQ" all become the bare root (NQ, MNQ, ES).
+function symRoot(v){ if(v==null) return null; let x=String(v).trim().toUpperCase(); if(!x) return null;
+  x=x.replace(/^[\/@]+/,'').split(/[\s.:_]/)[0]; if(KNOWN.has(x)) return x;
+  const m=/^([A-Z0-9]{1,5}?)[FGHJKMNQUVXZ]\d{1,2}$/.exec(x); if(m&&KNOWN.has(m[1])) return m[1];
+  return x; }
+function baseOf(s){ return SMALL[s]?SMALL[s][0]:s; }
+function sizeOf(s){ return SMALL[s]?SMALL[s][1]:1; }
+function parseDir(v){ v=String(v||'').trim().toLowerCase(); if(/^(long|buy|bot|b|l)\b/.test(v)) return 1; if(/^(short|sell|sld|sold|s)\b/.test(v)) return -1; return null; }
 function fileBotName(name){ return name.replace(/\.[^.]+$/,'').trim(); }
 function mapSig(headers){ return headers.map(hnorm).join('|'); }
 function loadMaps(){ try{ return JSON.parse(localStorage.getItem(MAPS))||{}; }catch(e){ return {}; } }
 function rememberMap(f){ const all=loadMaps(); const h=f.headers;
-  all[mapSig(h)]={bot:f.map.bot>=0?h[f.map.bot]:null,date:f.map.date>=0?h[f.map.date]:null,pnl:f.map.pnl>=0?h[f.map.pnl]:null,order:f.order};
+  const nm=i=>i>=0?h[i]:null;
+  all[mapSig(h)]={bot:nm(f.map.bot),date:nm(f.map.date),pnl:nm(f.map.pnl),ins:nm(f.map.ins),dir:nm(f.map.dir),order:f.order};
   try{ localStorage.setItem(MAPS,JSON.stringify(all)); }catch(e){} }
 function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function applyHeaders(f,t){ // set a file's table and guess (or recall) its columns
   f.headers=t.headers; f.rows=t.rows; f.map=guessMap(t.headers);
   const saved=loadMaps()[mapSig(t.headers)];
   if(saved){ const ix=h=>h==null?-1:t.headers.findIndex(x=>x===h);
-    const m={bot:ix(saved.bot),date:ix(saved.date),pnl:ix(saved.pnl)}; if(m.date>=0&&m.pnl>=0){ f.map=Object.assign(f.map,m); if(saved.order) f.order=saved.order; } }
+    const m={bot:ix(saved.bot),date:ix(saved.date),pnl:ix(saved.pnl)}; if(saved.ins!==undefined) m.ins=ix(saved.ins); if(saved.dir!==undefined) m.dir=ix(saved.dir); if(m.date>=0&&m.pnl>=0){ f.map=Object.assign(f.map,m); if(saved.order) f.order=saved.order; } }
 }
 function buildFile(text,name){
   if(/\.xls[xmb]?$/i.test(name)||String(text).slice(0,2)==='PK') throw new Error('This looks like an Excel file but could not be read as one. Save it as .xlsx or CSV and try again.');
@@ -892,7 +1368,11 @@ function processFile(f){
       const w=(d+4)%7, day=w===0?d+1:w===6?d+2:d;
       const num=i=>{ if(i==null||i<0) return null; const v=parseMoney(r[i]); return v==null?null:Math.abs(v); };
       const c=num(map.qty), mae=num(map.mae), et=parseStamp(map.et>=0?r[map.et]:null,order), xt=parseStamp(map.xt>=0?r[map.xt]:null,order);
-      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt}); st.read++; }
+      const ins=map.ins>=0?symRoot(r[map.ins]):null, dir=map.dir>=0?parseDir(r[map.dir]):null;
+      // seconds held, only when both times carry seconds (or are Excel date numbers)
+      const hasSec=v=>/\d:\d{2}:\d{2}/.test(String(v||''))||/^\d{5}\.\d+$/.test(String(v||'').trim());
+      const hs=et!=null&&xt!=null&&hasSec(r[map.et])&&hasSec(r[map.xt])?Math.max(0,Math.round((xt-et)*60)):null;
+      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt,ins,dir,hs}); st.read++; }
   }
   f.trades=out; f.stats=st; f.botsIn=[...new Set(out.map(t=>t.bot))];
 }
@@ -907,7 +1387,38 @@ function readFiles(list,replace){
     if(errs.length){ $('fileInfo').textContent=errs.join(' '); }
   });
 }
-function rebuildTrades(){ allTrades=[]; for(const f of files) for(const t of f.trades) allTrades.push(t); }
+function rebuildTrades(){ allTrades=[]; for(const f of files) for(const t of f.trades) allTrades.push(t); computeHedges(); }
+// For every pair of bots: the days they held opposite positions at the same time, by kind (same contract, mini vs micro
+// of one market, related markets). Uses only trades with instrument, long/short and entry and exit times.
+let hedgePairs=[], hedgeInfo={n:0,of:0};
+function computeHedges(){
+  const tr=allTrades.filter(t=>t.ins&&t.dir&&t.et!=null&&t.xt!=null), byDay=new Map(), P=new Map();
+  hedgeInfo={n:tr.length,of:allTrades.length};
+  for(const t of tr){ if(!byDay.has(t.d)) byDay.set(t.d,[]); byDay.get(t.d).push(t); }
+  for(const [d,ts] of byDay){ ts.sort((a,b)=>a.et-b.et);
+    for(let i=0;i<ts.length;i++){ const t=ts[i];
+      for(let j=i+1;j<ts.length;j++){ const u=ts[j]; if(u.et>=t.xt) break;
+        if(u.bot===t.bot||u.dir===t.dir) continue;
+        const k=t.ins===u.ins?'same':baseOf(t.ins)===baseOf(u.ins)?'mm':(GROUP_OF[baseOf(t.ins)]&&GROUP_OF[baseOf(t.ins)]===GROUP_OF[baseOf(u.ins)])?'corr':null; if(!k) continue;
+        const [a,b]=t.bot<u.bot?[t,u]:[u,t], key=a.bot+'\u0001'+b.bot;
+        if(!P.has(key)) P.set(key,{a:a.bot,b:b.bot,k:{same:new Set(),mm:new Set(),corr:new Set()},s:{}});
+        const p=P.get(key); p.k[k].add(d); if(!p.s[k]) p.s[k]=`${a.dir>0?'long':'short'} ${a.ins} vs ${b.dir>0?'long':'short'} ${b.ins}`; } } }
+  hedgePairs=[...P.values()].map(p=>({a:p.a,b:p.b,s:p.s,k:{same:[...p.k.same].sort((x,y)=>x-y),mm:[...p.k.mm].sort((x,y)=>x-y),corr:[...p.k.corr].sort((x,y)=>x-y)}}));
+}
+// Flat-by time: 1 when a trade was still open at the firm's daily cutoff, or was opened between the cutoff and the
+// 6 PM ET reopen; 0 when it was not; null when it cannot be told (no times or no cutoff). Times in the file are read
+// in the zone chosen under Advanced (tzOff = hours to add to reach New York time).
+function flatMin(){ const m=/^(\d{1,2}):(\d{2})$/.exec(String(settings.flatBy||'').trim()); return m?(+m[1])*60+(+m[2]):null; }
+function flatFlag(t){ const c=flatMin(); if(c==null||t.et==null||t.xt==null) return null;
+  const off=(+settings.tzOff||0)*60, e=t.et+off, x=t.xt+off, md=((e%1440)+1440)%1440;
+  if(md>=c&&md<18*60) return 1;
+  let k=Math.floor(e/1440)*1440+c; if(k<=e) k+=1440; return x>k?1:0; }
+// What the engine needs to check firm rules for the current settings, or null when no rule is set.
+function firmRules(){ const s=settings, mm=+s.maxMinis>0?+s.maxMinis:null, pos=v=>+v>0?+v:null;
+  const R={pairs:hedgePairs,hedgeIn:s.hedgeIn,hedgeX:s.hedgeX,maxMinis:mm,hedgeData:hedgeInfo.n>0,
+    microSec:pos(s.microSec),microPct:pos(s.microPct),microTrades:s.microTrades==='1',mpl:+s.mplPct>0?+s.mplPct/100*(+s.startBal||0):null,mplPct:pos(s.mplPct),inactDays:pos(s.inactDays),flatBy:flatMin()!=null?String(s.flatBy).trim():null,tzName:{'0':'New York','1':'Chicago','2':'Denver','3':'Los Angeles'}[String(s.tzOff)]||'New York'};
+  if(s.hedgeIn==='none'&&s.hedgeX==='none'&&mm==null&&!R.microSec&&!R.inactDays&&!R.flatBy&&!R.mpl) return null;
+  return R; }
 function afterFiles(refitDates){
   rebuildTrades();
   if(!files.length||!allTrades.length){ botStats=[]; normMap=new Map(); }
@@ -934,7 +1445,9 @@ $('fitDates').onclick=()=>{ fitDates(); setStatus('Start dates set to fit this f
 // Multiplier on one trade's P&L at a risk %: 1% sizing x risk, rounded to whole contracts when the file has a
 // contracts column (never below 1 contract). Without contracts the multiplier stays as calculated.
 function tradeMult(t,risk){ const k=(normMap.get(t.bot)||1)*risk; if(!t.c) return k; return Math.max(1,Math.round(t.c*k))/t.c; }
-function trades(risk){ if(risk==null) risk=+settings.risk||0; return allTrades.map(t=>{ const k=tradeMult(t,risk); return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt}; }); }
+// me = position size in minis after sizing (10 micros = 1 mini); null without a contracts column.
+function trades(risk){ if(risk==null) risk=+settings.risk||0; return allTrades.map(t=>{ const k=tradeMult(t,risk);
+  return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt,hs:t.hs,fl:flatFlag(t),me:t.c?Math.max(1,Math.round(t.c*(normMap.get(t.bot)||1)*risk))*sizeOf(t.ins):null}; }); }
 function useMae(){ return settings.intraday!=='0'; }
 function maeInfo(){ const n=allTrades.length, wm=allTrades.filter(t=>t.mae!=null).length, wt=allTrades.filter(t=>t.et!=null&&t.xt!=null).length; return {n,wm,wt}; }
 function computeBotStats(){
@@ -966,7 +1479,7 @@ function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b
   row.cells[4].textContent=b.c?`${b.c} → ${Math.max(1,Math.round(b.c*nf*m))} ct`:(sizeActive?'×'+nf.toFixed(2):'—');
   row.cells[5].textContent=money(b.total*k,true); row.cells[5].className=b.total*k<0?'neg':'pos';
   row.cells[6].textContent=money(b.worst*k); row.cells[6].classList.add('neg'); }
-function renderBots(){
+function renderBots(){ $('botsPanel').hidden=!botStats.length;
   if(!botStats.length){ $('botBody').innerHTML='<tr><td colspan="7"><div class="empty"><strong>Bots appear here once trades are loaded</strong>Each bot in your files gets a row.</div></td></tr>'; return; }
   $('botBody').innerHTML=botStats.map(b=>{ const s=settings.bots[b.bot], n=esc(b.bot);
     return `<tr><td class="name">${n}</td><td><input type="checkbox" data-bot="${n}" data-k="on" ${s.on?'checked':''} aria-label="Use ${n}"></td><td><input type="checkbox" data-bot="${n}" data-k="used" ${s.used?'checked':''} aria-label="${n} is already running on another account"></td><td class="adv">${b.n}</td>
@@ -977,7 +1490,7 @@ function renderFileReport(){
   const box=$('fileReport'); if(!files.length){ box.hidden=true; box.innerHTML=''; return; }
   box.hidden=false;
   const sample=(f,i)=>{ const r=f.rows.find(r=>(r[i]||'')!==''); return r?String(r[i]).slice(0,28):''; };
-  const opts=(f,sel,allowNone)=>(allowNone?`<option value="-1" ${sel<0?'selected':''}>(none: use the file name)</option>`:`<option value="-1" ${sel<0?'selected':''}>Choose a column…</option>`)+f.headers.map((h,i)=>`<option value="${i}" ${sel===i?'selected':''}>${esc(h||('Column '+(i+1)))}${sample(f,i)?'  ·  '+esc(sample(f,i)):''}</option>`).join('');
+  const opts=(f,sel,allowNone)=>(allowNone?`<option value="-1" ${sel<0?'selected':''}>${allowNone===true?'(none: use the file name)':allowNone}</option>`:`<option value="-1" ${sel<0?'selected':''}>Choose a column…</option>`)+f.headers.map((h,i)=>`<option value="${i}" ${sel===i?'selected':''}>${esc(h||('Column '+(i+1)))}${sample(f,i)?'  ·  '+esc(sample(f,i)):''}</option>`).join('');
   const nm=(f,i)=>i>=0?esc(f.headers[i]||('Column '+(i+1))):'not found';
   const multi={}; files.forEach(f=>f.botsIn.forEach(b=>multi[b]=(multi[b]||0)+1));
   const dupes=Object.keys(multi).filter(b=>multi[b]>1);
@@ -986,16 +1499,19 @@ function renderFileReport(){
     const ds=f.trades.map(t=>t.d); const rng=n?` · ${fmtDay(Math.min(...ds))} to ${fmtDay(Math.max(...ds))}`:'';
     const warns=[]; if(skipped) warns.push(`${skipped} row${skipped===1?'':'s'} skipped (${[st.badDate&&st.badDate+' with an unreadable date',st.badPnl&&st.badPnl+' with an unreadable profit',st.noBot&&st.noBot+' with no bot name'].filter(Boolean).join(', ')}).`);
     if(f.ambiguous) warns.push(`Dates like 03/04/2026 can be read two ways. Read as ${f.orderUsed==='dmy'?'day first':'month first'}; change this under "Columns used" if that is wrong.`);
+    if(n&&!bad&&(f.map.ins<0||f.map.dir<0||f.map.et<0||f.map.xt<0)) warns.push(`The hedging check needs ${[f.map.ins<0&&'an instrument',f.map.dir<0&&'a long/short',(f.map.et<0||f.map.xt<0)&&'entry and exit time'].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')} column${(f.map.ins<0)+(f.map.dir<0)+(f.map.et<0||f.map.xt<0)>1?'s':''}, so it is skipped for this file. A NinjaTrader trade export has them all.`);
     if(n&&!bad&&f.map.bot<0&&!(f.nameOverride||'').trim()) warns.push(`No bot column, so every trade is named "${esc(fileBotName(f.name))}". Set a different name under "Columns used" if needed.`);
     return `<div class="frep" data-f="${f.id}"><div class="frep-head"><strong>${esc(f.name)}</strong><span class="meta">${bad?'columns not found':`${n.toLocaleString()} trades · ${f.botsIn.length} bot${f.botsIn.length===1?'':'s'}${rng}`}</span><button type="button" data-act="rm">Remove</button></div>
       ${bad?'<div class="frep-bad">Could not tell which columns hold the exit date and the profit. Choose them below.</div>':''}
       ${warns.map(w=>`<div class="frep-warn">${w}</div>`).join('')}
-      <details ${bad||f.ambiguous?'open':''}><summary>Columns used: ${f.sheets?`sheet = ${esc(f.sheet)}, `:''}bot = ${f.map.bot>=0?nm(f,f.map.bot):'file name'}, exit date = ${nm(f,f.map.date)}, profit = ${nm(f,f.map.pnl)}</summary>
+      <details ${bad||f.ambiguous?'open':''}><summary>Columns used: ${f.sheets?`sheet = ${esc(f.sheet)}, `:''}bot = ${f.map.bot>=0?nm(f,f.map.bot):'file name'}, exit date = ${nm(f,f.map.date)}, profit = ${nm(f,f.map.pnl)}${f.map.ins>=0?`, instrument = ${nm(f,f.map.ins)}`:''}${f.map.dir>=0?`, long/short = ${nm(f,f.map.dir)}`:''}</summary>
         <div class="maprow">
           ${f.sheets&&f.sheets.length>1?`<label>Sheet<select data-k="sheet">${f.sheets.map(sn=>`<option value="${esc(sn)}" ${sn===f.sheet?'selected':''}>${esc(sn)}</option>`).join('')}</select></label>`:''}
           <label>Bot or strategy name<select data-k="bot">${opts(f,f.map.bot,true)}</select></label>
           <label>Exit date<select data-k="date">${opts(f,f.map.date)}</select></label>
           <label>Profit per trade<select data-k="pnl">${opts(f,f.map.pnl)}</select></label>
+          <label>Instrument (for firm rules)<select data-k="ins">${opts(f,f.map.ins,'(none)')}</select></label>
+          <label>Long or short (for firm rules)<select data-k="dir">${opts(f,f.map.dir,'(none)')}</select></label>
           <label>Date order<select data-k="order"><option value="auto" ${f.order==='auto'?'selected':''}>Work it out</option><option value="mdy" ${f.order==='mdy'?'selected':''}>Month first (03/04 = March 4)</option><option value="dmy" ${f.order==='dmy'?'selected':''}>Day first (03/04 = 3 April)</option></select></label>
           <label>Name every trade in this file as<input type="text" data-k="name" value="${esc(f.nameOverride||'')}" placeholder="(leave blank to use the column)"></label>
         </div></details></div>`; }).join('');
@@ -1026,16 +1542,19 @@ drop.addEventListener('drop',e=>{ const l=e.dataTransfer.files; if(l&&l.length) 
 
 // ---------- settings ----------
 $('copySettings').onclick=async()=>{ const t=$('settingsText'); try{ await navigator.clipboard.writeText(t.value); $('settingsMsg').textContent='Copied.'; }catch(e){ t.select(); $('settingsMsg').textContent='Text selected. Press Ctrl+C (or Cmd+C) to copy.'; } };
-$('applySettings').onclick=()=>{ try{ const s=JSON.parse($('settingsText').value); settings=Object.assign(structuredClone(DEFAULTS),s); if(allTrades.length) computeBotStats(); fillForm(); renderBots(); $('settingsMsg').textContent='Settings applied.'; }catch(e){ $('settingsMsg').textContent='That text is not valid settings. Copy it again from the source and paste the whole thing.'; } };
+$('applySettings').onclick=()=>{ try{ const s=JSON.parse($('settingsText').value); settings=Object.assign(structuredClone(DEFAULTS),s,s.hedgeX===undefined?{_mig:s.firm||'custom'}:{}); if(allTrades.length) computeBotStats(); fillForm(); renderBots(); $('settingsMsg').textContent='Settings applied.'; }catch(e){ $('settingsMsg').textContent='That text is not valid settings. Copy it again from the source and paste the whole thing.'; } };
 let resetArmed=false;
 $('resetSettings').onclick=()=>{ if(!resetArmed){ resetArmed=true; $('resetSettings').textContent='Click again to reset'; setTimeout(()=>{resetArmed=false;$('resetSettings').textContent='Reset to defaults';},3000); return; }
   resetArmed=false; $('resetSettings').textContent='Reset to defaults'; settings=structuredClone(DEFAULTS); if(allTrades.length) computeBotStats(); fillForm(); renderBots(); $('settingsMsg').textContent='Defaults restored.'; };
 
 // ---------- run ----------
 function setStatus(m,frac){ $('status').textContent=m; if(frac!=null) $('prog').style.width=(frac*100)+'%'; }
+// "0:2, 1000:3, 2000:4" = 2 minis from the start, 3 from +$1,000 profit, 4 from +$2,000
+function parseTiers(v){ const out=[]; for(const part of String(v||'').split(/[,;]/)){ const m=/^\s*\+?\$?([\d.]+)\s*:\s*([\d.]+)\s*$/.exec(part.replace(/,/g,'')); if(m) out.push([+m[1],+m[2]]); }
+  out.sort((a,b)=>a[0]-b[0]); return out.length?out:null; }
 function rulesForEngine(){
   const s=settings, nn=v=>v===''||v==null||isNaN(+v)?null:+v;
-  return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,dll:(s.dll===''||s.dll==null||!(+s.dll>0))?null:+s.dll,dllMode:s.dllMode==='fail'?'fail':'stop',
+  return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,dll:(s.dll===''||s.dll==null||!(+s.dll>0))?null:+s.dll,dllMode:s.dllMode==='fail'?'fail':'stop',scale:parseTiers(s.scaleTiers),minDays:+s.minDays>1?+s.minDays:null,cons:+s.consPct>0&&+s.consPct<100?+s.consPct/100:null,
     seqPassPct:nn(s.seqPassPct),seqMaxFails:nn(s.seqMaxFails),seqExclTO:s.seqExclTO!=='0',seqMaxTOPct:nn(s.seqMaxTOPct),worstMax:nn(s.worstDayMax),noViab:s.useViab==='0',mcTrials:Math.max(100,+s.mcTrials|0),mcHorizon:Math.max(1,+s.mcHorizon|0),
     mcPassPct:nn(s.mcPassPct),mcMaxFail:nn(s.mcMaxFail),seed:+s.seed|0,minSize:Math.max(1,+s.minSize|0),maxSize:Math.max(1,+s.maxSize|0),topK:Math.max(1,+s.topK|0),
     from:toDay(s.dataFrom)??-1e9, to:toDay(s.dataTo)??1e9, useMae:s.intraday!=='0'};
@@ -1072,13 +1591,14 @@ function run(mode,wantRec){
         const P=m.picks, ids=[...new Set([P.safest,P.fastest,P.balanced].concat(m.rec?[m.rec.idx]:[]))];
         const front=ids.map(i=>m.results[i]), rest=m.results.filter((_,i)=>!ids.includes(i)); m.results=[...front,...rest];
         const map=new Map(ids.map((id,k)=>[id,k])); ['safest','fastest','balanced'].forEach(k=>P[k]=map.get(P[k])); if(m.rec) m.rec.idx=map.get(m.rec.idx); }
-      lastResults=m.results; lastMeta={R,settings:structuredClone(settings),file:$('fileName').textContent,at:Date.now(),mode,total:m.total||1,bots,picks:m.picks||null,rec:m.rec||null,used,norm:normNow,sizeActive}; viewingSaved=null; renderResults(); finish(); const secs=((performance.now()-t0)/1000).toFixed(1);
+      lastResults=m.results; lastMeta={R,FR:FR&&Object.assign({},FR,{pairs:undefined}),settings:structuredClone(settings),file:$('fileName').textContent,at:Date.now(),mode,total:m.total||1,bots,picks:m.picks||null,rec:m.rec||null,used,norm:normNow,sizeActive}; viewingSaved=null; renderResults(); finish(); const secs=((performance.now()-t0)/1000).toFixed(1);
       setStatus((wantRec?(m.rec?`Done in ${secs}s. Tested ${m.total.toLocaleString()} combos.`:'No combo could be evaluated.'):mode==='combo'?`Done in ${secs}s.`:mode==='opt'?`Tested ${m.total.toLocaleString()} combos in ${secs}s. Monte Carlo ran on the top ${m.mcCount}.`
         :`Tested ${m.total.toLocaleString()} combos in ${secs}s. Monte Carlo ran on ${m.mcCount}. Top picks are shown above the results.`)+(mode==='combo'?'':note),1);
       lastMeta.recNote=note; if(wantRec&&m.rec) renderRec();
       $(wantRec&&m.rec?'recPanel':mode==='best'?'picksPanel':'resultsPanel').scrollIntoView({behavior:'smooth',block:'start'}); } };
   worker.onerror=e=>{ finish(); setStatus('The simulation stopped with an error: '+e.message); };
-  worker.postMessage({trades:trades(+settings.risk||0),R,bots,mult,starts:st,mode,used,wantRec:!!wantRec});
+  const FR=firmRules(); lastFR=FR;
+  worker.postMessage({trades:trades(+settings.risk||0),R,bots,mult,starts:st,mode,used,wantRec:!!wantRec,FR});
 }
 function finish(){ ['runRec','runCombo','runOpt','runBest'].forEach(id=>$(id).disabled=!allTrades.length); $('cancel').hidden=true; }
 $('runRec').onclick=()=>run('best',true);
@@ -1159,7 +1679,7 @@ function showDetail(i){
   const fails=r.seq.runs.filter(x=>x.res==='FAIL');
   const mrD=verdictText(r,curR)==='Viable'?[]:missReasons(r,curR);
   $('detailKv').innerHTML=(mrD.length?`<span class="whynot" style="flex-basis:100%">Not viable because ${mrD.join('; ')}.</span>`:'')+`<span>Passes <b>${r.seq.pass}</b></span><span>Fails <b>${r.seq.fail}</b></span><span>Timeouts <b>${r.seq.timeout}</b></span><span>Worst day <b>${money(r.seq.worstDay)}</b></span>`+(r.seq.overDays!=null?`<span>Days over limit <b>${r.seq.overDays}</b></span>`:'')+(r.seq.worst5&&r.seq.worst5.length?`<span style="flex-basis:100%">Worst 5 days <b>${r.seq.worst5.map(x=>fmtDay(x.d)+' '+money(x.v)).join(' · ')}</b></span>`:'')+(fails.length?`<span>Fail starts <b>${fails.map(f=>fmtDay(f.start)).join(', ')}</b></span>`:'');
-  $('detailTests').innerHTML=testsTable(r,curR);
+  $('detailTests').innerHTML=(lastMeta&&frItems(r,lastMeta).length?`<div class="frbox"><b>Firm rules</b>${frList(r,lastMeta)}</div>`:'')+testsTable(r,curR);
   $('detailBody').innerHTML=r.seq.runs.map(x=>`<tr><td>${fmtDay(x.start)}</td><td><span class="pill ${x.res==='PASS'?'good':x.res==='FAIL'?'bad':'warn'}">${x.res==='FAIL'&&x.why?'FAIL · '+x.why:x.res}</span></td><td>${fmtDay(x.end)}</td><td>${x.n}</td><td>${money(x.bal)}</td><td>${money(x.minC)}</td></tr>`).join('');
 }
 $('resBody').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-i]'); if(tr) showDetail(+tr.dataset.i); });
@@ -1295,7 +1815,7 @@ function runAccts(){
       if(m.error){ $('acctStatus').textContent=m.error; return; }
       $('acctStatus').textContent=''; renderAcctResults(m,accs,R); } };
   acctWorker.onerror=e=>{ $('runAccts').disabled=false; $('acctStatus').textContent='The run stopped with an error: '+e.message; };
-  acctWorker.postMessage({acctTrades:accs.map(a=>trades(+a.risk)),R,accounts:payload,starts:st,mode:'accounts',mcMode:settings.mcMode});
+  acctWorker.postMessage({acctTrades:accs.map(a=>trades(+a.risk)),R,accounts:payload,starts:st,mode:'accounts',mcMode:settings.mcMode,FR:firmRules()});
 }
 $('runAccts').onclick=runAccts;
 function renderAcctResults(m,accs,R){
@@ -1307,9 +1827,9 @@ function renderAcctResults(m,accs,R){
     <div class="tile ${lvl(j.twoFail,3,8)}"><span>Two or more fail together</span><b>${j.twoFail.toFixed(1)}%</b></div>
     <div class="tile"><span>Expected failed challenges per round</span><b>${j.expFails.toFixed(2)}</b><span>≈ ${usd(j.expFails*cost)} at ${usd(cost)} each</span></div>`;
   const shared=(()=>{ const c={}; accs.forEach(a=>a.bots.forEach(b=>c[b]=(c[b]||0)+1)); return Object.keys(c).filter(b=>c[b]>1); })();
-  $('acctTable').innerHTML=`<thead><tr><th>Account</th><th>Bots</th><th>Risk</th><th>Verdict</th><th>Seq pass rate</th><th>Seq fails</th><th>MC pass</th><th>MC fail</th><th>MC median d</th><th>Worst day</th></tr></thead><tbody>${
+  $('acctTable').innerHTML=`<thead><tr><th>Account</th><th>Bots</th><th>Risk</th><th>Verdict</th><th>Seq pass rate</th><th>Seq fails</th><th>MC pass</th><th>MC fail</th><th>MC median d</th><th>Worst day</th><th>Firm rules</th></tr></thead><tbody>${
     m.accounts.map((r,k)=>{ const s=r.seq, mc=r.mc, rate=seqRate(s,R); return `<tr><td class="name">${esc(accs[k].name)}</td><td style="font-family:var(--sans);white-space:normal;min-width:160px;text-align:left">${esc(accs[k].bots.join(' + '))}</td><td>${accs[k].risk}%</td>
-      <td>${verdict({seq:s,mc},R)}</td><td>${rate==null?'—':(rate*100).toFixed(0)+'%'}</td><td class="${s.fail?'neg':''}">${s.fail}</td><td>${mc.pass.toFixed(1)}%</td><td>${mc.fail.toFixed(1)}%</td><td>${mc.med??'—'}</td><td class="neg">${usd(s.worstDay)}</td></tr>`; }).join('')}</tbody>`;
+      <td>${verdict({seq:s,mc},R)}</td><td>${rate==null?'—':(rate*100).toFixed(0)+'%'}</td><td class="${s.fail?'neg':''}">${s.fail}</td><td>${mc.pass.toFixed(1)}%</td><td>${mc.fail.toFixed(1)}%</td><td>${mc.med??'—'}</td><td class="neg">${usd(s.worstDay)}</td><td style="font-family:var(--sans);white-space:normal;min-width:180px;text-align:left">${frList({fc:r.fc,seq:s,mc:{}},{FR:firmRules(),R:{},acct:true})||'—'}</td></tr>`; }).join('')}</tbody>`;
   const b=m.bad;
   $('badStarts').textContent=`Sequential: all accounts passed on ${j.seqAll} of ${j.starts} start dates. `+(b.length?`Two or more failed together on ${b.length}: ${b.map(x=>fmtDay(x.start)+' ('+x.fails.map(k=>accs[k].name).join(', ')+')').join('; ')}.`:'No start date had two or more accounts fail together.')
     +(shared.length?` Shared bots: ${shared.join(', ')}.`:' No bots are shared between accounts.')
@@ -1356,6 +1876,53 @@ function refreshJudgement(){
   const di=$('detailTitle').dataset.i; if(!$('detailPanel').hidden&&di!=null&&lastResults[+di]) showDetail(+di);
   const n=$('resNote'); if(changed){ n.hidden=false; n.textContent='Viability settings changed since this run. The labels now follow your new settings. The top picks and recommendation were chosen with the old settings, so run again to choose afresh.'; } else n.hidden=true;
 }
+// ---------- firm rule results ----------
+const KIND_NAME={same:'same contract',mm:'mini against micro',corr:'related markets'};
+function plural(n,w){ return n+' '+w+(n===1?'':'s'); }
+function hedgeEx(h,w){ return h.ex.filter(x=>x.w===w).slice(0,2).map(x=>`${fmtDay(x.d)} ${esc(x.a)} and ${esc(x.b)} (${x.s?esc(x.s):KIND_NAME[x.k]})`).join('; '); }
+// Each line: st = ok / no / na, t = text (HTML-safe)
+function frItems(r,meta){
+  const FR=meta&&meta.FR, fc=r.fc, out=[], R=meta&&meta.R;
+  if(FR&&(FR.hedgeIn!=='none'||FR.hedgeX!=='none')){
+    if(!FR.hedgeData) out.push({st:'na',t:'Hedging not checked: the trades need instrument, long/short and entry and exit time columns (a NinjaTrader trade export has them).'});
+    else if(fc){ const h=fc.hedge;
+      if(h.inDays) out.push({st:'no',t:`Hedging inside this combo: bots held opposite positions at the same time on ${plural(h.inDays,'day')}, for example ${hedgeEx(h,'in')}. The firm bans this in one account.`});
+      if(h.xDays) out.push({st:'no',t:`Hedging across accounts: a bot here was opposite a bot ${meta.acct?'on another account':'ticked as "already running elsewhere"'} on ${plural(h.xDays,'day')}, for example ${hedgeEx(h,'x')}. The firm bans this across accounts.`});
+      if(!h.inDays&&!h.xDays) out.push({st:'ok',t:'No hedging: no two bots held opposite positions in the same or related markets at the same time'+(FR.hedgeX!=='none'?(meta.acct?', including against the other accounts.':', including against bots ticked as already running elsewhere.'):'.')}); } }
+  if(FR&&FR.maxMinis!=null&&fc){ const c=fc.ct, L=FR.maxMinis;
+    if(!c) out.push({st:'na',t:'Max position not checked: the file has no contracts column.'});
+    else if(c.over) out.push({st:'no',t:`Max position: up to ${c.peak} minis at once (on ${fmtDay(c.day)}), over the ${L} mini limit on ${plural(c.over,'day')}. Lower the risk per trade or use fewer bots.`});
+    else out.push({st:'ok',t:`Max position: at most ${c.peak} mini${c.peak===1?'':'s'} at once, within the ${L} mini limit`+(c.timed?'.':'. Some trades have no entry and exit times, so overlapping trades could not be added up.')}); }
+  const a=fc&&fc.act;
+  if(FR&&a&&FR.microSec!=null&&FR.microPct!=null){
+    if(a.microShare==null) out.push({st:'na',t:`Microscalping not checked: it needs entry and exit times with seconds${a.microKnown?' and a profit overall':''}.`});
+    else { const bad=a.microShare>FR.microPct||(FR.microTrades&&a.microTradeShare>FR.microPct);
+      out.push({st:bad?'no':'ok',t:`Microscalping: ${Math.max(0,Math.round(a.microShare))}% of the profit${FR.microTrades?` and ${Math.round(a.microTradeShare)}% of the trades`:''} came from trades held ${FR.microSec} seconds or less (the limit is ${FR.microPct}%).`}); } }
+  if(FR&&a&&FR.mpl!=null){
+    if(!a.mplKnown) out.push({st:'na',t:'Max position loss not checked: it needs the MAE column.'});
+    else out.push(a.mplN?{st:'no',t:`Max position loss (${FR.mplPct}% = ${usd(FR.mpl)} open loss per position): ${plural(a.mplN,'trade')} on ${plural(a.mplDays,'day')} went further against you. The firm closes the position each time (a soft breach), and the third breach closes the account.`}:{st:'ok',t:`Max position loss: no trade went more than ${usd(FR.mpl)} against you.`}); }
+  if(FR&&a&&FR.flatBy){
+    if(!a.flatKnown) out.push({st:'na',t:`Flat by ${FR.flatBy} ET not checked: it needs entry and exit times.`});
+    else if(a.flat) out.push({st:'no',t:`Flat by ${FR.flatBy} ET: ${plural(a.flat,'trade')} on ${plural(a.flatDays,'day')} ${a.flat===1?'was':'were'} still open at the cutoff, or opened before the 6 PM reopen (file times read as ${FR.tzName} time). The firm would have closed them early, so their results would differ. Not a fail.`});
+    else out.push({st:'ok',t:`Flat by ${FR.flatBy} ET: every trade was closed before the cutoff (file times read as ${FR.tzName} time).`}); }
+  if(FR&&a&&FR.inactDays&&a.n){
+    out.push(a.gap>FR.inactDays?{st:'no',t:`Inactivity: no trade for ${a.gap} days after ${fmtDay(a.gapFrom)}. The firm deletes accounts with no trade for ${FR.inactDays} days.`}:{st:'ok',t:`Inactivity: the longest stretch without a trade was ${plural(a.gap,'day')} (the limit is ${FR.inactDays}).`}); }
+  if(FR&&a&&a.busy) out.push({st:'na',t:`Busiest day: ${plural(a.busy,'trade')} on ${fmtDay(a.busyDay)}. High-frequency trading is banned, with no number given, so this is for reference.`});
+  if(R&&R.scale&&r.seq&&r.seq.scaleOverRuns!=null){ const m=r.mc, v=m&&m.scaleOverPct!=null?m.scaleOverPct:(r.seq.total?r.seq.scaleOverRuns/r.seq.total*100:0);
+    out.push({st:v>0?'no':'ok',t:v>0?`Scaling plan: in ${Math.max(1,Math.round(v))}% of runs a day's position was bigger than the plan allowed at that profit (${R.scale.map(([p,c])=>`${c} from +${usd(p).replace('$','$')}`).join(', ')} minis). Lower the risk per trade early on.`:`Scaling plan: every run stayed within the plan (${R.scale.map(([p,c])=>`${c} from +${usd(p)}`).join(', ')} minis).`}); }
+  if(R&&R.cons!=null){ const m=r.mc, sq=r.seq, pc=Math.round(R.cons*100);
+    const v=m&&m.consDelayedPct!=null?m.consDelayedPct:(sq.pass?sq.consDelayed/sq.pass*100:null);
+    if(v!=null) out.push({st:'ok',t:`Consistency (best day at most ${pc}% of profit): ${Math.round(v)}% of passes needed extra days to meet it. The pass rates and days above already include this.`}); }
+  return out;
+}
+function frList(r,meta){ const it=frItems(r,meta); if(!it.length) return '';
+  return `<ul class="fr">${it.map(x=>`<li class="${x.st}"><span class="i" aria-hidden="true">${x.st==='ok'?'✓':x.st==='no'?'!':'–'}</span><span>${x.t}</span></li>`).join('')}</ul>`; }
+function frBroken(r,meta){ return frItems(r,meta).filter(x=>x.st==='no').length; }
+function frShort(r,meta){ const fc=r.fc; if(!fc) return ''; const a=[]; if(fc.hedge.inDays) a.push('hedging in account '+fc.hedge.inDays+'d'); if(fc.hedge.xDays) a.push('hedging across accounts '+fc.hedge.xDays+'d');
+  if(fc.ct&&meta.FR&&meta.FR.maxMinis!=null&&fc.ct.over) a.push(`over ${meta.FR.maxMinis} minis ${fc.ct.over}d`);
+  const x=fc.act, F=meta.FR; if(x&&F){ if(F.microPct!=null&&x.microShare!=null&&x.microShare>F.microPct) a.push(`microscalping ${Math.round(x.microShare)}% of profit`);
+    if(F.flatBy&&x.flat) a.push(`open past ${F.flatBy} ET ${x.flat} trades`); if(F.inactDays&&x.gap>F.inactDays) a.push(`${x.gap} days without a trade`); if(F.mpl!=null&&x.mplN) a.push(`${x.mplN} trades past max position loss`); }
+  return a.join('; '); }
 function missReasons(r,R){ return viabilityTests(r,R).filter(x=>x.ok===false).map(x=>`${x.name.toLowerCase()} was ${x.val} (setting: ${x.limit})`); }
 function renderRec(){
   const P=$('recPanel'), rec=lastMeta&&lastMeta.rec, r=rec&&lastResults[rec.idx];
@@ -1373,15 +1940,21 @@ function renderRec(){
   else if(single) why='Only one bot was ticked. '+(miss.length?'It does not meet your viability settings because '+miss.join('; ')+'. ':'')+'You can lower the risk per trade or change the settings in Advanced.';
   const simpleWhy= single ? 'Only one bot was ticked, so these are its results on its own.'+(miss.length&&!ok?` Worth knowing: ${miss.join('; ')}.`:'') : ok ? why : (miss.length?`Worth knowing: ${miss.join('; ')}. `:'')+(usedAny&&sh.length?`It shares ${esc(list)} with your other accounts.`:'');
   P.className='panel rec'+(ok?'':' notviable'); P.hidden=false;
-  const stat=(l,v)=>`<div><span>${l}</span><b>${v}</b></div>`;
+  const stat=(l,v,c)=>`<div${c?` class="${c}"`:''}><span>${l}</span><b>${v}</b></div>`;
   P.innerHTML=`<h2>${single?(ok?'Single bot result':'<span class="adv">Single bot, not viable</span><span class="simple-only">Single bot result</span>'):ok?'Recommended combo':'<span class="adv">Closest combo, not viable</span><span class="simple-only">Recommended combo</span>'}</h2>
     <div class="rec-combo">${r.bots.map(esc).join(' + ')} <span class="pill vp adv ${ok?'good':'bad'}">${ok?'Viable':'Not viable'}</span></div>
     <p class="rec-why adv-only">${why}</p><p class="rec-why simple-only">${simpleWhy}</p>
-    ${m.pass!=null?`<p class="rec-why">In simulation it passed in ${m.pass.toFixed(0)} of every 100 runs and failed in ${m.fail.toFixed(0)}, taking a median of ${m.med??'—'} trading days at ${risk}% risk per trade.</p>`:''}
-    <div class="rec-stats">${stat('Pass (Monte Carlo)',m.pass!=null?m.pass.toFixed(1)+'%':'—')}${stat('Fail (Monte Carlo)',m.fail!=null?m.fail.toFixed(1)+'%':'—')}${stat('Median days',m.med??'—')}${stat('Slow case (P90 days)',m.p90??'—')}${stat('Pass on real start dates',rate==null?'—':(rate*100).toFixed(0)+'%')}${stat('Worst single day',usd(s.worstDay))}${s.overDays!=null?stat('Days over worst-day limit',s.overDays):''}</div>
+    ${m.pass!=null?(()=>{ const c=m.pass>=70?'good':m.pass>=40?'warn':'bad', sy=m.pass>=70?'Likely to pass':m.pass>=40?'Could go either way':'Unlikely to pass', S=lastMeta.settings, F=PROP[S.firm], A=F&&F.accts[S.acct];
+      return `<div class="qcv ${c}"><div class="qc-big"><b>${pc(m.pass)}</b><span>chance to pass</span></div><div class="qc-say"><strong>${sy}</strong>${F?`${esc(F.name)}, ${esc(A.name)}, $${+S.size/1000}k`:'Your custom rules'}, at ${risk}% risk per trade.</div></div>`; })():''}
+    ${m.pass!=null?`<p class="rec-why adv-only">In simulation it passed in ${m.pass.toFixed(0)} of every 100 runs and failed in ${m.fail.toFixed(0)}, taking a median of ${m.med??'—'} trading days at ${risk}% risk per trade.</p>`:''}
+    <div class="rec-stats">${stat('Pass chance',m.pass!=null?m.pass.toFixed(1)+'%':'—','adv')}${stat('Fail (Monte Carlo)',m.fail!=null?m.fail.toFixed(1)+'%':'—','adv')}${stat('Typical days to pass',m.med??'—')}${stat('Slow case (P90 days)',m.p90??'—','adv')}${stat('Pass on real start dates',rate==null?'—':(rate*100).toFixed(0)+'%','adv')}${stat('Worst single day',usd(s.worstDay))}${s.overDays!=null?stat('Days over worst-day limit',s.overDays,'adv'):''}</div>
     ${s.worst5&&s.worst5.length?`<p class="hint">Worst 5 days: ${s.worst5.map(x=>fmtDay(x.d)+' '+usd(x.v)).join(' · ')}</p>`:''}
+    ${(()=>{ const l=frList(r,lastMeta); if(!l) return ''; const F=PROP[lastMeta.settings.firm];
+      const note=rec.ruleNote==='filtered'?`<p class="hint">${plural(rec.ruleDropped,'combo')} that broke a firm rule ${rec.ruleDropped===1?'was':'were'} left out.</p>`:rec.ruleNote==='none-clean'?'<p class="hint">Every combo tested breaks a firm rule, so this one does too. Untick the bots involved, or lower the risk per trade.</p>':'';
+      return `<div class="frbox"><b>${F?esc(F.name)+' rules':'Firm rules'}</b>${l}${note}</div>`; })()}
     ${lastMeta.sizeActive?'<p class="hint">Each bot was first scaled so its worst loss equals 1% of the starting balance, then multiplied by the risk per trade above and rounded to whole contracts.</p>':''}${lastMeta.settings.intraday!=='0'?'<p class="hint">Intraday dips (MAE) count against the floor. Worst day is the worst intraday point.</p>':''}
     ${lastMeta.recNote?`<p class="hint">${esc(lastMeta.recNote.trim())}</p>`:''}
+    ${firmLink(lastMeta.settings.firm,lastMeta.settings.acct,lastMeta.settings.size)}
     <div class="btns simple-only"><button type="button" id="recAlt">Show the other options</button></div>`;
 }
 $('recPanel').addEventListener('click',e=>{ if(e.target.id!=='recAlt') return; const w=document.querySelector('.wrap'); const on=w.classList.toggle('showalt'); e.target.textContent=on?'Hide the other options':'Show the other options'; if(on) $('picksPanel').scrollIntoView({behavior:'smooth',block:'start'}); });
@@ -1400,6 +1973,7 @@ function renderPicks(){
     const r=lastResults[i]; if(!r) return ''; const same=seen[i]; seen[i]=seen[i]||label; const s=r.seq, m=r.mc||{};
     return `<button type="button" class="pick" data-i="${i}"><span class="pick-label">${label}${same?` <span class="pill warn" style="text-transform:none;letter-spacing:0">same as ${same}</span>`:''}</span><span class="adv">${verdict(r,curR)}</span><span class="pick-why">${why}</span>
       ${(()=>{ const mr=verdictText(r,curR)==='Viable'?[]:missReasons(r,curR); return mr.length?`<span class="whynot adv">Not viable because ${mr.join('; ')}.</span>`:''; })()}
+      ${(()=>{ const t=frShort(r,lastMeta); return t?`<span class="whynot">Breaks a firm rule: ${esc(t)}.</span>`:''; })()}
       <strong class="pick-combo">${r.bots.join(' + ')}</strong>
       <dl><dt>Seq pass rate</dt><dd>${seqRate(s,curR)==null?'—':(seqRate(s,curR)*100).toFixed(0)+'%'}</dd>
       <dt>MC pass / fail</dt><dd>${m.pass!=null?m.pass.toFixed(1)+'% / '+m.fail.toFixed(1)+'%':'—'}</dd>
@@ -1424,18 +1998,20 @@ function csvEsc(v){ v=v==null?'':String(v); return /[",\r\n]/.test(v)?'"'+v.repl
 const r0=x=>x==null||isNaN(x)?'':Math.round(x), r1=x=>x==null||isNaN(x)?'':(+x).toFixed(1);
 function resultRows(results,R){
   return results.map(r=>[r.bots.join(' + '),verdictText(r,R),missList(r,R).join('; '),r.seq.pass,r.seq.total,r.seq.fail,r.seq.timeout,r.seq.medDays??'',r0(r.seq.minCushion),r0(r.seq.worstDay),r.seq.overDays??'',
-    r.mc?r1(r.mc.pass):'',r.mc?r1(r.mc.fail):'',r.mc?r1(r.mc.timeout):'',r.mc?.med??'',r.mc?.p90??'',r.mc?r0(r.mc.p5c):'']);
+    r.mc?r1(r.mc.pass):'',r.mc?r1(r.mc.fail):'',r.mc?r1(r.mc.timeout):'',r.mc?.med??'',r.mc?.p90??'',r.mc?r0(r.mc.p5c):'',lastMetaFor(results)?frShort(r,lastMetaFor(results)):'']);
 }
-const RES_HEAD=['Combo','Verdict','Tests missed','Seq passes','Start dates','Seq fails','Seq timeouts','Seq median days','Min cushion','Worst day','Days over worst-day limit','MC pass %','MC fail %','MC timeout %','MC median days','MC P90 days','MC P5 cushion'];
+let csvMeta=null; function lastMetaFor(){ return csvMeta||lastMeta; }
+const RES_HEAD=['Combo','Verdict','Tests missed','Seq passes','Start dates','Seq fails','Seq timeouts','Seq median days','Min cushion','Worst day','Days over worst-day limit','MC pass %','MC fail %','MC timeout %','MC median days','MC P90 days','MC P5 cushion','Firm rule issues'];
 function buildCSV(results,meta,name){
   const R=meta.R, s=meta.settings, L=[];
   L.push(['Bot Combo Simulator results']); L.push(['Run',name]); L.push(['Run date',new Date(meta.at).toLocaleString()]); L.push(['Trades file',meta.file]);
   if(meta.mode!=='combo') L.push(['Combos tested',meta.total]);
   if(meta.picks){ L.push([]); L.push(['TOP PICKS']); L.push(['Pick','Combo']);
     [['Safest',meta.picks.safest],['Fastest',meta.picks.fastest],['Balanced',meta.picks.balanced]].forEach(([k,i])=>results[i]&&L.push([k,results[i].bots.join(' + ')])); }
-  L.push([]); L.push(['RESULTS']); L.push(RES_HEAD); resultRows(results,R).forEach(r=>L.push(r));
+  L.push([]); L.push(['RESULTS']); L.push(RES_HEAD); csvMeta=meta; resultRows(results,R).forEach(r=>L.push(r)); csvMeta=null;
   L.push([]); L.push(['RULES']); L.push(['Setting','Value']);
-  [['Starting balance',s.startBal],['Pass target balance',s.target],['Trailing EOD drawdown',s.dd],['Min cushion floor',s.floor],['Trail stops at balance',s.lockAt===''?'Never':s.lockAt],
+  [['Prop firm preset',PROP[s.firm]?`${PROP[s.firm].name}, ${PROP[s.firm].accts[s.acct].name}, ${s.size} (rules checked ${PROP[s.firm].checked})`:'Custom'],['Starting balance',s.startBal],['Pass target balance',s.target],['Trailing EOD drawdown',s.dd],['Min cushion floor',s.floor],['Trail stops at balance',s.lockAt===''?'Never':s.lockAt],
+   ['Daily loss limit',s.dll===''?'None':`${s.dll} (${s.dllMode==='fail'?'fails':'stops the day'})`],['Consistency (best day % of profit)',s.consPct===''?'None':s.consPct],['Max position (minis)',s.maxMinis===''?'No limit':s.maxMinis],['Hedging in one account',s.hedgeIn],['Hedging across accounts',s.hedgeX],
    ['Risk per trade %',s.risk],['Size each bot to 1% first',meta.sizeActive?'Yes (worst loss = 1% of starting balance)':'No (file used as filed)'],['Sequential first start',s.seqFrom],['Sequential last start',s.seqTo],['Days between starts',s.step],
    ['Seq viable if pass % >=',s.seqPassPct],['Seq viable if fails <=',s.seqMaxFails],['Timeouts in pass rate',s.seqExclTO==='0'?'Counted':'Left out'],['Viable only if worst day loss <= drawdown minus floor ($)',(+s.dd||0)-(+s.floor||0)],['Seq viable if timeouts <= % of starts',s.seqMaxTOPct===''?'No limit':s.seqMaxTOPct],['MC trials',s.mcTrials],['MC horizon (trading days)',s.mcHorizon],
    ['MC viable if pass % >=',s.mcPassPct],['MC viable if fail % <=',s.mcMaxFail],['Random seed',s.seed],['Data from',s.dataFrom||'Start of file'],['Data to',s.dataTo||'End of file'],
