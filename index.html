@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: rules ledger on the left, bots + results on the right; stacks to one column on phones */
+/* Layout: rules ledger on the left, strategies + results on the right; stacks to one column on phones */
 :root{
   --bg:#f4f1eb; --surface:#fffdf9; --sunk:#f8f5ef; --line:#e2dcd1; --ink:#211d18; --muted:#6b6358;
   --accent:#0e6b63; --accent-ink:#ffffff; --accent-soft:#dff0ec;
@@ -345,7 +345,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
   <header>
     <div>
       <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M6 22.5h20" stroke="var(--accent-ink)" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/><path d="M6 19l5.5-4 4 3 8-9" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.5" cy="9" r="2.4" fill="var(--accent-ink)"/></svg>Prop Challenge Simulator</h1>
-      <p class="sub" id="pageSub">Check whether your bots or your strategy are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.</p>
+      <p class="sub" id="pageSub">Check whether your strategies are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.</p>
     </div>
     <div class="modebar">
       <nav class="pagenav" id="pageNav" aria-label="Pages"><button type="button" data-page="sim" aria-pressed="true">Simulator</button><button type="button" data-page="track" aria-pressed="false">Live tracker</button></nav>
@@ -354,7 +354,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
   </header>
 
   <div class="startcards" id="viewTabs" role="group" aria-label="What to check">
-    <button type="button" class="startcard" data-view="file" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span><b>I have a trade file</b>Load your bots' backtest trades and find the combo most likely to pass.</span></button>
+    <button type="button" class="startcard" data-view="file" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg><span><b>I have a trade file</b>Load your strategies' backtest trades and find the combo most likely to pass.</span></button>
     <button type="button" class="startcard" data-view="quick" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span><b>I just know my stats</b>Type your win rate, average win and loss, and see the pass chance in seconds.</span></button>
   </div>
 
@@ -362,7 +362,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
     <h2 class="step" data-n="1">Add your trades</h2>
     <div>
       <strong id="fileName"></strong>
-      <span class="hint" id="fileInfo">Drop one or more CSV or Excel (.xlsx) files here or choose them. NinjaTrader trade exports work, and so does any file with a bot or strategy name, an exit date and a profit column.</span>
+      <span class="hint" id="fileInfo">Drop one or more CSV or Excel (.xlsx) files here or choose them. Works with trade exports from NinjaTrader and other platforms: any file with a strategy name, an exit date and a profit column. You can pick the columns by hand if they are not found.</span>
       <span class="hint" style="display:block">On a phone, open this page in Chrome or Safari to choose a file. The Claude phone app does not allow file picking.</span>
     </div>
     <div class="dropacts">
@@ -388,7 +388,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
       <div class="qf" id="pfSizeWrap"><label for="pfSize">Size</label><select id="pfSize"></select></div>
       <div class="qf fileonly"><label for="risk">Risk per trade (%)</label><input type="number" id="risk" step="0.25" min="0.1"></div>
       <div class="qf fileonly adv"><label for="intraday">Intraday dips (MAE)</label><select id="intraday"><option value="1">Count against the floor</option><option value="0">Ignore, closed P&amp;L only</option></select></div>
-      <div class="qf fileonly adv"><label for="autoSizeQ">Sizing</label><select id="autoSizeQ"><option value="auto">Automatic</option><option value="on">Scale each bot to 1%</option><option value="off">Use file as filed</option></select></div>
+      <div class="qf fileonly adv"><label for="autoSizeQ">Sizing</label><select id="autoSizeQ"><option value="auto">Automatic</option><option value="on">Scale each strategy to 1%</option><option value="off">Use file as filed</option></select></div>
     </div>
     <div class="chips" id="ruleSummary"></div>
     <div id="firmInfo" class="firminfo" hidden></div>
@@ -451,8 +451,8 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
       </fieldset>
       <fieldset>
         <details class="fold"><summary>Sizing</summary><div class="foldbody">
-        <div class="row"><label for="autoSize">Size each bot to 1%</label><select id="autoSize" style="font-family:var(--sans)"><option value="auto">Automatic</option><option value="on">Always scale</option><option value="off">Use file as filed</option></select></div>
-        <p class="hint" id="sizeHint">Risk per trade % is set at the top of the page. The trades are treated as 1% risk, then multiplied by that number: 2 doubles every bot, 0.5 halves it. When the file has a contracts column, every trade is rounded to the nearest whole contract (never below 1), and the Bots table shows the contracts used. To fix a bot at a set number of contracts, type it in the Bots table; that bot then ignores the risk setting. Leave the box blank for automatic sizing. "Always scale" first resizes each bot so its worst loss equals 1% of the starting balance, which suits backtests run at any contract size. "Automatic" leaves a file alone when every bot's worst loss is already close to 1%.</p>
+        <div class="row"><label for="autoSize">Size each strategy to 1%</label><select id="autoSize" style="font-family:var(--sans)"><option value="auto">Automatic</option><option value="on">Always scale</option><option value="off">Use file as filed</option></select></div>
+        <p class="hint" id="sizeHint">Risk per trade % is set at the top of the page. The trades are treated as 1% risk, then multiplied by that number: 2 doubles every strategy, 0.5 halves it. When the file has a contracts column, every trade is rounded to the nearest whole contract (never below 1), and the Strategies table shows the contracts used. To fix a strategy at a set number of contracts, type it in the Strategies table; that strategy then ignores the risk setting. Leave the box blank for automatic sizing. "Always scale" first resizes each strategy so its worst loss equals 1% of the starting balance, which suits backtests run at any contract size. "Automatic" leaves a file alone when every strategy's worst loss is already close to 1%.</p>
         </div></details>
       </fieldset>
       <fieldset>
@@ -496,8 +496,8 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
       </fieldset>
       <fieldset>
         <legend>Optimizer</legend>
-        <div class="row"><label for="minSize">Min bots per combo</label><input type="number" id="minSize" min="1"></div>
-        <div class="row"><label for="maxSize">Max bots per combo</label><input type="number" id="maxSize" min="1"></div>
+        <div class="row"><label for="minSize">Min strategies per combo</label><input type="number" id="minSize" min="1"></div>
+        <div class="row"><label for="maxSize">Max strategies per combo</label><input type="number" id="maxSize" min="1"></div>
         <div class="row"><label for="topK">Run Monte Carlo on top</label><input type="number" id="topK" min="1"></div>
         <p class="hint">Every combo gets the sequential sim. The best ones by sequential result then get Monte Carlo.</p>
       </fieldset>
@@ -517,16 +517,16 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
     <div class="col">
       <!-- BOTS -->
       <section class="panel" id="botsPanel" hidden>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="step" data-n="3">Choose your bots</h2><div class="btns"><button type="button" id="allOn">Check all</button><button type="button" id="allOff">Uncheck all</button></div></div>
-        <p class="hint simple-only">Tick the bots you are willing to use. Also tick "Already running elsewhere" for bots on your other accounts at this firm, and the recommendation will avoid combos that overlap with them.</p>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="step" data-n="3">Choose your strategies</h2><div class="btns"><button type="button" id="allOn">Check all</button><button type="button" id="allOff">Uncheck all</button></div></div>
+        <p class="hint simple-only">Tick the strategies you are willing to use. Also tick "Already running elsewhere" for strategies on your other accounts at this firm, and the recommendation will avoid combos that overlap with them.</p>
         <div class="scroll"><table class="bots">
-          <thead><tr><th>Bot</th><th>Use</th><th>Already running elsewhere</th><th class="adv">Trades</th><th>Contracts (file → used)</th><th>Total P&amp;L at this risk</th><th class="adv">Worst trade at this risk</th></tr></thead>
-          <tbody id="botBody"><tr><td colspan="7"><div class="empty"><strong>Bots appear here once trades are loaded</strong>Each bot in your files gets a row.</div></td></tr></tbody>
+          <thead><tr><th>Strategy</th><th>Use</th><th>Already running elsewhere</th><th class="adv">Trades</th><th>Contracts (file → used)</th><th>Total P&amp;L at this risk</th><th class="adv">Worst trade at this risk</th></tr></thead>
+          <tbody id="botBody"><tr><td colspan="7"><div class="empty"><strong>Strategies appear here once trades are loaded</strong>Each strategy in your files gets a row.</div></td></tr></tbody>
         </table></div>
         <div class="btns">
           <button type="button" class="primary simple-only" id="runRec" disabled>Recommend a combo</button>
           <button type="button" class="primary adv-only" id="runBest" disabled>Find top 3: safest, fastest, balanced</button>
-          <button type="button" class="adv-only" id="runCombo" disabled>Test checked bots as one combo</button>
+          <button type="button" class="adv-only" id="runCombo" disabled>Test checked strategies as one combo</button>
           <button type="button" class="adv-only" id="runOpt" disabled>Optimize: rank every combo</button>
           <button type="button" id="cancel" hidden>Stop</button>
         </div>
@@ -537,17 +537,17 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
       <section class="panel rec" id="recPanel" hidden aria-live="polite"></section>
 
       <section class="panel" id="pfPanel" hidden><details id="pfDetails" class="toolpanel">
-        <summary><h2>Profit factor by quarter</h2><span class="hint">Gross profit divided by gross loss for each bot in each calendar quarter, to see how steady each bot has been.</span></summary>
+        <summary><h2>Profit factor by quarter</h2><span class="hint">Gross profit divided by gross loss for each strategy in each calendar quarter, to see how steady each strategy has been.</span></summary>
         <div class="toolbody">
-          <div class="row" style="grid-template-columns:auto minmax(0,1fr)"><label for="pfSet">Show</label><select id="pfSet" style="font-family:var(--sans)"><option value="checked">Ticked bots</option><option value="combo">Recommended combo</option></select></div>
+          <div class="row" style="grid-template-columns:auto minmax(0,1fr)"><label for="pfSet">Show</label><select id="pfSet" style="font-family:var(--sans)"><option value="checked">Ticked strategies</option><option value="combo">Recommended combo</option></select></div>
           <div class="scroll"><table class="pftable" id="pfTable"></table></div>
           <p class="hint" id="pfNote"></p>
         </div>
       </details></section>
 
       <section class="panel" id="overlapPanel">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Bot overlap</h2>
-          <button type="button" id="runOverlap" disabled>Show overlap for checked bots</button></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>Strategy overlap</h2>
+          <button type="button" id="runOverlap" disabled>Show overlap for checked strategies</button></div>
         <div id="overlapBody" hidden>
           <div class="tabs" role="group" aria-label="Overlap measure">
             <button type="button" data-m="corr" aria-pressed="true">Correlation</button>
@@ -558,7 +558,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
           <div class="scroll"><table class="matrix" id="overlapTable"></table></div>
           <div class="pairs" id="overlapPairs"></div>
         </div>
-        <p class="hint" id="overlapEmpty">Tick two or more bots, then show how often they win and lose on the same days. Bots that rarely lose together diversify each other.</p>
+        <p class="hint" id="overlapEmpty">Tick two or more strategies, then show how often they win and lose on the same days. Strategies that rarely lose together diversify each other.</p>
       </section>
 
 
@@ -583,7 +583,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
         <summary id="resSummary">Show all results</summary>
         <div class="scroll"><table>
           <thead><tr><th>Combo</th><th>Verdict</th><th>Tests missed</th><th>Seq pass</th><th>Fails</th><th>Timeouts</th><th>Seq median d</th><th>Min cushion</th><th>Worst day</th><th>MC pass</th><th>MC fail</th><th>MC timeout</th><th>MC median d</th><th>P90 d</th><th>P5 cushion</th></tr></thead>
-          <tbody id="resBody"><tr><td colspan="15"><div class="empty"><strong>No results yet</strong>Load a CSV, check the bots you want, then test them as one combo or let the optimizer try every combination.</div></td></tr></tbody>
+          <tbody id="resBody"><tr><td colspan="15"><div class="empty"><strong>No results yet</strong>Load a CSV, check the strategies you want, then test them as one combo or let the optimizer try every combination.</div></td></tr></tbody>
         </table></div>
         <p class="hint">Days are trading days (weekdays). Seq median and min cushion cover passing start dates. Click a row to see each start date.</p>
         </details>
@@ -603,7 +603,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
 
       <section class="panel" id="savedPanel">
         <h2>Saved runs</h2>
-        <p class="hint">Saved runs keep the results, the rules and the bot sizing used. They are stored in this browser only, so download a CSV for a permanent copy or to open in Excel.</p>
+        <p class="hint">Saved runs keep the results, the rules and the strategy sizing used. They are stored in this browser only, so download a CSV for a permanent copy or to open in Excel.</p>
         <p class="resmsg" id="savedMsg" role="status" aria-live="polite" hidden></p>
         <div class="scroll" id="savedList"></div>
       </section>
@@ -617,8 +617,8 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
           <div class="row"><label for="mcMode">Monte Carlo days</label><select id="mcMode" style="font-family:var(--sans)"><option value="same">Same day for every account</option><option value="indep">Independent per account</option></select></div>
           <div class="row"><label for="chalCost">Challenge cost ($)</label><input type="number" id="chalCost" step="5" min="0"></div>
         </div>
-        <p class="hint">"Same day" draws one real historical date for all accounts at once, so shared bots and market-wide bad days line up like real life. "Independent" draws each account's days separately, which understates how often accounts fail together.</p>
-        <div class="acct-cards" id="acctCards"><div class="empty"><strong>Load a CSV first</strong>Your bots appear here once a trades file is loaded.</div></div>
+        <p class="hint">"Same day" draws one real historical date for all accounts at once, so shared strategies and market-wide bad days line up like real life. "Independent" draws each account's days separately, which understates how often accounts fail together.</p>
+        <div class="acct-cards" id="acctCards"><div class="empty"><strong>Load a CSV first</strong>Your strategies appear here once a trades file is loaded.</div></div>
         <div class="btns"><button type="button" class="primary" id="runAccts" disabled>Run accounts together</button></div>
         <div class="status" id="acctStatus"></div>
         <div id="acctResults" hidden>
@@ -639,7 +639,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
       <section class="panel" id="tkBtCard">
         <h2 class="step" data-n="1">Backtest trades</h2>
         <p class="tk-state" id="tkBtState">None yet</p>
-        <p class="hint">The trades your bots made in backtesting. They set the normal range each bot and the combo should stay inside.</p>
+        <p class="hint">The trades your strategies made in backtesting. They set the normal range each strategy and the combo should stay inside.</p>
         <div class="dropacts">
           <button type="button" class="primary" id="tkUseSim" hidden>Use the trades from the Simulator page</button>
           <div class="filewrap"><span class="filebtn alt" aria-hidden="true" id="tkBtBtn">Choose backtest files</span><input type="file" id="tkBtFile" multiple aria-label="Choose backtest files"></div>
@@ -649,7 +649,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
       <section class="panel tk-live" id="tkLiveCard">
         <h2 class="step" data-n="2">Your live trades</h2>
         <p class="tk-state" id="tkLiveState">None yet</p>
-        <p class="hint">Each week, export your live trades and add the file here (NinjaTrader: Trade Performance, Trades tab, right-click, Export). Everything you add is kept in this browser, and adding the same trades twice does not count them twice.</p>
+        <p class="hint">Each week, export your live trades from your trading platform and add the file here (in NinjaTrader: Trade Performance, Trades tab, right-click, Export). Everything you add is kept in this browser, and adding the same trades twice does not count them twice.</p>
         <div class="dropacts">
           <div class="filewrap"><span class="filebtn" aria-hidden="true">Add live trades</span><input type="file" id="tkLiveFile" multiple aria-label="Add live trades"></div>
           <button type="button" id="tkManage" hidden aria-expanded="false">Manage</button>
@@ -661,14 +661,14 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
         <h2 class="step" data-n="3">What's running</h2>
         <div class="qf" id="tkAcctWrap" hidden><label for="tkAcct">Account</label><select id="tkAcct"></select></div>
         <div class="qf"><label for="tkStart">Combo started on</label><input type="date" id="tkStart"></div>
-        <p class="hint" id="tkSetHint">Live bots are matched to backtest bots by name. Untick a bot in the table below to leave it out.</p>
+        <p class="hint" id="tkSetHint">Live strategies are matched to backtest strategies by name. Untick a strategy in the table below to leave it out.</p>
       </section>
     </div>
 
     <section class="panel tk-verdict" id="tkCombo" aria-live="polite"></section>
 
     <section class="panel" id="tkBotsPanel" hidden>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 class="step" data-n="4">Each bot</h2><span class="hint">Shows which bot is behind a slide, even when the combo looks fine. Click a bot to see its chart.</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 class="step" data-n="4">Each strategy</h2><span class="hint">Shows which strategy is behind a slide, even when the combo looks fine. Click a strategy to see its chart.</span></div>
       <div class="scroll"><table id="tkBotTable"></table></div>
       <p class="hint" id="tkBotNote"></p>
     </section>
@@ -687,7 +687,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
           </div>
           <div class="btns"><button type="button" id="tkResetLabels">Reset to defaults</button></div>
         </div>
-        <p class="hint">The range is built by replaying each bot's backtest trading days in random order thousands of times, scaled to the size you trade live, for as many trading days as you have been live. It does not model slippage or a market that has changed since the backtest.</p>
+        <p class="hint">The range is built by replaying each strategy's backtest trading days in random order thousands of times, scaled to the size you trade live, for as many trading days as you have been live. It does not model slippage or a market that has changed since the backtest.</p>
       </section>
 
       <section class="panel" id="tkSavePanel">
@@ -1273,7 +1273,7 @@ function assumeBox(intro,items,top){ top=top||[0,1,2]; const li=x=>`<li>${x}</li
 function qcAssumptions(S,R){
   const spread=S.spread===0?'every win is exactly your average win and every loss exactly your average loss':S.spread>=1?'wins and losses vary a lot around your averages (some much bigger, some much smaller)':'wins and losses vary around your averages, some bigger and some smaller';
   const items=[
-    '<b>Every trade is independent:</b> a loss does not make the next trade more likely to lose. Real bots can have losing streaks and bad market days that hit several trades at once, which this does not capture, so real results can be worse.',
+    '<b>Every trade is independent:</b> a loss does not make the next trade more likely to lose. Real strategies can have losing streaks and bad market days that hit several trades at once, which this does not capture, so real results can be worse.',
     '<b>Your stats are the true numbers:</b> the win rate and averages you typed are treated as exactly right for the future. Stats from a short backtest or a few weeks of trading can be far off.',
     '<b>Trade sizes:</b> '+spread+'. Change this under Advanced.',
     `<b>Trades per day:</b> ${S.tpd} on average, but some days have more, fewer or none. Every simulated day is a trading day.`,
@@ -1291,10 +1291,10 @@ function renderAssumptions(){ const el=$('assumePanel'); if(!el) return; const R
     '<b>Your trades are the future:</b> the results replay the trades in your file. Live trading can do worse than a backtest (fills, slippage, and rules tuned to past data).',
     '<b>Costs:</b> the profit column is used as it is. If your export does not include commission and slippage, results are too optimistic.',
     `<b>Sizing:</b> each file is treated as 1% risk and multiplied by your risk setting (now ${risk}%). Trades are rounded to whole contracts, never below 1.`,
-    '<b>Bots share one account:</b> the bots in a combo trade together and their daily results are added up on the real dates they happened, so bad days they share are kept.',
+    '<b>Strategies share one account:</b> the strategies in a combo trade together and their daily results are added up on the real dates they happened, so bad days they share are kept.',
     settings.intraday!=='0'?'<b>Intraday dips:</b> each trade\'s MAE (how far it went against you) counts against the floor, and trades open at the same time have their dips added. Trades without an MAE use their closed loss. The firm\'s drawdown is modelled as end-of-day; intraday trailing drawdown is not modelled.':'<b>Intraday dips are off:</b> only closed end-of-day results are checked, so a trade that dipped through the floor before recovering is not caught.',
     '<b>Real start dates:</b> each start date plays the real days that followed it. Late start dates have less data left and may "run out of data".',
-    `<b>Simulation (Monte Carlo):</b> picks whole trading days from your history at random, ${(+settings.mcTrials||0).toLocaleString('en-US')} times over up to ${+settings.mcHorizon||0} trading days. Bots that traded on the same day stay together, but losing streaks across several days get broken up, so long bad spells can be underestimated.`,
+    `<b>Simulation (Monte Carlo):</b> picks whole trading days from your history at random, ${(+settings.mcTrials||0).toLocaleString('en-US')} times over up to ${+settings.mcHorizon||0} trading days. Strategies that traded on the same day stay together, but losing streaks across several days get broken up, so long bad spells can be underestimated.`,
     '<b>Trading days:</b> weekdays only. A weekday with no trades counts as a flat day.',
     `<b>Rules modelled:</b> ${ruleList(R,true)}.`,
     '<b>Rules not checked:</b> news rules, payout rules, and anything a firm judges case by case (such as high-frequency trading).',
@@ -1568,7 +1568,7 @@ function readFiles(list,replace){
   });
 }
 function rebuildTrades(){ allTrades=[]; for(const f of files) for(const t of f.trades) allTrades.push(t); computeHedges(); }
-// For every pair of bots: the days they held opposite positions at the same time, by kind (same contract, mini vs micro
+// For every pair of strategies: the days they held opposite positions at the same time, by kind (same contract, mini vs micro
 // of one market, related markets). Uses only trades with instrument, long/short and entry and exit times.
 let hedgePairs=[], hedgeInfo={n:0,of:0};
 function computeHedges(){
@@ -1610,7 +1610,7 @@ function afterFiles(refitDates){
   $('addWrap').hidden=!files.length; $('clearFiles').hidden=!files.length;
   $('overlapBody').hidden=true; $('overlapEmpty').hidden=false; renderAccounts(); renderPf();
   if(ok){ const ds=allTrades.map(t=>t.d); $('fileName').textContent=files.length===1?files[0].name:`${files.length} files loaded`;
-    $('fileInfo').textContent=`${allTrades.length.toLocaleString()} trades, ${botStats.length} bot${botStats.length===1?'':'s'}, ${fmtDay(Math.min(...ds))} to ${fmtDay(Math.max(...ds))}`; setStatus(''); }
+    $('fileInfo').textContent=`${allTrades.length.toLocaleString()} trades, ${botStats.length} strateg${botStats.length===1?'y':'ies'}, ${fmtDay(Math.min(...ds))} to ${fmtDay(Math.max(...ds))}`; setStatus(''); }
   else if(files.length){ $('fileName').textContent='No trades could be read yet'; $('fileInfo').textContent='Choose the columns below so the trades can be read.'; }
   else { $('fileName').textContent=''; }
 }
@@ -1624,11 +1624,11 @@ $('fitDates').onclick=()=>{ fitDates(); setStatus('Start dates set to fit this f
 
 // Multiplier on one trade's P&L at a risk %: 1% sizing x risk, rounded to whole contracts when the file has a
 // contracts column (never below 1 contract). Without contracts the multiplier stays as calculated.
-// A contract count typed for a bot replaces the risk-based sizing for that bot (files with a contracts column only).
+// A contract count typed for a strategy replaces the risk-based sizing for that strategy (files with a contracts column only).
 function ctSet(bot){ const v=+((settings.bots[bot]||{}).ct); return v>0?Math.round(v):null; }
 function usedCt(c,bot,risk){ const o=ctSet(bot); if(o) return o; return Math.max(1,Math.round(c*(normMap.get(bot)||1)*risk)); }
 function tradeMult(t,risk){ const k=(normMap.get(t.bot)||1)*risk; if(!t.c) return k; return usedCt(t.c,t.bot,risk)/t.c; }
-// Contracts each bot trades at the current settings, as text ("2 MES"), for the results
+// Contracts each strategy trades at the current settings, as text ("2 MES"), for the results
 function ctText(bot,risk){ const b=botStats.find(x=>x.bot===bot); if(!b||!b.c) return null; return usedCt(b.c,bot,risk)+(b.ins?' '+b.ins:' ct')+(ctSet(bot)?' (set)':''); }
 function ctMap(bots,risk){ const o={}; for(const b of bots){ const t=ctText(b,risk); if(t) o[b]=t; } return o; }
 function ctLine(bots,meta,cls){ const m=meta&&meta.cts; if(!m) return ''; const parts=bots.filter(b=>m[b]).map(b=>`${esc(b)} <b>${esc(m[b])}</b>`); return parts.length?`<p class="${cls}">Contracts: ${parts.join(' · ')}</p>`:''; }
@@ -1644,8 +1644,8 @@ function computeBotStats(){
   for(const b of botStats){ if(!settings.bots[b.bot]) settings.bots[b.bot]={}; const s=settings.bots[b.bot]; if(s.on==null) s.on=true; if(s.used==null) s.used=false; }
   save();
 }
-// Auto-size: scale each bot so its worst loss equals 1% of the starting balance.
-// "Automatic" leaves the file as filed when every bot's worst loss is already within 0.6x to 1.6x of that.
+// Auto-size: scale each strategy so its worst loss equals 1% of the starting balance.
+// "Automatic" leaves the file as filed when every strategy's worst loss is already within 0.6x to 1.6x of that.
 function updateSizing(){
   normMap=new Map(); sizeActive=false; sizeInfoText='';
   if(!botStats.length) return;
@@ -1655,11 +1655,11 @@ function updateSizing(){
   sizeActive= mode==='on' || (mode==='auto'&&!looksSized);
   const lo=losers.length?Math.min(...losers.map(b=>-b.worst)):0, hi=losers.length?Math.max(...losers.map(b=>-b.worst)):0;
   if(sizeActive){ for(const b of botStats) normMap.set(b.bot,b.worst<0?Math.min(20,Math.max(0.05,ref/-b.worst)):1);
-    sizeInfoText=`Sizing: each bot is scaled so its worst loss is ${usd(ref)} (1% of ${usd(+settings.startBal||50000)}). The factor for each bot is in the Bots table (Advanced). Worst losses in the files ran from ${usd(-lo)} to ${usd(-hi)}.`; }
+    sizeInfoText=`Sizing: each strategy is scaled so its worst loss is ${usd(ref)} (1% of ${usd(+settings.startBal||50000)}). The factor for each strategy is in the Strategies table (Advanced). Worst losses in the files ran from ${usd(-lo)} to ${usd(-hi)}.`; }
   else sizeInfoText= mode==='off' ? 'Sizing: files are used as filed, treated as 1% risk per trade.'
     : `Sizing: these files already look sized to about 1% risk (worst trades ${usd(-lo)} to ${usd(-hi)} against ${usd(ref)} for 1%), so they are used as filed.`;
 }
-// Sizing: after the 1% sizing above, every bot's P&L is multiplied by the risk % (2 = double, 0.5 = half)
+// Sizing: after the 1% sizing above, every strategy's P&L is multiplied by the risk % (2 = double, 0.5 = half)
 function eff(bot){ return effWith(settings,bot); }
 function effWith(S,bot){ return {mult:(+S.risk||0)}; }
 function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b.c?usedCt(b.c,b.bot,m)/b.c:m*nf;
@@ -1670,7 +1670,7 @@ function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b
   row.cells[5].textContent=money(b.total*k,true); row.cells[5].className=b.total*k<0?'neg':'pos';
   row.cells[6].textContent=money(b.worst*k); row.cells[6].classList.add('neg'); }
 function renderBots(){ $('botsPanel').hidden=!botStats.length;
-  if(!botStats.length){ $('botBody').innerHTML='<tr><td colspan="7"><div class="empty"><strong>Bots appear here once trades are loaded</strong>Each bot in your files gets a row.</div></td></tr>'; return; }
+  if(!botStats.length){ $('botBody').innerHTML='<tr><td colspan="7"><div class="empty"><strong>Strategies appear here once trades are loaded</strong>Each strategy in your files gets a row.</div></td></tr>'; return; }
   $('botBody').innerHTML=botStats.map(b=>{ const s=settings.bots[b.bot], n=esc(b.bot);
     return `<tr><td class="name">${n}</td><td><input type="checkbox" data-bot="${n}" data-k="on" ${s.on?'checked':''} aria-label="Use ${n}"></td><td><input type="checkbox" data-bot="${n}" data-k="used" ${s.used?'checked':''} aria-label="${n} is already running on another account"></td><td class="adv">${b.n}</td>
     <td></td><td></td><td class="adv"></td></tr>`; }).join('');
@@ -1687,17 +1687,17 @@ function renderFileReport(){
   let html=files.map(f=>{
     const st=f.stats, bad=f.map.date<0||f.map.pnl<0, n=f.trades.length, skipped=st.badDate+st.badPnl+st.noBot;
     const ds=f.trades.map(t=>t.d); const rng=n?` · ${fmtDay(Math.min(...ds))} to ${fmtDay(Math.max(...ds))}`:'';
-    const warns=[]; if(skipped) warns.push(`${skipped} row${skipped===1?'':'s'} skipped (${[st.badDate&&st.badDate+' with an unreadable date',st.badPnl&&st.badPnl+' with an unreadable profit',st.noBot&&st.noBot+' with no bot name'].filter(Boolean).join(', ')}).`);
+    const warns=[]; if(skipped) warns.push(`${skipped} row${skipped===1?'':'s'} skipped (${[st.badDate&&st.badDate+' with an unreadable date',st.badPnl&&st.badPnl+' with an unreadable profit',st.noBot&&st.noBot+' with no strategy name'].filter(Boolean).join(', ')}).`);
     if(f.ambiguous) warns.push(`Dates like 03/04/2026 can be read two ways. Read as ${f.orderUsed==='dmy'?'day first':'month first'}; change this under "Columns used" if that is wrong.`);
     if(n&&!bad&&(f.map.ins<0||f.map.dir<0||f.map.et<0||f.map.xt<0)) warns.push(`The hedging check needs ${[f.map.ins<0&&'an instrument',f.map.dir<0&&'a long/short',(f.map.et<0||f.map.xt<0)&&'entry and exit time'].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')} column${(f.map.ins<0)+(f.map.dir<0)+(f.map.et<0||f.map.xt<0)>1?'s':''}, so it is skipped for this file. A NinjaTrader trade export has them all.`);
-    if(n&&!bad&&f.map.bot<0&&!(f.nameOverride||'').trim()) warns.push(`No bot column, so every trade is named "${esc(fileBotName(f.name))}". Set a different name under "Columns used" if needed.`);
-    return `<div class="frep" data-f="${f.id}"><div class="frep-head"><strong>${esc(f.name)}</strong><span class="meta">${bad?'columns not found':`${n.toLocaleString()} trades · ${f.botsIn.length} bot${f.botsIn.length===1?'':'s'}${rng}`}</span><button type="button" data-act="rm">Remove</button></div>
+    if(n&&!bad&&f.map.bot<0&&!(f.nameOverride||'').trim()) warns.push(`No strategy column, so every trade is named "${esc(fileBotName(f.name))}". Set a different name under "Columns used" if needed.`);
+    return `<div class="frep" data-f="${f.id}"><div class="frep-head"><strong>${esc(f.name)}</strong><span class="meta">${bad?'columns not found':`${n.toLocaleString()} trades · ${f.botsIn.length} strateg${f.botsIn.length===1?'y':'ies'}${rng}`}</span><button type="button" data-act="rm">Remove</button></div>
       ${bad?'<div class="frep-bad">Could not tell which columns hold the exit date and the profit. Choose them below.</div>':''}
       ${warns.map(w=>`<div class="frep-warn">${w}</div>`).join('')}
       <details ${bad||f.ambiguous?'open':''}><summary>Columns used: ${f.sheets?`sheet = ${esc(f.sheet)}, `:''}bot = ${f.map.bot>=0?nm(f,f.map.bot):'file name'}, exit date = ${nm(f,f.map.date)}, profit = ${nm(f,f.map.pnl)}${f.map.ins>=0?`, instrument = ${nm(f,f.map.ins)}`:''}${f.map.dir>=0?`, long/short = ${nm(f,f.map.dir)}`:''}</summary>
         <div class="maprow">
           ${f.sheets&&f.sheets.length>1?`<label>Sheet<select data-k="sheet">${f.sheets.map(sn=>`<option value="${esc(sn)}" ${sn===f.sheet?'selected':''}>${esc(sn)}</option>`).join('')}</select></label>`:''}
-          <label>Bot or strategy name<select data-k="bot">${opts(f,f.map.bot,true)}</select></label>
+          <label>Strategy name<select data-k="strategy">${opts(f,f.map.bot,true)}</select></label>
           <label>Exit date<select data-k="date">${opts(f,f.map.date)}</select></label>
           <label>Profit per trade<select data-k="pnl">${opts(f,f.map.pnl)}</select></label>
           <label>Instrument (for firm rules)<select data-k="ins">${opts(f,f.map.ins,'(none)')}</select></label>
@@ -1705,7 +1705,7 @@ function renderFileReport(){
           <label>Date order<select data-k="order"><option value="auto" ${f.order==='auto'?'selected':''}>Work it out</option><option value="mdy" ${f.order==='mdy'?'selected':''}>Month first (03/04 = March 4)</option><option value="dmy" ${f.order==='dmy'?'selected':''}>Day first (03/04 = 3 April)</option></select></label>
           <label>Name every trade in this file as<input type="text" data-k="name" value="${esc(f.nameOverride||'')}" placeholder="(leave blank to use the column)"></label>
         </div></details></div>`; }).join('');
-  if(dupes.length) html+=`<div class="frep-warn">${dupes.map(esc).join(', ')} appear${dupes.length===1?'s':''} in more than one file, so those trades are combined. If they are different bots, give each file its own name under "Columns used".</div>`;
+  if(dupes.length) html+=`<div class="frep-warn">${dupes.map(esc).join(', ')} appear${dupes.length===1?'s':''} in more than one file, so those trades are combined. If they are different strategies, give each file its own name under "Columns used".</div>`;
   if(sizeInfoText) html+=`<div class="sizenote">${esc(sizeInfoText)}</div>`;
   box.innerHTML=html;
 }
@@ -1716,7 +1716,7 @@ $('fileReport').addEventListener('change',e=>{
   processFile(f); rememberMap(f); afterFiles(false); });
 $('fileReport').addEventListener('click',e=>{ const b=e.target.closest('button[data-act=rm]'); if(!b) return; const id=b.closest('.frep').dataset.f; files=files.filter(f=>f.id!==id); afterFiles(false); });
 $('clearFiles').onclick=()=>{ files=[]; afterFiles(false); $('fileInfo').textContent='Drop one or more CSV or Excel files here or choose them.'; };
-$('dlTemplate').onclick=async()=>{ const m=await downloadText('trades_template.csv','bot,exit_date,profit\r\nMyBot,2026-01-05,125.50\r\nMyBot,2026-01-06,-80.00\r\nOtherBot,2026-01-06,42.25\r\n'); setStatus(m); };
+$('dlTemplate').onclick=async()=>{ const m=await downloadText('trades_template.csv','strategy,exit_date,profit\r\nMyStrategy,2026-01-05,125.50\r\nMyStrategy,2026-01-06,-80.00\r\nOtherStrategy,2026-01-06,42.25\r\n'); setStatus(m); };
 $('botBody').addEventListener('input',e=>{ const el=e.target; if(!el.dataset.bot) return; const s=settings.bots[el.dataset.bot];
   if(el.dataset.k==='ct'){ const v=Math.round(+el.value); if(el.value===''||!(v>0)) delete s.ct; else s.ct=v; save(); const i=botStats.findIndex(b=>b.bot===el.dataset.bot); if(i>=0) botCells($('botBody').rows[i],botStats[i]); return; }
   s[el.dataset.k]=el.checked; save(); if(el.dataset.k==='on') renderPf(); });
@@ -1754,17 +1754,17 @@ function nCombos(n,lo,hi){ let t=0; const C=(n,k)=>{let r=1;for(let i=1;i<=k;i++
 function run(mode,wantRec){
   readForm();
   const bots=botStats.filter(b=>settings.bots[b.bot].on).map(b=>b.bot);
-  if(!bots.length){ setStatus('Tick at least one bot first.'); return; }
+  if(!bots.length){ setStatus('Tick at least one strategy first.'); return; }
   const R=rulesForEngine();
   if(!(R.target>R.startBal)){ setStatus('The pass target must be above the starting balance.'); return; }
   const st=starts(); if(!st.length){ setStatus('Set a first and last start date for the sequential sim (Advanced, or "Fit start dates to the file").'); return; }
   let note='';
   if(mode!=='combo'){
-    if(bots.length<R.minSize) R.minSize=bots.length; // one ticked bot (or fewer than the min) still runs
+    if(bots.length<R.minSize) R.minSize=bots.length; // one ticked strategy (or fewer than the min) still runs
     // keep the number of combos manageable by lowering the biggest combo size if needed, and say so
     const askedMax=R.maxSize; while(R.maxSize>R.minSize&&nCombos(bots.length,R.minSize,R.maxSize)>20000) R.maxSize--;
-    if(R.maxSize<askedMax) note=` Combos were limited to ${R.maxSize} bots or fewer because ${bots.length} ticked bots make too many combinations. Untick bots to allow bigger combos.`;
-    const n=nCombos(bots.length,R.minSize,R.maxSize); if(!n){ setStatus('No combos fit the min/max bots per combo. Adjust them in the optimizer rules.'); return; } if(n>20000){ setStatus(`That is ${n.toLocaleString()} combos even at the smallest size. Untick some bots to stay under 20,000.`); return; } }
+    if(R.maxSize<askedMax) note=` Combos were limited to ${R.maxSize} strategies or fewer because ${bots.length} ticked strategies make too many combinations. Untick strategies to allow bigger combos.`;
+    const n=nCombos(bots.length,R.minSize,R.maxSize); if(!n){ setStatus('No combos fit the min/max strategies per combo. Adjust them in the optimizer rules.'); return; } if(n>20000){ setStatus(`That is ${n.toLocaleString()} combos even at the smallest size. Untick some strategies to stay under 20,000.`); return; } }
   const mult={}; bots.forEach(b=>mult[b]=1);
   const used=botStats.filter(b=>settings.bots[b.bot].used).map(b=>b.bot);
   const normNow=Object.fromEntries(bots.map(b=>[b,normMap.get(b)||1]));
@@ -1877,7 +1877,7 @@ $('resBody').addEventListener('keydown',e=>{ if(e.key==='Enter'){ const tr=e.tar
 
 // ---------- profit factor by quarter ----------
 // Profit factor = gross profit / gross loss, by the calendar quarter each trade exits. Uses the sized trades, so a
-// combined row reflects the relative sizing of the bots. Quarters at the start or end of the data that are only
+// combined row reflects the relative sizing of the strategies. Quarters at the start or end of the data that are only
 // partly covered are starred. Cells with fewer than 10 trades are dimmed.
 const qIdx=d=>{ const t=new Date(d*DAY); return t.getUTCFullYear()*4+Math.floor(t.getUTCMonth()/3); };
 const qLab=i=>'Q'+(i%4+1)+' '+Math.floor(i/4);
@@ -1888,7 +1888,7 @@ function renderPf(){
   const combo=pfCombo(), sel=$('pfSet'); sel.options[1].disabled=!combo; sel.options[1].textContent=combo?'Combo: '+combo.join(' + '):'Recommended combo (run a recommendation first)';
   if(sel.value==='combo'&&!combo) sel.value='checked';
   const bots= sel.value==='combo'&&combo ? combo : botStats.filter(b=>settings.bots[b.bot].on).map(b=>b.bot);
-  if(!bots.length){ $('pfTable').innerHTML=''; $('pfNote').textContent='Tick at least one bot to see its profit factor by quarter.'; return; }
+  if(!bots.length){ $('pfTable').innerHTML=''; $('pfNote').textContent='Tick at least one strategy to see its profit factor by quarter.'; return; }
   const all=trades(), lo=Math.min(...all.map(t=>t.d)), hi=Math.max(...all.map(t=>t.d));
   const q0=qIdx(lo), q1=qIdx(hi), qs=[]; for(let q=q0;q<=q1;q++) qs.push(q);
   const part=q=>{ const y=Math.floor(q/4), m=(q%4)*3, a=Date.UTC(y,m,1)/DAY, b=Date.UTC(y,m+3,1)/DAY-1; return lo>a+3||hi<b-3; };
@@ -1898,7 +1898,7 @@ function renderPf(){
     const cls=v==null?'':v===Infinity||v>=1.3?'pos':v>=1?'mid':'neg';
     return `<td class="${cls}${st.n<10?' thin':''}"><b>${v==null?'—':v===Infinity?'∞':v.toFixed(2)}</b><small>${st.n} trade${st.n===1?'':'s'}</small></td>`; };
   const allOf=m=>[].concat(...Object.values(m));
-  let html=`<thead><tr><th>Bot</th>${qs.map(q=>`<th>${qLab(q)}${part(q)?'*':''}</th>`).join('')}<th>All</th></tr></thead><tbody>`;
+  let html=`<thead><tr><th>Strategy</th>${qs.map(q=>`<th>${qLab(q)}${part(q)?'*':''}</th>`).join('')}<th>All</th></tr></thead><tbody>`;
   for(const b of bots) html+=`<tr><td class="name">${esc(b)}</td>${qs.map(q=>cell(by[b][q])).join('')}${cell(allOf(by[b]))}</tr>`;
   if(bots.length>1) html+=`<tr class="total"><td class="name">Combined</td>${qs.map(q=>cell(pool[q])).join('')}${cell(allOf(pool))}</tr>`;
   $('pfTable').innerHTML=html+'</tbody>';
@@ -1906,16 +1906,16 @@ function renderPf(){
 }
 $('pfSet').onchange=renderPf;
 
-// ---------- bot overlap ----------
-// For each pair of ticked bots, using days where at least one of the two had a trade (by exit date):
-//  correlation = Pearson correlation of their daily P&L (0 on a day a bot did not trade)
+// ---------- strategy overlap ----------
+// For each pair of ticked strategies, using days where at least one of the two had a trade (by exit date):
+//  correlation = Pearson correlation of their daily P&L (0 on a day a strategy did not trade)
 //  same-day losses = days both lost ÷ days at least one lost
 //  worst shared day = most negative combined P&L on a day both lost (at the current risk)
 let overlapData=null, overlapMetric='corr';
 function runOverlap(){
   readForm();
   const bots=botStats.filter(b=>settings.bots[b.bot].on).map(b=>b.bot);
-  if(bots.length<2){ $('overlapEmpty').hidden=false; $('overlapBody').hidden=true; $('overlapEmpty').textContent='Tick at least two bots to compare them.'; return; }
+  if(bots.length<2){ $('overlapEmpty').hidden=false; $('overlapBody').hidden=true; $('overlapEmpty').textContent='Tick at least two strategies to compare them.'; return; }
   const from=toDay(settings.dataFrom)??-1e9, to=toDay(settings.dataTo)??1e9, k=+settings.risk||0;
   const maps={}; bots.forEach(b=>maps[b]=new Map());
   for(const t of trades(k)){ if(t.d<from||t.d>to||!maps[t.bot]) continue; const m=maps[t.bot]; m.set(t.d,(m.get(t.d)||0)+t.p); }
@@ -1936,9 +1936,9 @@ function shade(v,max){ const p=Math.min(1,Math.abs(v)/max); const pct=Math.round
 function renderOverlap(){
   if(!overlapData) return; const {bots}=overlapData, m=overlapMetric;
   document.querySelectorAll('#overlapPanel .tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===m)));
-  $('overlapHint').textContent= m==='corr' ? 'Correlation of daily P&L, from −1 to +1. Near 0 or negative means the bots move independently or offset each other (good diversification). Above about 0.3 means they tend to win and lose together.'
-    : m==='loss' ? 'Of the days when either bot lost, the share when both lost. Lower is better.'
-    : `Biggest combined loss on a day both bots lost, at ${settings.risk}% risk. Compare it with your trailing drawdown.`;
+  $('overlapHint').textContent= m==='corr' ? 'Correlation of daily P&L, from −1 to +1. Near 0 or negative means the strategies move independently or offset each other (good diversification). Above about 0.3 means they tend to win and lose together.'
+    : m==='loss' ? 'Of the days when either strategy lost, the share when both lost. Lower is better.'
+    : `Biggest combined loss on a day both strategies lost, at ${settings.risk}% risk. Compare it with your trailing drawdown.`;
   const worstMin=Math.min(0,...Object.values(overlapData.pairs).map(p=>p.worst??0));
   const cell=(a,b)=>{ if(a===b) return '<td class="diag">—</td>'; const p=pairOf(a,b);
     if(m==='corr') return p.corr==null?'<td>—</td>':`<td style="background:${shade(p.corr,0.6)}">${p.corr.toFixed(2)}</td>`;
@@ -1971,7 +1971,7 @@ function renderAccounts(){
   $('acctCards').innerHTML=accs.map((a,k)=>`<div class="acct" data-acc="${k}">
     <div class="acct-head"><input type="text" id="acc${k}name" data-k="name" value="${esc(a.name)}" aria-label="Account ${k+1} name">
       <input type="number" id="acc${k}risk" data-k="risk" value="${a.risk}" step="0.25" min="0.1" aria-label="Account ${k+1} risk %" title="Risk per trade %"></div>
-    <span class="hint">Risk % (right). Tick this account's bots:</span>
+    <span class="hint">Risk % (right). Tick this account's strategies:</span>
     <div class="acct-bots">${names.map(b=>{ const on=a.bots.includes(b); return `<label class="${on?'on':''}"><input type="checkbox" data-k="bot" data-bot="${esc(b)}" ${on?'checked':''}>${esc(b)}${on&&count[b]>1?' <span class="shared">shared</span>':''}</label>`; }).join('')}</div>
     ${picks.length?`<select data-k="fill" aria-label="Fill account ${k+1} from a top pick" style="font-family:var(--sans)"><option value="">Fill from a top pick…</option>${picks.map(([l,i])=>`<option value="${i}">${l}: ${esc(lastResults[i].bots.join(' + '))}</option>`).join('')}</select>`:''}
   </div>`).join('');
@@ -1992,7 +1992,7 @@ function runAccts(){
   readForm(); ensureAccounts();
   const accs=settings.accounts.slice(0,+settings.acctCount);
   const empty=accs.filter(a=>!a.bots.length).map(a=>a.name||'an account');
-  if(empty.length){ $('acctStatus').textContent=`Tick at least one bot for ${empty.join(' and ')}.`; return; }
+  if(empty.length){ $('acctStatus').textContent=`Tick at least one strategy for ${empty.join(' and ')}.`; return; }
   if(accs.some(a=>!(+a.risk>0))){ $('acctStatus').textContent='Every account needs a risk % above 0.'; return; }
   const R=rulesForEngine(), st=starts(); if(!st.length){ $('acctStatus').textContent='Set a first and last start date in the Sequential sim rules.'; return; }
   const payload=accs.map(a=>({bots:a.bots,mult:+a.risk,horizon:settings.autoHorizon==='1'?(+a.risk>=2?200:300):R.mcHorizon}));
@@ -2017,12 +2017,12 @@ function renderAcctResults(m,accs,R){
     <div class="tile ${lvl(j.twoFail,3,8)}"><span>Two or more fail together</span><b>${j.twoFail.toFixed(1)}%</b></div>
     <div class="tile"><span>Expected failed challenges per round</span><b>${j.expFails.toFixed(2)}</b><span>≈ ${usd(j.expFails*cost)} at ${usd(cost)} each</span></div>`;
   const shared=(()=>{ const c={}; accs.forEach(a=>a.bots.forEach(b=>c[b]=(c[b]||0)+1)); return Object.keys(c).filter(b=>c[b]>1); })();
-  $('acctTable').innerHTML=`<thead><tr><th>Account</th><th>Bots</th><th>Risk</th><th>Verdict</th><th>Seq pass rate</th><th>Seq fails</th><th>MC pass</th><th>MC fail</th><th>MC median d</th><th>Worst day</th><th>Firm rules</th></tr></thead><tbody>${
+  $('acctTable').innerHTML=`<thead><tr><th>Account</th><th>Strategies</th><th>Risk</th><th>Verdict</th><th>Seq pass rate</th><th>Seq fails</th><th>MC pass</th><th>MC fail</th><th>MC median d</th><th>Worst day</th><th>Firm rules</th></tr></thead><tbody>${
     m.accounts.map((r,k)=>{ const s=r.seq, mc=r.mc, rate=seqRate(s,R); return `<tr><td class="name">${esc(accs[k].name)}</td><td style="font-family:var(--sans);white-space:normal;min-width:160px;text-align:left">${esc(accs[k].bots.join(' + '))}</td><td>${accs[k].risk}%</td>
       <td>${verdict({seq:s,mc},R)}</td><td>${rate==null?'—':(rate*100).toFixed(0)+'%'}</td><td class="${s.fail?'neg':''}">${s.fail}</td><td>${mc.pass.toFixed(1)}%</td><td>${mc.fail.toFixed(1)}%</td><td>${mc.med??'—'}</td><td class="neg">${usd(s.worstDay)}</td><td style="font-family:var(--sans);white-space:normal;min-width:180px;text-align:left">${frList({fc:r.fc,seq:s,mc:{}},{FR:firmRules(),R:{},acct:true})||'—'}</td></tr>`; }).join('')}</tbody>`;
   const b=m.bad;
   $('badStarts').textContent=`Sequential: all accounts passed on ${j.seqAll} of ${j.starts} start dates. `+(b.length?`Two or more failed together on ${b.length}: ${b.map(x=>fmtDay(x.start)+' ('+x.fails.map(k=>accs[k].name).join(', ')+')').join('; ')}.`:'No start date had two or more accounts fail together.')
-    +(shared.length?` Shared bots: ${shared.join(', ')}.`:' No bots are shared between accounts.')
+    +(shared.length?` Shared strategies: ${shared.join(', ')}.`:' No strategies are shared between accounts.')
     +` Monte Carlo used ${settings.mcMode==='indep'?'independent days per account':'the same day for every account'}.`;
 }
 
@@ -2031,7 +2031,7 @@ const RUNS='botComboSim.runs.v1';
 let lastMeta=null, viewingSaved=null;
 function loadRuns(){ try{ return JSON.parse(localStorage.getItem(RUNS))||[]; }catch(e){ return []; } }
 function storeRuns(runs){ try{ localStorage.setItem(RUNS,JSON.stringify(runs)); return true; }catch(e){ return false; } }
-function defaultName(meta){ const s=meta.settings; return meta.mode==='best'?`Top 3 from ${meta.bots.length} bots @ ${s.risk}%`:meta.mode==='opt'?`Optimizer: ${meta.bots.length} bots @ ${s.risk}%`:`${meta.bots.join(' + ')} @ ${s.risk}%`; }
+function defaultName(meta){ const s=meta.settings; return meta.mode==='best'?`Top 3 from ${meta.bots.length} strategies @ ${s.risk}%`:meta.mode==='opt'?`Optimizer: ${meta.bots.length} strategies @ ${s.risk}%`:`${meta.bots.join(' + ')} @ ${s.risk}%`; }
 function usd(x){ if(x==null||isNaN(x)) return '—'; return (x<0?'−$':'$')+Math.abs(Math.round(x)).toLocaleString('en-US'); }
 // The viability tests, each with the result's value, the limit from the settings and whether it passed (null = not run).
 function viabilityTests(r,R){
@@ -2076,12 +2076,12 @@ function frItems(r,meta){
   if(FR&&(FR.hedgeIn!=='none'||FR.hedgeX!=='none')){
     if(!FR.hedgeData) out.push({st:'na',t:'Hedging not checked: the trades need instrument, long/short and entry and exit time columns (a NinjaTrader trade export has them).'});
     else if(fc){ const h=fc.hedge;
-      if(h.inDays) out.push({st:'no',t:`Hedging inside this combo: bots held opposite positions at the same time on ${plural(h.inDays,'day')}, for example ${hedgeEx(h,'in')}. The firm bans this in one account.`});
-      if(h.xDays) out.push({st:'no',t:`Hedging across accounts: a bot here was opposite a bot ${meta.acct?'on another account':'ticked as "already running elsewhere"'} on ${plural(h.xDays,'day')}, for example ${hedgeEx(h,'x')}. The firm bans this across accounts.`});
-      if(!h.inDays&&!h.xDays) out.push({st:'ok',t:'No hedging: no two bots held opposite positions in the same or related markets at the same time'+(FR.hedgeX!=='none'?(meta.acct?', including against the other accounts.':', including against bots ticked as already running elsewhere.'):'.')}); } }
+      if(h.inDays) out.push({st:'no',t:`Hedging inside this combo: strategies held opposite positions at the same time on ${plural(h.inDays,'day')}, for example ${hedgeEx(h,'in')}. The firm bans this in one account.`});
+      if(h.xDays) out.push({st:'no',t:`Hedging across accounts: a strategy here was opposite a strategy ${meta.acct?'on another account':'ticked as "already running elsewhere"'} on ${plural(h.xDays,'day')}, for example ${hedgeEx(h,'x')}. The firm bans this across accounts.`});
+      if(!h.inDays&&!h.xDays) out.push({st:'ok',t:'No hedging: no two strategies held opposite positions in the same or related markets at the same time'+(FR.hedgeX!=='none'?(meta.acct?', including against the other accounts.':', including against strategies ticked as already running elsewhere.'):'.')}); } }
   if(FR&&FR.maxMinis!=null&&fc){ const c=fc.ct, L=FR.maxMinis;
     if(!c) out.push({st:'na',t:'Max position not checked: the file has no contracts column.'});
-    else if(c.over) out.push({st:'no',t:`Max position: up to ${c.peak} minis at once (on ${fmtDay(c.day)}), over the ${L} mini limit on ${plural(c.over,'day')}. Lower the risk per trade or use fewer bots.`});
+    else if(c.over) out.push({st:'no',t:`Max position: up to ${c.peak} minis at once (on ${fmtDay(c.day)}), over the ${L} mini limit on ${plural(c.over,'day')}. Lower the risk per trade or use fewer strategies.`});
     else out.push({st:'ok',t:`Max position: at most ${c.peak} mini${c.peak===1?'':'s'} at once, within the ${L} mini limit`+(c.timed?'.':'. Some trades have no entry and exit times, so overlapping trades could not be added up.')}); }
   const a=fc&&fc.act;
   if(FR&&a&&FR.microSec!=null&&FR.microPct!=null){
@@ -2120,18 +2120,18 @@ function renderRec(){
   const R=curR||lastMeta.R, s=r.seq, m=r.mc||{}, ok=!!R.noViab||verdictText(r,R)==='Viable', sh=rec.sharedBots||[], usedAny=(lastMeta.used||[]).length>0, risk=lastMeta.settings.risk;
   const rate=seqRate(s,R), list=sh.join(', '), miss=missReasons(r,R);
   let why;
-  if(!ok) why= (rec.basis==='seq' ? 'No combo met the Monte Carlo test, so this is the best of those that passed the sequential test only. ' : 'No combo met all of your viability settings, so this is the closest. ')+(miss.length?'It missed because '+miss.join('; ')+'. ':'')+'You can lower the risk per trade, tick more bots, or change the settings in Advanced.';
+  if(!ok) why= (rec.basis==='seq' ? 'No combo met the Monte Carlo test, so this is the best of those that passed the sequential test only. ' : 'No combo met all of your viability settings, so this is the closest. ')+(miss.length?'It missed because '+miss.join('; ')+'. ':'')+'You can lower the risk per trade, tick more strategies, or change the settings in Advanced.';
   else if(!usedAny) why=`Best mix of pass rate and speed among ${rec.poolSize} ${R.noViab?'':'viable '}combo${rec.poolSize===1?'':'s'}.`;
-  else if(rec.tier===1) why=`Best mix of pass rate and speed among ${rec.poolSize} ${R.noViab?'':'viable '}combo${rec.poolSize===1?'':'s'} that share at most one bot with your other accounts. `+(sh.length?`It shares only ${esc(list)}.`:'It shares none.');
-  else why=`No ${R.noViab?'':'viable '}combo shared one bot or fewer with your other accounts, so this is the best of those sharing ${rec.tier===2?'two':'more'}: ${esc(list)}.`;
+  else if(rec.tier===1) why=`Best mix of pass rate and speed among ${rec.poolSize} ${R.noViab?'':'viable '}combo${rec.poolSize===1?'':'s'} that share at most one strategy with your other accounts. `+(sh.length?`It shares only ${esc(list)}.`:'It shares none.');
+  else why=`No ${R.noViab?'':'viable '}combo shared one strategy or fewer with your other accounts, so this is the best of those sharing ${rec.tier===2?'two':'more'}: ${esc(list)}.`;
   // Simple view gives the facts with no verdict label; Advanced shows the label and the reasons
   const single=lastResults.length===1&&r.bots.length===1;
-  if(single&&ok) why='Only one bot was ticked, so these are its results on its own.';
-  else if(single) why='Only one bot was ticked. '+(miss.length?'It does not meet your viability settings because '+miss.join('; ')+'. ':'')+'You can lower the risk per trade or change the settings in Advanced.';
-  const simpleWhy= single ? 'Only one bot was ticked, so these are its results on its own.'+(miss.length&&!ok?` Worth knowing: ${miss.join('; ')}.`:'') : ok ? why : (miss.length?`Worth knowing: ${miss.join('; ')}. `:'')+(usedAny&&sh.length?`It shares ${esc(list)} with your other accounts.`:'');
+  if(single&&ok) why='Only one strategy was ticked, so these are its results on its own.';
+  else if(single) why='Only one strategy was ticked. '+(miss.length?'It does not meet your viability settings because '+miss.join('; ')+'. ':'')+'You can lower the risk per trade or change the settings in Advanced.';
+  const simpleWhy= single ? 'Only one strategy was ticked, so these are its results on its own.'+(miss.length&&!ok?` Worth knowing: ${miss.join('; ')}.`:'') : ok ? why : (miss.length?`Worth knowing: ${miss.join('; ')}. `:'')+(usedAny&&sh.length?`It shares ${esc(list)} with your other accounts.`:'');
   P.className='panel rec'+(ok?'':' notviable'); P.hidden=false;
   const stat=(l,v,c)=>`<div${c?` class="${c}"`:''}><span>${l}</span><b>${v}</b></div>`;
-  P.innerHTML=`<h2>${single?(ok?'Single bot result':'<span class="adv">Single bot, not viable</span><span class="simple-only">Single bot result</span>'):ok?'Recommended combo':'<span class="adv">Closest combo, not viable</span><span class="simple-only">Recommended combo</span>'}</h2>
+  P.innerHTML=`<h2>${single?(ok?'Single strategy result':'<span class="adv">Single strategy, not viable</span><span class="simple-only">Single strategy result</span>'):ok?'Recommended combo':'<span class="adv">Closest combo, not viable</span><span class="simple-only">Recommended combo</span>'}</h2>
     <div class="rec-combo">${r.bots.map(esc).join(' + ')} <span class="pill vp adv ${ok?'good':'bad'}">${ok?'Viable':'Not viable'}</span></div>
     ${ctLine(r.bots,lastMeta,'rec-ct')}
     <p class="rec-why adv-only">${why}</p><p class="rec-why simple-only">${simpleWhy}</p>
@@ -2141,9 +2141,9 @@ function renderRec(){
     <div class="rec-stats">${stat('Pass chance',m.pass!=null?m.pass.toFixed(1)+'%':'—','adv')}${stat('Fail (Monte Carlo)',m.fail!=null?m.fail.toFixed(1)+'%':'—','adv')}${stat('Typical days to pass',m.med??'—')}${stat('Slow case (P90 days)',m.p90??'—','adv')}${stat('Pass on real start dates',rate==null?'—':(rate*100).toFixed(0)+'%','adv')}${stat('Worst single day',usd(s.worstDay))}${s.overDays!=null?stat('Days over worst-day limit',s.overDays,'adv'):''}</div>
     ${s.worst5&&s.worst5.length?`<p class="hint">Worst 5 days: ${s.worst5.map(x=>fmtDay(x.d)+' '+usd(x.v)).join(' · ')}</p>`:''}
     ${(()=>{ const l=frList(r,lastMeta); if(!l) return ''; const F=PROP[lastMeta.settings.firm];
-      const note=rec.ruleNote==='filtered'?`<p class="hint">${plural(rec.ruleDropped,'combo')} that broke a firm rule ${rec.ruleDropped===1?'was':'were'} left out.</p>`:rec.ruleNote==='none-clean'?'<p class="hint">Every combo tested breaks a firm rule, so this one does too. Untick the bots involved, or lower the risk per trade.</p>':'';
+      const note=rec.ruleNote==='filtered'?`<p class="hint">${plural(rec.ruleDropped,'combo')} that broke a firm rule ${rec.ruleDropped===1?'was':'were'} left out.</p>`:rec.ruleNote==='none-clean'?'<p class="hint">Every combo tested breaks a firm rule, so this one does too. Untick the strategies involved, or lower the risk per trade.</p>':'';
       return `<div class="frbox"><b>${F?esc(F.name)+' rules':'Firm rules'}</b>${l}${note}</div>`; })()}
-    ${lastMeta.sizeActive?'<p class="hint">Each bot was first scaled so its worst loss equals 1% of the starting balance, then multiplied by the risk per trade above and rounded to whole contracts.</p>':''}${lastMeta.settings.intraday!=='0'?'<p class="hint">Intraday dips (MAE) count against the floor. Worst day is the worst intraday point.</p>':''}
+    ${lastMeta.sizeActive?'<p class="hint">Each strategy was first scaled so its worst loss equals 1% of the starting balance, then multiplied by the risk per trade above and rounded to whole contracts.</p>':''}${lastMeta.settings.intraday!=='0'?'<p class="hint">Intraday dips (MAE) count against the floor. Worst day is the worst intraday point.</p>':''}
     ${lastMeta.recNote?`<p class="hint">${esc(lastMeta.recNote.trim())}</p>`:''}
     ${firmLink(lastMeta.settings.firm,lastMeta.settings.acct,lastMeta.settings.size)}
     <div class="btns simple-only"><button type="button" id="recAlt">Show the other options</button></div>`;
@@ -2203,11 +2203,11 @@ function buildCSV(results,meta,name){
   L.push([]); L.push(['RULES']); L.push(['Setting','Value']);
   [['Prop firm preset',PROP[s.firm]?`${PROP[s.firm].name}, ${PROP[s.firm].accts[s.acct].name}, ${s.size} (rules checked ${PROP[s.firm].checked})`:'Custom'],['Starting balance',s.startBal],['Pass target balance',s.target],['Trailing EOD drawdown',s.dd],['Min cushion floor',s.floor],['Trail stops at balance',s.lockAt===''?'Never':s.lockAt],
    ['Daily loss limit',s.dll===''?'None':`${s.dll} (${s.dllMode==='fail'?'fails':'stops the day'})`],['Consistency (best day % of profit)',s.consPct===''?'None':s.consPct],['Max position (minis)',s.maxMinis===''?'No limit':s.maxMinis],['Hedging in one account',s.hedgeIn],['Hedging across accounts',s.hedgeX],
-   ['Risk per trade %',s.risk],['Size each bot to 1% first',meta.sizeActive?'Yes (worst loss = 1% of starting balance)':'No (file used as filed)'],['Sequential first start',s.seqFrom],['Sequential last start',s.seqTo],['Days between starts',s.step],
+   ['Risk per trade %',s.risk],['Size each strategy to 1% first',meta.sizeActive?'Yes (worst loss = 1% of starting balance)':'No (file used as filed)'],['Sequential first start',s.seqFrom],['Sequential last start',s.seqTo],['Days between starts',s.step],
    ['Seq viable if pass % >=',s.seqPassPct],['Seq viable if fails <=',s.seqMaxFails],['Timeouts in pass rate',s.seqExclTO==='0'?'Counted':'Left out'],['Viable only if worst day loss <= drawdown minus floor ($)',(+s.dd||0)-(+s.floor||0)],['Seq viable if timeouts <= % of starts',s.seqMaxTOPct===''?'No limit':s.seqMaxTOPct],['MC trials',s.mcTrials],['MC horizon (trading days)',s.mcHorizon],
    ['MC viable if pass % >=',s.mcPassPct],['MC viable if fail % <=',s.mcMaxFail],['Random seed',s.seed],['Data from',s.dataFrom||'Start of file'],['Data to',s.dataTo||'End of file'],
-   ['Optimizer min bots',s.minSize],['Optimizer max bots',s.maxSize],['MC run on top',s.topK]].forEach(r=>L.push(r));
-  L.push([]); L.push(['BOTS (trades treated as 1% risk, then multiplied by risk %)']); L.push(['Bot','Scale to 1% (from worst loss)','Risk %','Total multiplier on file P&L']);
+   ['Optimizer min strategies',s.minSize],['Optimizer max strategies',s.maxSize],['MC run on top',s.topK]].forEach(r=>L.push(r));
+  L.push([]); L.push(['BOTS (trades treated as 1% risk, then multiplied by risk %)']); L.push(['Strategy','Scale to 1% (from worst loss)','Risk %','Total multiplier on file P&L']);
   meta.bots.forEach(b=>{ const nf=meta.norm&&meta.norm[b]!=null?meta.norm[b]:1; L.push([b,meta.sizeActive?nf.toFixed(3):'as filed',s.risk,(nf*effWith(s,b).mult).toFixed(3)]); });
   if(results.length===1){ L.push([]); L.push(['START DATES']); L.push(['Start','Result','Reason','Ended','Trading days','Final balance','Min cushion']);
     results[0].seq.runs.forEach(x=>L.push([fmtDay(x.start),x.res,x.why||'',x.end==null?'':fmtDay(x.end),x.n,r0(x.bal),r0(x.minC)])); }
@@ -2296,7 +2296,7 @@ $('tkBtFile').onchange=e=>{ const list=e.target.files; if(!list.length) return; 
     if(ok.length){ tkSetBacktest(ok.flatMap(g=>g.f.trades),ok.map(g=>g.name).join(', ')); }
     tkMsg('tkBtMsg',bad.map(g=>g.name+': '+g.err).join(' ')||(ok.length?'Backtest trades loaded.':''),bad.length?'err':'ok'); e.target.value=''; tkRender(); }); };
 
-// Live trades: add, never double count. A trade is the same trade when bot, account, exit time, profit, market and size all match.
+// Live trades: add, never double count. A trade is the same trade when strategy, account, exit time, profit, market and size all match.
 const tkKey=t=>[t.b,t.a,t.x!=null?t.x:t.d,t.p,t.i||'',t.s||'',t.c||''].join('|');
 function tkAddLive(got){
   const have=new Map(); for(const t of TK.live){ const k=tkKey(t); have.set(k,(have.get(k)||0)+1); }
@@ -2362,7 +2362,7 @@ function tkCompute(){
   out.accts=accts;
   const live=TK.live.filter(t=>t.a===TK.acct);
   out.liveAll=live.length;
-  // live bots and their backtest match
+  // live strategies and their backtest match
   const lb=new Map(); for(const t of live){ if(!lb.has(t.b)) lb.set(t.b,[]); lb.get(t.b).push(t); }
   out.bots=[...lb.keys()].sort((a,b)=>a.localeCompare(b)).map(name=>({name,bt:tkBtFor(name),trades:lb.get(name)}));
   if(!live.length) return out;
@@ -2382,7 +2382,7 @@ function tkCompute(){
     b.k=TK.size[b.bt]>0?TK.size[b.bt]:b.autoK;
     b.on=!TK.off[b.bt]; }
   const used=out.bots.filter(b=>b.bt&&b.on);
-  // daily backtest results per bot, every weekday between its first and last trade (0 on days it did not trade)
+  // daily backtest results per strategy, every weekday between its first and last trade (0 on days it did not trade)
   const daily=bt=>{ const B=TK.bt.bots[bt], m=new Map(); for(let i=0;i<B.d.length;i++) m.set(B.d[i],(m.get(B.d[i])||0)+B.p[i]); const lo=Math.min(...B.d), hi=Math.max(...B.d); return {m,lo,hi}; };
   const series=[];
   const cumOf=tr=>{ const c=new Array(N+1).fill(0); for(const t of tr){ const i=idx.get(t.d); if(i) c[i]+=t.p; } for(let i=1;i<=N;i++) c[i]+=c[i-1]; return c; };
@@ -2449,28 +2449,28 @@ const TK_SAY={
   fine:(s,R)=>['Inside the normal range',`A normal stretch for this ${R}. The backtest had plenty of runs like this one.`],
   above:(s,R)=>['Above the normal range',`Better than ${100-TK.edge} in 100 backtest runs at this point.`],
   watch:(s,R)=>['Watch',`In the bottom ${TK.watch}% of what the backtest expected. Still inside the range; check again next week.`],
-  below:(s,R)=>['Below the normal range',`Fewer than ${TK.edge} in 100 backtest runs did this badly by now. Check the bot table below to see which bot is behind it.`],
+  below:(s,R)=>['Below the normal range',`Fewer than ${TK.edge} in 100 backtest runs did this badly by now. Check the strategy table below to see which strategy is behind it.`],
   pull:(s,R)=>['Consider pulling',`Below the normal range for ${s.belowRun} weekly checks in a row. The backtest rarely does that.`],
   early:(s,R)=>['Too early to judge',`Only ${s.cnt[s.cnt.length-1]} live trade${s.cnt[s.cnt.length-1]===1?'':'s'} so far. The range is shown, but give it at least ${TK.min} trades.`]
 };
 function tkRenderCombo(){
   const el=$('tkCombo'), r=tkRes;
   if(!r||!r.ok){ let t,m;
-    if(!TK.bt&&!TK.live.length){ t='Add your backtest and live trades'; m='Step 1 sets what normal looks like for each bot. Step 2 is what really happened. The tracker then shows whether live trading is still inside the backtest range.'; }
-    else if(!TK.bt){ t='Add your backtest trades'; m='Live trades are in. Add the backtest trades for the same bots in step 1.'; }
+    if(!TK.bt&&!TK.live.length){ t='Add your backtest and live trades'; m='Step 1 sets what normal looks like for each strategy. Step 2 is what really happened. The tracker then shows whether live trading is still inside the backtest range.'; }
+    else if(!TK.bt){ t='Add your backtest trades'; m='Live trades are in. Add the backtest trades for the same strategies in step 1.'; }
     else if(!TK.live.length){ t='Add your live trades'; m='The backtest is in. Add an export of your live trades in step 2.'; }
     else if(!r||!r.N){ t='No live trading days yet'; m='The start date in step 3 is after your last live trade.'; }
-    else if(!r.bots.some(b=>b.bt)){ t='No live bot matches a backtest bot'; m='Pick the matching backtest bot for each live bot in the table below.'; }
-    else { t='No bots are switched on'; m='Tick at least one bot in the table below.'; }
+    else if(!r.bots.some(b=>b.bt)){ t='No live strategy matches a backtest strategy'; m='Pick the matching backtest strategy for each live strategy in the table below.'; }
+    else { t='No strategies are switched on'; m='Tick at least one strategy in the table below.'; }
     el.innerHTML=`<div class="tk-empty" style="flex:1"><strong>${t}</strong>${m}</div>`; return; }
   const s=tkView==='combo'?r.combo:(r.bots.find(b=>b.name===tkView&&b.cone)||r.combo); if(s===r.combo) tkView='combo';
   const C=r.combo, [h,say]=TK_SAY[C.status](C,'combo'), st=TK_ST[C.status], N=r.N;
   const wk=(r.wpnl||[]).slice(-8).map(w=>`<span class="wk ${w.p<0?'s-bad':'s-good'}">${shortDay(w.mon)} ${money(w.p,true)}</span>`).join('');
-  const opts=[`<option value="combo">Combo (${r.used.length} bot${r.used.length===1?'':'s'})</option>`].concat(r.bots.filter(b=>b.cone).map(b=>`<option value="${esc(b.name)}" ${b===s?'selected':''}>${esc(b.name)}</option>`)).join('');
+  const opts=[`<option value="combo">Combo (${r.used.length} strateg${r.used.length===1?'y':'ies'})</option>`].concat(r.bots.filter(b=>b.cone).map(b=>`<option value="${esc(b.name)}" ${b===s?'selected':''}>${esc(b.name)}</option>`)).join('');
   el.innerHTML=`<div class="tk-vleft">
       <h2>Combo overall</h2>
       <span class="tk-badge s-${st[1]}">${h}</span>
-      <p class="tk-say">${say}</p>${(()=>{ const f=r.bots.filter(b=>b.bt&&b.on&&['watch','below','pull'].includes(b.status)); return f.length?`<p style="margin:0;font-size:.92rem">${f.length===1?'One bot needs':'Bots that need'} a look: ${f.map(b=>`<b>${esc(b.name)}</b> (${TK_ST[b.status][0].toLowerCase()})`).join(', ')}.</p>`:''; })()}
+      <p class="tk-say">${say}</p>${(()=>{ const f=r.bots.filter(b=>b.bt&&b.on&&['watch','below','pull'].includes(b.status)); return f.length?`<p style="margin:0;font-size:.92rem">${f.length===1?'One strategy needs':'Strategies that need'} a look: ${f.map(b=>`<b>${esc(b.name)}</b> (${TK_ST[b.status][0].toLowerCase()})`).join(', ')}.</p>`:''; })()}
       <div class="tk-tiles">
         <div><span>Live since ${shortDay(r.start)}</span><b class="${C.cum[N]<0?'neg':'pos'}">${money(C.cum[N],true)}</b></div>
         <div><span>Where that sits</span><b>${C.now.pct!=null?ord(C.now.pct)+' percentile':'—'}</b></div>
@@ -2492,8 +2492,8 @@ function tkRenderBots(){
   const r=tkRes, p=$('tkBotsPanel'); p.hidden=!r||!r.bots||!r.bots.length||!TK.bt; if(p.hidden) return;
   const btNames=Object.keys(TK.bt.bots).sort((a,b)=>a.localeCompare(b));
   const rows=r.bots.map(b=>{ const n=esc(b.name), st=b.status||'early', cls=TK_ST[st][1];
-    const sel=`<select data-bot="${n}" data-k="match" aria-label="Backtest bot for ${n}"><option value="">No match</option>${btNames.map(x=>`<option value="${esc(x)}" ${x===b.bt?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
-    if(!b.bt) return `<tr><td class="name">${n}</td><td class="st">${tkPill('none')}</td><td></td><td>${(b.since||b.trades).length}</td><td class="${b.pnl<0?'neg':'pos'}">${money(b.pnl,true)}</td><td colspan="3" style="text-align:left;font-family:var(--sans);white-space:normal">Which backtest bot is this? ${sel}</td><td class="adv"></td><td class="adv"></td></tr>`;
+    const sel=`<select data-bot="${n}" data-k="match" aria-label="Backtest strategy for ${n}"><option value="">No match</option>${btNames.map(x=>`<option value="${esc(x)}" ${x===b.bt?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+    if(!b.bt) return `<tr><td class="name">${n}</td><td class="st">${tkPill('none')}</td><td></td><td>${(b.since||b.trades).length}</td><td class="${b.pnl<0?'neg':'pos'}">${money(b.pnl,true)}</td><td colspan="3" style="text-align:left;font-family:var(--sans);white-space:normal">Which backtest strategy is this? ${sel}</td><td class="adv"></td><td class="adv"></td></tr>`;
     const on=!TK.off[b.bt], has=b.cone&&b.now;
     const pct=has&&b.now.pct!=null&&st!=='early'?b.now.pct:null;
     return `<tr data-view="${n}" class="${tkView===b.name?'sel':''}"><td class="name">${n}${b.bt!==b.name?`<span class="hint" style="display:block;font-weight:400">backtest: ${esc(b.bt)}</span>`:''}</td>
@@ -2505,9 +2505,9 @@ function tkRenderBots(){
       <td>${fmtPf(b.lpf)} vs ${fmtPf(b.bpf)}</td>
       <td class="adv">${b.lwr==null?'—':Math.round(b.lwr)+'%'} vs ${Math.round(b.bwr)}%</td>
       <td class="adv"><input type="number" step="0.1" min="0.01" data-bot="${esc(b.bt)}" data-k="size" value="${TK.size[b.bt]>0?TK.size[b.bt]:''}" placeholder="${b.autoK}" aria-label="Size of ${n} against its backtest"></td></tr>`; });
-  $('tkBotTable').innerHTML=`<thead><tr><th>Bot</th><th style="text-align:left">Status</th><th>Use</th><th>Live trades</th><th>Live P&amp;L</th><th>Normal range now</th><th>Where it sits</th><th>Profit factor live vs backtest</th><th class="adv">Win rate live vs backtest</th><th class="adv">Size vs backtest</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+  $('tkBotTable').innerHTML=`<thead><tr><th>Strategy</th><th style="text-align:left">Status</th><th>Use</th><th>Live trades</th><th>Live P&amp;L</th><th>Normal range now</th><th>Where it sits</th><th>Profit factor live vs backtest</th><th class="adv">Win rate live vs backtest</th><th class="adv">Size vs backtest</th></tr></thead><tbody>${rows.join('')}</tbody>`;
   const scaled=r.bots.filter(b=>b.bt&&b.k!==1&&b.k);
-  $('tkBotNote').textContent=`Bots with fewer than ${TK.min} live trades show a range but no verdict. `+
+  $('tkBotNote').textContent=`Strategies with fewer than ${TK.min} live trades show a range but no verdict. `+
     (scaled.length?'Backtest scaled to your live size: '+scaled.map(b=>`${b.name} ×${b.k}`+(b.sizeKnown&&!(TK.size[b.bt]>0)?` (backtest ${b.btCt} → live ${b.liveCt} contract${b.liveCt===1?'':'s'}, micros as tenths)`:'')).join(', ')+'. ':'')+
     'Size is matched from the contracts columns when both files have them; set it by hand under advanced options.';
 }
@@ -2526,7 +2526,7 @@ function tkRenderHist(){
 function tkRender(){
   tkRes=tkCompute();
   const bt=TK.bt, nb=bt?Object.keys(bt.bots).length:0, nt=bt?Object.values(bt.bots).reduce((s,b)=>s+b.d.length,0):0;
-  if(bt){ const all=Object.values(bt.bots).flatMap(b=>[Math.min(...b.d),Math.max(...b.d)]); $('tkBtState').textContent=`${nb} bot${nb===1?'':'s'} · ${nt.toLocaleString()} trades · ${shortDay(Math.min(...all))} ${new Date(Math.min(...all)*DAY).getUTCFullYear()} to ${shortDay(Math.max(...all))} ${new Date(Math.max(...all)*DAY).getUTCFullYear()}`; $('tkBtState').className='tk-state ok'; $('tkBtState').title=bt.name; }
+  if(bt){ const all=Object.values(bt.bots).flatMap(b=>[Math.min(...b.d),Math.max(...b.d)]); $('tkBtState').textContent=`${nb} strateg${nb===1?'y':'ies'} · ${nt.toLocaleString()} trades · ${shortDay(Math.min(...all))} ${new Date(Math.min(...all)*DAY).getUTCFullYear()} to ${shortDay(Math.max(...all))} ${new Date(Math.max(...all)*DAY).getUTCFullYear()}`; $('tkBtState').className='tk-state ok'; $('tkBtState').title=bt.name; }
   else { $('tkBtState').textContent='None yet'; $('tkBtState').className='tk-state'; }
   $('tkUseSim').hidden=!allTrades.length; $('tkBtBtn').textContent=bt?'Change backtest files':'Choose backtest files';
   if(TK.live.length){ const ds=TK.live.map(t=>t.d); const wk=new Set(TK.live.map(t=>monOf(t.d))).size; $('tkLiveState').textContent=`${TK.live.length.toLocaleString()} trade${TK.live.length===1?'':'s'} · ${wk} week${wk===1?'':'s'} · ${shortDay(Math.min(...ds))} to ${shortDay(Math.max(...ds))}`; $('tkLiveState').className='tk-state ok'; }
@@ -2559,7 +2559,7 @@ $('tkHistCsv').onclick=async()=>{ const r=tkRes; if(!r||!r.ok) return; const bot
 // Page switch: Simulator or Live tracker (#tracker in the address opens the tracker directly)
 function setPage(p,push){ const tv=p==='track'; document.querySelector('.wrap').classList.toggle('tv',tv); $('trackerPage').hidden=!tv;
   document.querySelectorAll('#pageNav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===p)));
-  $('pageSub').textContent=tv?'See whether your live trades are still inside the range your backtest says is normal, for the combo and each bot. Everything stays in this browser; your trades are never uploaded.':'Check whether your bots or your strategy are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.';
+  $('pageSub').textContent=tv?'See whether your live trades are still inside the range your backtest says is normal, for the combo and each strategy. Everything stays in this browser; your trades are never uploaded.':'Check whether your strategies are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.';
   if(push){ try{ history.replaceState(null,'',tv?'#tracker':location.pathname+location.search); }catch(e){} }
   if(tv) tkRender(); }
 document.querySelectorAll('#pageNav button').forEach(b=>b.onclick=()=>setPage(b.dataset.page,true));
