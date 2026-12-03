@@ -289,7 +289,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
 .sc-hr{flex:1 1 320px;min-width:0}
 .sc-lock{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:.8rem;font-weight:600}
 .sc-id{font-family:var(--mono);font-size:.76rem;color:var(--muted)}
-.sc-name{margin:0;text-transform:none;font-size:2.1rem;line-height:1.05;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.sc-name{margin:0;text-transform:none;color:var(--ink);font-size:2.1rem;line-height:1.05;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
 .sc-big{font-size:.95rem;padding:5px 13px}
 .sc-say{margin:0;font-size:1.15rem;font-weight:600;line-height:1.35;text-wrap:pretty}
 .sc-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -299,6 +299,10 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
 .sc-kv b{font-family:var(--mono);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
 .sc-back{align-self:flex-start}
 #scLiveFile,#scBtFile,#scOpenFile{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:100px}
+.sc-acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:.86rem}
+.sc-acct label{color:var(--muted)}
+.sc-acct select{width:auto;font-family:var(--sans);font-size:.9rem;padding:6px 8px}
+.sc-acct .hint{flex-basis:100%}
 
 /* Live tracker page */
 .pagenav{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
@@ -775,7 +779,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
         <div class="qf"><label for="scAcct">Live account</label><select id="scAcct"></select></div>
         <div class="qf"><label for="scStart">Forecast starts on</label><input type="date" id="scStart"></div>
         <div class="qf"><label for="scWeeks">Track for</label><select id="scWeeks"><option value="13">13 weeks</option><option value="26">26 weeks</option><option value="52">52 weeks</option></select></div>
-        <div class="qf adv"><label for="scK">Size vs backtest (1 = same)</label><input type="number" id="scK" min="0.01" step="0.1"></div>
+        <div class="qf adv"><label for="scK">Size vs backtest (blank = automatic)</label><input type="number" id="scK" min="0.01" step="0.1" placeholder="auto"></div>
       </div>
       <div class="sc-preview" id="scPreview" hidden aria-live="polite"></div>
       <p class="hint" id="scLockNote" hidden></p>
@@ -2663,10 +2667,13 @@ function scMsg(id,t,kind){ tkMsg(id,t,kind); }
 
 // which backtest the lock form uses: a file chosen here, else the Live tracker's backtest
 const scSrc=()=>scBt||TK.bt;
-function scLiveFor(c){ const n=normName(c.strat); return TK.live.filter(t=>(normName(t.b)===n||TK.match[t.b]===c.strat)&&(!c.acct||t.a===c.acct)); }
-function scAcctsFor(strat){ const m=new Map(); for(const t of scLiveFor({strat,acct:''})) m.set(t.a,(m.get(t.a)||0)+1); return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]); }
-function scAutoK(src,strat,acct){ const B=src.bots[strat]; if(!B) return 1; const lm=median(scLiveFor({strat,acct}).map(t=>t.m).filter(x=>x>0)), bm=median(B.m.filter(x=>x>0)); return lm&&bm?Math.round(lm/bm*1000)/1000:1; }
+// A card follows ONE live account: the same strategy on several accounts would otherwise be counted once per account.
+function scLiveAll(strat){ const n=normName(strat); return TK.live.filter(t=>normName(t.b)===n||TK.match[t.b]===strat); }
+function scAcctsFor(strat){ const m=new Map(); for(const t of scLiveAll(strat)) m.set(t.a,(m.get(t.a)||0)+1); return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]); }
+const scAcctOf=c=>c.acct||scAcctsFor(c.strat)[0]||'';
+function scLiveFor(c){ const a=scAcctOf(c); return scLiveAll(c.strat).filter(t=>t.a===a); }
 
+function scBm(c){ if(c.bm) return c.bm; const B=(TK.bt&&TK.bt.bots[c.strat])||(scBt&&scBt.bots[c.strat]); return B?median(B.m.filter(x=>x>0)):null; }
 // Build a card: replay the backtest's trading days (before the start date only) in random order, week by week
 function scBuild(o){
   const B=o.src.bots[o.strat]; if(!B) return {err:'Pick a strategy.'};
@@ -2683,28 +2690,37 @@ function scBuild(o){
   dd.sort();
   const ps=ix.map(i=>B.p[i]*o.k), g=ps.filter(x=>x>0).reduce((s,x)=>s+x,0), l=-ps.filter(x=>x<0).reduce((s,x)=>s+x,0);
   const fp=scHash([o.strat,o.start,W,o.k,...ix.map(i=>B.d[i]+':'+B.p[i])].join('|'));
-  return {id:newId(),name:(o.name||o.strat).trim()||o.strat,strat:o.strat,acct:o.acct,start:o.start,weeks:W,k:o.k,lockedAt:Date.now(),lockDay:todayDay(),fp,
+  const bm=median(ix.map(i=>B.m[i]).filter(x=>x>0));
+  return {id:newId(),name:(o.name||o.strat).trim()||o.strat,strat:o.strat,acct:o.acct,start:o.start,weeks:W,k:o.k,kFix:o.kFix||null,bm:bm||null,lockedAt:Date.now(),lockDay:todayDay(),fp,
     btName:o.src.name||'',btFrom:lo,btTo:hi,n:ix.length,pf:l>0?g/l:(g>0?Infinity:null),wr:ps.filter(x=>x>0).length/ps.length*100,
     cone,dd:{typ:r(q(dd,50)),bad:r(q(dd,100-E))},edge:E,watch:Wt,pull:TK.pull,min:TK.min};
 }
 
 // Where the card stands: live result at the end of each week against the locked range
 function scEval(c){
-  const out={N:0,cum:[0],cnt:[0],weeks:[],status:'wait',tr:[],below:0};
+  const k0=(c.kFix>0?c.kFix:(c.k||1))/(c.k||1);
+  const out={N:0,cum:[0],cnt:[0],weeks:[],status:'wait',tr:[],below:0,size:c.kFix>0?c.kFix:(c.k||1),sizes:[],raw:0,cone:c.cone.map(r=>({lo:r.lo*k0,wl:r.wl*k0,med:r.med*k0,wh:r.wh*k0,hi:r.hi*k0})),dd:{typ:c.dd.typ*k0,bad:c.dd.bad*k0}};
   const dataEnd=TK.live.length?Math.max(...TK.live.map(t=>t.d)):null;
   if(dataEnd==null||dataEnd<c.start) return out;
   const HD=c.weeks*5, idx=new Map(); let n=0, end=c.start;
   for(let x=c.start;x<=dataEnd&&n<HD;x++){ end=x; if(isWk(x)){ n++; idx.set(x,n); } }
   const N=n, cum=new Array(N+1).fill(0), cnt=new Array(N+1).fill(0);
   const slot=d=>{ for(let k=0;k<3;k++){ const i=idx.get(d+k); if(i) return i; } return null; }; // weekend exits count on the next weekday
-  for(const t of scLiveFor(c)){ if(t.d<c.start||t.d>end) continue; const i=slot(t.d); if(!i) continue; cum[i]+=t.p; cnt[i]++; out.tr.push(t); }
-  for(let i=1;i<=N;i++){ cum[i]+=cum[i-1]; cnt[i]+=cnt[i-1]; }
+  // Sizing: every live trade is put back to backtest size using its own contracts (minis, 10 micros = 1),
+  // then the whole card is shown at the size traded most recently. So a size change mid-way doesn't break the card.
+  const bm=scBm(c), ratio=t=>c.kFix>0?c.kFix:(t.m>0&&bm?t.m/bm:(c.k||1)), rs=[]; let raw=0;
+  for(const t of scLiveFor(c)){ if(t.d<c.start||t.d>end) continue; const i=slot(t.d); if(!i) continue; const r=ratio(t); cum[i]+=t.p/r; cnt[i]++; raw+=t.p; rs.push([t.d,r]); out.tr.push(t); }
+  rs.sort((a,b)=>a[0]-b[0]); const cur=rs.length?median(rs.slice(-10).map(x=>x[1])):(c.kFix>0?c.kFix:(c.k||1));
+  for(let i=1;i<=N;i++){ cnt[i]+=cnt[i-1]; } for(let i=1;i<=N;i++) cum[i]+=cum[i-1];
+  for(let i=0;i<=N;i++) cum[i]*=cur;
+  const sc=cur/(c.k||1); out.size=cur; out.sizes=[...new Set(rs.map(x=>Math.round(x[1]*100)/100))]; out.raw=raw;
+  out.cone=c.cone.map(r=>({lo:r.lo*sc,wl:r.wl*sc,med:r.med*sc,wh:r.wh*sc,hi:r.hi*sc})); out.dd={typ:c.dd.typ*sc,bad:c.dd.bad*sc};
   Object.assign(out,{N,cum,cnt});
   const zero={lo:0,wl:0,med:0,wh:0,hi:0};
-  const rAt=i=>{ const w=i/5, a=Math.floor(w), b=Math.min(c.weeks,a+1), f=w-a, A=a?c.cone[a-1]:zero, Bq=c.cone[b-1]||A, o={}; for(const k in zero) o[k]=A[k]+(Bq[k]-A[k])*f; return o; };
+  const rAt=i=>{ const w=i/5, a=Math.floor(w), b=Math.min(c.weeks,a+1), f=w-a, A=a?out.cone[a-1]:zero, Bq=out.cone[b-1]||A, o={}; for(const k in zero) o[k]=A[k]+(Bq[k]-A[k])*f; return o; };
   const stOf=(v,r,k)=>k<c.min?'early':v<r.lo?'below':v<r.wl?'watch':v>r.hi?'above':'fine';
   const done=Math.floor(N/5); let run=0;
-  for(let w=1;w<=done;w++){ const st=stOf(cum[w*5],c.cone[w-1],cnt[w*5]); out.weeks.push({w,st,v:cum[w*5]}); run=st==='below'?run+1:0; if(run>=c.pull&&out.failedAt==null) out.failedAt=w; }
+  for(let w=1;w<=done;w++){ const st=stOf(cum[w*5],out.cone[w-1],cnt[w*5]); out.weeks.push({w,st,v:cum[w*5]}); run=st==='below'?run+1:0; if(run>=c.pull&&out.failedAt==null) out.failedAt=w; }
   out.below=out.weeks.filter(x=>x.st==='below').length; out.now=N?rAt(N):null; out.end=end;
   if(out.failedAt!=null) out.status='failed';
   else if(done>=c.weeks) out.status=out.weeks[out.weeks.length-1].st==='below'?'missed':'kept';
@@ -2715,16 +2731,16 @@ function scEval(c){
 
 // ---------- drawing ----------
 function scSpark(c,e){
-  const W=260,H=54,P=4, last=c.cone[c.weeks-1]; let lo=Math.min(0,...c.cone.map(r=>r.lo),...e.cum), hi=Math.max(0,...c.cone.map(r=>r.hi),...e.cum); if(hi===lo) hi=lo+1;
+  const W=260,H=54,P=4; let lo=Math.min(0,...e.cone.map(r=>r.lo),...e.cum), hi=Math.max(0,...e.cone.map(r=>r.hi),...e.cum); if(hi===lo) hi=lo+1;
   const X=d=>P+(W-2*P)*d/(c.weeks*5), Y=v=>P+(H-2*P)*(1-(v-lo)/(hi-lo)), f=v=>v.toFixed(1);
-  const pts=[{d:0,lo:0,hi:0,med:0}].concat(c.cone.map((r,i)=>({d:(i+1)*5,lo:r.lo,hi:r.hi,med:r.med})));
+  const pts=[{d:0,lo:0,hi:0,med:0}].concat(e.cone.map((r,i)=>({d:(i+1)*5,lo:r.lo,hi:r.hi,med:r.med})));
   const band=pts.map(p=>f(X(p.d))+','+f(Y(p.hi))).join(' ')+' '+pts.slice().reverse().map(p=>f(X(p.d))+','+f(Y(p.lo))).join(' ');
   const live=e.N?e.cum.map((v,i)=>f(X(i))+','+f(Y(v))).join(' '):'';
   return `<svg class="sc-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polygon class="b" points="${band}"/><polyline class="m" points="${pts.map(p=>f(X(p.d))+','+f(Y(p.med))).join(' ')}"/>${live?`<polyline class="l" points="${live}"/>`:''}</svg>`;
 }
 function scChart(c,e){
   const W=820,Ht=300,L=64,R=12,T=12,B=34,HD=c.weeks*5,f=v=>v.toFixed(1);
-  const pts=[{d:0,lo:0,wl:0,med:0,wh:0,hi:0}].concat(c.cone.map((r,i)=>Object.assign({d:(i+1)*5},r)));
+  const pts=[{d:0,lo:0,wl:0,med:0,wh:0,hi:0}].concat(e.cone.map((r,i)=>Object.assign({d:(i+1)*5},r)));
   let ymin=0,ymax=0; for(const r of pts){ ymin=Math.min(ymin,r.lo); ymax=Math.max(ymax,r.hi); } for(const v of e.cum){ ymin=Math.min(ymin,v); ymax=Math.max(ymax,v); }
   const span=(ymax-ymin)||1, mag=Math.pow(10,Math.floor(Math.log10(span/4))), stp=[1,2,2.5,5,10].map(k=>k*mag).find(k=>span/k<=5)||mag*10;
   ymin=Math.floor(ymin/stp)*stp; ymax=Math.ceil(ymax/stp)*stp;
@@ -2761,12 +2777,12 @@ function scRender(){
     g.innerHTML=list.map(({c,e})=>{ const wk=Math.min(c.weeks,Math.floor(e.N/5)), r=e.now, dead=e.status==='failed'||e.status==='missed';
       const right=e.N?`${scUsd(e.cum[e.N],true)} / ${scUsd(r.med,true)}`:'—';
       return `<button type="button" class="sc-tile${dead?' dead':''}" data-open="${c.id}"><span class="top"><b class="nm">${esc(c.name)}</b>${scPill(e.status)}</span>
-        <span class="hint">Since ${longDay(c.start)} · week ${wk} of ${c.weeks}</span>${scSpark(c,e)}
+        <span class="hint">Since ${longDay(c.start)} · week ${wk} of ${c.weeks}${scAcctsFor(c.strat).length>1?' · '+esc(scAcctOf(c)):''}</span>${scSpark(c,e)}
         <span class="row"><span class="hint">Live / forecast now</span><b>${right}</b></span></button>`; }).join(''); }
   scRenderLock();
 }
 function scRenderDetail(c){
-  const e=scEval(c), r=e.now, last=c.cone[c.weeks-1], back=c.start<c.lockDay;
+  const e=scEval(c), r=e.now, last=e.cone[c.weeks-1], back=c.start<c.lockDay;
   const lp=e.tr.map(t=>t.p), lg=lp.filter(x=>x>0).reduce((s,x)=>s+x,0), ll=-lp.filter(x=>x<0).reduce((s,x)=>s+x,0);
   const lpf=lp.length?(ll>0?lg/ll:(lg>0?Infinity:null)):null, lwr=lp.length?lp.filter(x=>x>0).length/lp.length*100:null;
   const wk=Math.min(c.weeks,Math.floor(e.N/5));
@@ -2777,12 +2793,13 @@ function scRenderDetail(c){
     <div class="sc-hl">
       <div class="sc-tags"><span class="sc-lock">${lock}Locked ${longDay(c.lockDay)}</span><span class="sc-id">ID ${esc(c.fp)}</span></div>
       <h2 class="sc-name">${esc(c.name)}</h2>
-      <p class="hint" style="margin:0;font-size:.88rem">Forecast from ${longDay(c.start)}${back?' (backdated: set after the strategy was already live)':''} · backtest ${longDay(c.btFrom)} to ${longDay(c.btTo)} · ${c.n.toLocaleString()} trades${c.k!==1?` · sized ×${c.k}`:''}${c.acct?` · account ${esc(c.acct)}`:''}</p>
+      <p class="hint" style="margin:0;font-size:.88rem">Forecast from ${longDay(c.start)}${back?' (backdated: set after the strategy was already live)':''} · backtest ${longDay(c.btFrom)} to ${longDay(c.btTo)} · ${c.n.toLocaleString()} trades</p>
+      ${scAcctPick(c)}
       <div class="sc-tags">${scPill(e.status,true)}<span class="hint">Week ${wk} of ${c.weeks}${e.end!=null&&e.N?` · trades up to ${longDay(e.end)}`:''}</span></div>
       <p class="sc-say">${scSay(c,e)}</p>
     </div>
     <div class="sc-hr tk-tiles">
-      <div><span>Live P&amp;L</span><b>${e.N?scUsd(e.cum[e.N],true):'—'}</b></div>
+      <div><span>Live P&amp;L</span><b>${e.N?scUsd(e.raw,true):'—'}</b>${e.N&&Math.abs(e.raw-e.cum[e.N])>=1?`<span>${scUsd(e.cum[e.N],true)} at today's size (used for the check)</span>`:''}</div>
       <div><span>Forecast for now</span><b>${r?scUsd(r.med,true):'—'}</b>${r?`<span>normal range ${scUsd(r.lo,true)} to ${scUsd(r.hi,true)}</span>`:''}</div>
       <div><span>Live trades</span><b>${e.tr.length}</b></div>
       <div><span>Weeks below range</span><b>${e.below}</b></div>
@@ -2795,19 +2812,25 @@ function scRenderDetail(c){
     <div class="tk-weeks"><span class="hint" style="margin-right:4px">Weekly checks</span>${pills}</div>
   </section>
   <div class="sc-cols">
-    <section class="panel"><h2>What it promised</h2><p class="hint" style="margin:0">Locked ${longDay(c.lockDay)} from the backtest. Can't be changed.</p>
+    <section class="panel"><h2>What it promised</h2><p class="hint" style="margin:0">Locked ${longDay(c.lockDay)} from the backtest. Can't be changed. Dollar amounts are at the size you trade now.</p>
       <div class="sc-kv">
         <div><span>${c.weeks}-week typical</span><b>${scUsd(last.med,true)}</b></div>
         <div><span>${c.weeks}-week range (${ord(c.edge)}–${ord(100-c.edge)})</span><b>${scUsd(last.lo,true)} to ${scUsd(last.hi,true)}</b></div>
-        <div><span>Drawdown, typical / bad</span><b>${scUsd(c.dd.typ)} / ${scUsd(c.dd.bad)}</b></div>
+        <div><span>Drawdown, typical / bad</span><b>${scUsd(e.dd.typ)} / ${scUsd(e.dd.bad)}</b></div>
+        <div><span>Size vs backtest</span><b>${scSizeTxt(c,e)}</b></div>
         <div><span>Profit factor, backtest → live</span><b>${fmtPf(c.pf)} → ${fmtPf(lpf)}</b></div>
         <div><span>Win rate, backtest → live</span><b>${Math.round(c.wr)}% → ${lwr==null?'—':Math.round(lwr)+'%'}</b></div>
       </div></section>
     <section class="panel"><h2>How this card works</h2>
-      <p class="hint" style="margin:0;line-height:1.55">Each Friday's result is checked against the locked range. "Watch" is the bottom ${c.watch}% of backtest runs, "below range" the bottom ${c.edge}%. Below the range for ${c.pull} checks in a row, the card fails and stays on your list. The forecast replays the backtest's trading days in random order 5,000 times; it does not model slippage or a market that has changed.</p>
+      <p class="hint" style="margin:0;line-height:1.55">Each Friday's result is checked against the locked range. "Watch" is the bottom ${c.watch}% of backtest runs, "below range" the bottom ${c.edge}%. Below the range for ${c.pull} checks in a row, the card fails and stays on your list. Sizing: each live trade is compared at its own size (contracts, 10 micros = 1 mini), and the card shows dollars at the size you trade now, so changing size doesn't break it. The forecast replays the backtest's trading days in random order 5,000 times; it does not model slippage or a market that has changed.</p>
       <div class="btns"><button type="button" id="scDel" data-del="${c.id}">Delete card</button></div></section>
   </div>`;
 }
+function scSizeTxt(c,e){ const f=x=>'×'+(Math.round(x*100)/100); if(c.kFix>0) return f(c.kFix)+' (set by hand)';
+  const bm=scBm(c), q=bm?bm*e.size:0, ct=!q?'':q<1?` (${Math.round(q*10)} micro${Math.round(q*10)===1?'':'s'})`:` (${Math.round(q*100)/100} mini${q===1?'':'s'})`; return e.sizes.length>1?`now ${f(e.size)}${ct}; was ${e.sizes.filter(x=>Math.abs(x-e.size)>.005).map(f).join(', ')}`:f(e.size)+ct; }
+function scAcctPick(c){ const a=scAcctsFor(c.strat), cur=scAcctOf(c); if(!a.length) return '';
+  if(a.length===1) return `<p class="hint" style="margin:0">Live account: ${a[0]?esc(a[0]):'(no account column)'}</p>`;
+  return `<div class="sc-acct"><label for="scAcctPick">Live account this card follows</label><select id="scAcctPick" data-card="${c.id}">${a.map(x=>`<option value="${esc(x)}"${x===cur?' selected':''}>${x?esc(x):'(no account column)'}</option>`).join('')}</select><span class="hint">This strategy trades on ${a.length} accounts; the card counts one so copies aren't added up. Switching doesn't change the locked forecast.</span></div>`; }
 function scRenderLock(){
   const p=$('scLockPanel'); if(p.hidden) return; const src=scSrc();
   $('scUseSim').hidden=!allTrades.length;
@@ -2824,29 +2847,29 @@ function scRenderLock(){
   scFillFor(cur,false);
 }
 function scFillFor(strat,reset){ const src=scSrc(), a=scAcctsFor(strat), s=$('scAcct'), prev=s.value;
-  s.innerHTML=`<option value="">Any account</option>`+a.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  s.value=!reset&&(prev===''||a.includes(prev))?prev:(a[0]??'');
+  s.innerHTML=a.length?a.map(x=>`<option value="${esc(x)}">${x?esc(x):'(no account column)'}</option>`).join(''):`<option value="">The account with the most trades (once live trades are added)</option>`;
+  s.value=!reset&&a.includes(prev)?prev:(a[0]??'');
   if(reset||!$('scName').value) $('scName').value=strat;
   if(reset||!$('scStart').value){ const first=scLiveFor({strat,acct:s.value}).map(t=>t.d); $('scStart').value=fmtDay(first.length?Math.min(...first):todayDay()); }
-  if(reset||!$('scK').value) $('scK').value=scAutoK(src,strat,s.value);
+  if(reset) $('scK').value='';
   scPreview(); }
-function scOpts(strat,name){ const src=scSrc(); const start=toDay($('scStart').value)??todayDay(); let k=+$('scK').value; if(!(k>0)) k=1;
-  return {src,strat,name,acct:$('scAcct').value,start,weeks:+$('scWeeks').value,k}; }
+function scOpts(strat,name){ const src=scSrc(); const start=toDay($('scStart').value)??todayDay(); const kf=+$('scK').value>0?+$('scK').value:null;
+  return {src,strat,name,acct:$('scAcct').value,start,weeks:+$('scWeeks').value,k:kf||1,kFix:kf}; }
 function scPreview(){ const o=scOpts($('scStrat').value,$('scName').value); const c=scBuild(o); scDraft=c.err?null:c;
   const back=o.start<todayDay();
-  $('scPreview').innerHTML=c.err?`<span class="tk-msg err">${esc(c.err)}</span>`:`<span>${c.weeks}-week typical <b>${scUsd(c.cone[c.weeks-1].med,true)}</b></span><span>Range <b>${scUsd(c.cone[c.weeks-1].lo,true)} to ${scUsd(c.cone[c.weeks-1].hi,true)}</b></span><span>Bad drawdown <b>${scUsd(c.dd.bad)}</b></span><span class="hint">from ${c.n.toLocaleString()} backtest trades before ${longDay(o.start)}</span>`;
+  $('scPreview').innerHTML=c.err?`<span class="tk-msg err">${esc(c.err)}</span>`:`<span>${c.weeks}-week typical <b>${scUsd(c.cone[c.weeks-1].med,true)}</b></span><span>Range <b>${scUsd(c.cone[c.weeks-1].lo,true)} to ${scUsd(c.cone[c.weeks-1].hi,true)}</b></span><span>Bad drawdown <b>${scUsd(c.dd.bad)}</b></span><span class="hint">at ${c.kFix?'×'+c.kFix:'backtest'} size, from ${c.n.toLocaleString()} backtest trades before ${longDay(o.start)}. Once live, the card rescales to the size you trade.</span>`;
   $('scLockNote').hidden=!back; $('scLockNote').textContent=back?'The forecast starts in the past. That works for strategies already running, and the card will say it was backdated. Only backtest trades before that date are used.':'';
   $('scLockBtn').disabled=!scDraft; }
 
 $('scNewBtn').onclick=()=>{ const p=$('scLockPanel'); p.hidden=!p.hidden; $('scNewBtn').setAttribute('aria-expanded',String(!p.hidden)); scMsg('scLockMsg',''); if(!p.hidden){ $('scName').value=''; $('scStart').value=''; $('scK').value=''; scRenderLock(); p.scrollIntoView({behavior:'smooth',block:'nearest'}); } };
 $('scCancel').onclick=()=>{ $('scLockPanel').hidden=true; $('scNewBtn').setAttribute('aria-expanded','false'); };
 $('scStrat').onchange=e=>scFillFor(e.target.value,true);
-$('scAcct').onchange=()=>{ $('scK').value=scAutoK(scSrc(),$('scStrat').value,$('scAcct').value); scPreview(); };
+$('scAcct').onchange=()=>scPreview();
 for(const id of ['scName','scStart','scWeeks','scK']) $(id).addEventListener('change',scPreview);
 $('scLockBtn').onclick=()=>{ if(!scDraft) return; SC.cards.push(scDraft); scSave(); scMsg('scLockMsg',`Locked "${scDraft.name}".`,'ok'); scDraft=null; $('scLockPanel').hidden=true; $('scNewBtn').setAttribute('aria-expanded','false'); scRender(); };
 $('scLockAll').onclick=()=>{ const src=scSrc(); if(!src) return; const W=+$('scWeeks').value; let ok=0; const bad=[];
   for(const s of Object.keys(src.bots).sort((a,b)=>a.localeCompare(b))){ const a=scAcctsFor(s)[0]??'', live=scLiveFor({strat:s,acct:a}).map(t=>t.d);
-    const c=scBuild({src,strat:s,name:s,acct:a,start:live.length?Math.min(...live):todayDay(),weeks:W,k:scAutoK(src,s,a),seed:11+ok});
+    const c=scBuild({src,strat:s,name:s,acct:a,start:live.length?Math.min(...live):todayDay(),weeks:W,k:1,seed:11+ok});
     if(c.err) bad.push(s); else { SC.cards.push(c); ok++; } }
   scSave(); $('scLockPanel').hidden=true; $('scNewBtn').setAttribute('aria-expanded','false');
   scMsg('scLiveMsg',`Locked ${ok} card${ok===1?'':'s'}, each starting on its first live trade.`+(bad.length?` Skipped (fewer than 20 backtest trades before it went live): ${bad.join(', ')}.`:''),ok?'ok':'err'); scRender(); };
@@ -2861,6 +2884,7 @@ $('scLiveFile').onchange=e=>{ const list=e.target.files; if(!list.length) return
   tkRead(list).then(got=>{ const n0=TK.live.length; tkAddLive(got); const n=TK.live.length-n0, err=got.filter(g=>g.err);
     scMsg('scLiveMsg',(n?`${n} new live trade${n===1?'':'s'} added.`:'No new trades in that file.')+(err.length?' '+err.map(g=>g.name+': '+g.err).join(' '):''),err.length&&!n?'err':(n?'ok':'')); e.target.value=''; scRender(); }); };
 $('scGrid').addEventListener('click',e=>{ const b=e.target.closest('[data-open]'); if(!b) return; scOpenId=b.dataset.open; scRender(); window.scrollTo({top:0,behavior:'smooth'}); });
+$('scDetail').addEventListener('change',e=>{ if(e.target.id!=='scAcctPick') return; const c=SC.cards.find(x=>x.id===e.target.dataset.card); if(!c) return; c.acct=e.target.value; scSave(); scRender(); });
 $('scDetail').addEventListener('click',e=>{ if(e.target.closest('[data-back]')){ scOpenId=null; scRender(); return; }
   const b=e.target.closest('[data-del]'); if(!b) return;
   if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='Click again to delete'; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=''; b.textContent='Delete card'; } },3000); return; }
