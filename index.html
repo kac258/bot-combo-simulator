@@ -261,6 +261,72 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
 /* Shorter assumptions */
 .assume details summary{font-size:.86rem;font-weight:600;color:var(--accent);margin-top:2px}
 .assume details[open] summary{margin-bottom:5px}
+/* Live tracker page */
+.pagenav{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.pagenav button{border:0;background:transparent;padding:8px 14px;border-radius:6px;font-size:.88rem;color:var(--muted)}
+.pagenav button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.wrap.tv #viewTabs,.wrap.tv #drop,.wrap.tv #fileReport,.wrap.tv #quick,.wrap.tv #qcPanel,.wrap.tv .grid{display:none!important}
+.tk{display:flex;flex-direction:column;gap:18px}
+.tk-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:stretch}
+.tk-steps .panel{gap:10px}
+.tk-state{margin:0;font-size:.88rem;font-weight:600;color:var(--muted)}
+.tk-state.ok{color:var(--good)}
+.tk-live{border:1.5px dashed var(--accent)}
+.tk-live.over{background:var(--accent-soft)}
+.tk-msg{margin:0;font-size:.84rem;color:var(--muted)}
+.tk-msg:empty{display:none}
+.tk-msg.err{color:var(--bad)} .tk-msg.ok{color:var(--good)}
+#tkBtFile,#tkLiveFile,#tkOpenFile{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:100px}
+.tk-files{display:flex;flex-direction:column;gap:6px;font-size:.84rem}
+.tk-files div{display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:6px}
+.tk-files span{overflow-wrap:anywhere;min-width:0}
+.tk-verdict{flex-direction:row;flex-wrap:wrap;gap:24px}
+.tk-vleft{flex:1 1 300px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.tk-vright{flex:2 1 480px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tk-badge{align-self:flex-start;padding:5px 12px;border-radius:99px;font-weight:700;font-size:.92rem}
+.tk-say{margin:0;font-size:1.25rem;font-weight:600;line-height:1.3;text-wrap:pretty}
+.tk-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tk-tiles div{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tk-tiles span{font-size:.74rem;color:var(--muted)}
+.tk-tiles b{font-family:var(--mono);font-weight:500;font-size:1.05rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tk-weeks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.78rem}
+.tk-weeks .wk{padding:3px 8px;border-radius:6px;font-weight:600;font-family:var(--mono);font-size:.74rem}
+.s-good{background:var(--good-soft);color:var(--good)} .s-warn{background:var(--warn-soft);color:var(--warn)} .s-bad{background:var(--bad-soft);color:var(--bad)}
+.s-dark{background:var(--ink);color:var(--bg)} .s-mute{background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.tk-chartbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
+.tk-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.76rem;color:var(--muted)}
+.tk-legend i{display:inline-block;width:12px;height:10px;vertical-align:-1px;margin-right:4px;border-radius:2px}
+.tk-legend i.med{height:0;border-top:2px dashed var(--accent);border-radius:0;vertical-align:3px}
+.tk-legend i.live{height:0;border-top:3px solid var(--ink);border-radius:0;vertical-align:3px}
+.tk-chartbar select{width:auto;font-family:var(--sans);font-size:.84rem;padding:5px 8px}
+.tk-chart{width:100%;height:auto;display:block}
+.tk-chart .b1{fill:var(--accent-soft)} .tk-chart .b2{fill:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.tk-chart .med{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4}
+.tk-chart .live{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
+.tk-chart .grid{stroke:var(--line);stroke-width:1} .tk-chart .zero{stroke:var(--muted);stroke-width:1}
+.tk-chart text{fill:var(--muted);font-size:11px;font-family:var(--sans)}
+.tk-chart .now{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 3}
+.tk-pbar{display:flex;align-items:center;gap:8px}
+.tk-pbar .tr{width:84px;height:8px;border-radius:4px;background:var(--sunk);border:1px solid var(--line);position:relative;flex:none}
+.tk-pbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.tk-pbar .tr i.good{background:var(--good)} .tk-pbar .tr i.warn{background:var(--warn)} .tk-pbar .tr i.bad,.tk-pbar .tr i.dark{background:var(--bad)} .tk-pbar .tr i.mute{background:transparent}
+#tkBotTable td.name{white-space:normal;min-width:120px}
+#tkBotTable tbody tr{cursor:pointer}
+#tkBotTable tbody tr:hover{background:var(--sunk)}
+#tkBotTable tbody tr.sel{background:var(--accent-soft)}
+#tkBotTable input[type=number]{width:72px}
+#tkBotTable select{width:auto;max-width:180px;font-family:var(--sans)}
+#tkBotTable td.st{text-align:left}
+.tk-pill{display:inline-block;padding:2px 9px;border-radius:99px;font-family:var(--sans);font-size:.74rem;font-weight:600;white-space:nowrap}
+.tk-labels{display:flex;flex-direction:column;gap:8px;font-size:.88rem}
+.tk-labels>div{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tk-labels input{width:64px!important}
+.tk-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.tk-hist th,.tk-hist td{text-align:center}
+.tk-hist th:first-child,.tk-hist td:first-child{text-align:left}
+.tk-empty{padding:22px 12px;text-align:center;color:var(--muted)}
+.tk-empty strong{color:var(--ink);display:block;margin-bottom:4px;font-size:1rem}
+@media (max-width:600px){.tk-chart text{font-size:17px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -268,9 +334,10 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
   <header>
     <div>
       <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M6 22.5h20" stroke="var(--accent-ink)" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/><path d="M6 19l5.5-4 4 3 8-9" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.5" cy="9" r="2.4" fill="var(--accent-ink)"/></svg>Prop Challenge Simulator</h1>
-      <p class="sub">Check whether your bots or your strategy are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.</p>
+      <p class="sub" id="pageSub">Check whether your bots or your strategy are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.</p>
     </div>
     <div class="modebar">
+      <nav class="pagenav" id="pageNav" aria-label="Pages"><button type="button" data-page="sim" aria-pressed="true">Simulator</button><button type="button" data-page="track" aria-pressed="false">Live tracker</button></nav>
       <label class="advswitch"><input type="checkbox" id="advSwitch" role="switch"><span class="track" aria-hidden="true"><i></i></span>Show advanced options</label>
     </div>
   </header>
@@ -546,6 +613,82 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
       <!--ACCT-END-->
 
       <section class="panel" id="assumePanel"></section>
+    </div>
+  </div>
+  <!-- LIVE TRACKER PAGE -->
+  <div class="tk" id="trackerPage" hidden>
+    <div class="tk-steps">
+      <section class="panel" id="tkBtCard">
+        <h2 class="step" data-n="1">Backtest trades</h2>
+        <p class="tk-state" id="tkBtState">None yet</p>
+        <p class="hint">The trades your bots made in backtesting. They set the normal range each bot and the combo should stay inside.</p>
+        <div class="dropacts">
+          <button type="button" class="primary" id="tkUseSim" hidden>Use the trades from the Simulator page</button>
+          <div class="filewrap"><span class="filebtn alt" aria-hidden="true" id="tkBtBtn">Choose backtest files</span><input type="file" id="tkBtFile" multiple aria-label="Choose backtest files"></div>
+        </div>
+        <p class="tk-msg" id="tkBtMsg"></p>
+      </section>
+      <section class="panel tk-live" id="tkLiveCard">
+        <h2 class="step" data-n="2">Your live trades</h2>
+        <p class="tk-state" id="tkLiveState">None yet</p>
+        <p class="hint">Each week, export your live trades and add the file here (NinjaTrader: Trade Performance, Trades tab, right-click, Export). Everything you add is kept in this browser, and adding the same trades twice does not count them twice.</p>
+        <div class="dropacts">
+          <div class="filewrap"><span class="filebtn" aria-hidden="true">Add live trades</span><input type="file" id="tkLiveFile" multiple aria-label="Add live trades"></div>
+          <button type="button" id="tkManage" hidden aria-expanded="false">Manage</button>
+        </div>
+        <div class="tk-files" id="tkLiveList" hidden></div>
+        <p class="tk-msg" id="tkLiveMsg"></p>
+      </section>
+      <section class="panel" id="tkSetCard">
+        <h2 class="step" data-n="3">What's running</h2>
+        <div class="qf" id="tkAcctWrap" hidden><label for="tkAcct">Account</label><select id="tkAcct"></select></div>
+        <div class="qf"><label for="tkStart">Combo started on</label><input type="date" id="tkStart"></div>
+        <p class="hint" id="tkSetHint">Live bots are matched to backtest bots by name. Untick a bot in the table below to leave it out.</p>
+      </section>
+    </div>
+
+    <section class="panel tk-verdict" id="tkCombo" aria-live="polite"></section>
+
+    <section class="panel" id="tkBotsPanel" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 class="step" data-n="4">Each bot</h2><span class="hint">Shows which bot is behind a slide, even when the combo looks fine. Click a bot to see its chart.</span></div>
+      <div class="scroll"><table id="tkBotTable"></table></div>
+      <p class="hint" id="tkBotNote"></p>
+    </section>
+
+    <div class="tk-cols">
+      <section class="panel" id="tkLabelsPanel">
+        <h2>What the labels mean</h2>
+        <div class="tk-labels" id="tkLabels"></div>
+        <div class="adv" style="display:flex;flex-direction:column;gap:8px">
+          <div class="quickrow">
+            <div class="qf"><label for="tkWatch">Watch below this percentile</label><input type="number" id="tkWatch" min="1" max="50" step="1"></div>
+            <div class="qf"><label for="tkEdge">Bottom edge of the range (percentile)</label><input type="number" id="tkEdge" min="1" max="25" step="1"></div>
+            <div class="qf"><label for="tkPull">"Consider pulling" after this many weeks below</label><input type="number" id="tkPull" min="1" max="12" step="1"></div>
+            <div class="qf"><label for="tkMin">Live trades needed before a verdict</label><input type="number" id="tkMin" min="1" max="200" step="1"></div>
+            <div class="qf"><label for="tkTrials">Simulated runs</label><input type="number" id="tkTrials" min="500" max="20000" step="500"></div>
+          </div>
+          <div class="btns"><button type="button" id="tkResetLabels">Reset to defaults</button></div>
+        </div>
+        <p class="hint">The range is built by replaying each bot's backtest trading days in random order thousands of times, scaled to the size you trade live, for as many trading days as you have been live. It does not model slippage or a market that has changed since the backtest.</p>
+      </section>
+
+      <section class="panel" id="tkSavePanel">
+        <h2>Keep your tracker</h2>
+        <p class="hint">Your tracker saves itself in this browser as you go. Browsers can clear saved data, and it does not move to other devices, so save a backup file now and then. Open it on any computer to carry on.</p>
+        <div class="btns">
+          <button type="button" class="primary" id="tkSaveFile">Save my tracker</button>
+          <div class="filewrap"><span class="filebtn alt" aria-hidden="true">Open my tracker</span><input type="file" id="tkOpenFile" accept=".json,application/json" aria-label="Open my tracker"></div>
+          <button type="button" id="tkReset">Start over</button>
+        </div>
+        <p class="tk-msg" id="tkSaveMsg" role="status"></p>
+        <details id="tkHistDetails">
+          <summary>Week by week</summary>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <div class="scroll" id="tkHist"></div>
+            <div class="btns"><button type="button" id="tkHistCsv">Download CSV</button></div>
+          </div>
+        </details>
+      </section>
     </div>
   </div>
 </div>
@@ -1273,8 +1416,9 @@ function guessMap(headers){
   const et=opt(['entry time','entry datetime','open time','entry date time'],/^entry.*time/);
   const xt=opt(['exit time','exit datetime','close time','exit date time'],/^exit.*time/);
   const ins=opt(['instrument','symbol','contract','ticker','market','product'],/instrument|symbol/);
+  const acct=opt(['account','account name','acct','account id'],/^account/);
   const dir=opt(['market pos','market position','direction','side','long/short','long short','position','buy/sell','action','type'],/market pos|direction|^side$/);
-  return {bot,date,pnl,mae,qty,et,xt,ins,dir};
+  return {bot,date,pnl,mae,qty,et,xt,ins,dir,acct};
 }
 function parseMoney(s){
   if(s==null) return null; s=String(s).trim(); if(!s) return null;
@@ -1389,7 +1533,8 @@ function processFile(f){
       // seconds held, only when both times carry seconds (or are Excel date numbers)
       const hasSec=v=>/\d:\d{2}:\d{2}/.test(String(v||''))||/^\d{5}\.\d+$/.test(String(v||'').trim());
       const hs=et!=null&&xt!=null&&hasSec(r[map.et])&&hasSec(r[map.xt])?Math.max(0,Math.round((xt-et)*60)):null;
-      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt,ins,dir,hs}); st.read++; }
+      const acct=map.acct>=0?String(r[map.acct]||'').trim():'';
+      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct}); st.read++; }
   }
   f.trades=out; f.stats=st; f.botsIn=[...new Set(out.map(t=>t.bot))];
 }
@@ -2040,14 +2185,14 @@ function buildCSV(results,meta,name){
   return L.map(r=>r.map(csvEsc).join(',')).join('\r\n');
 }
 function fileSafe(s){ return s.replace(/[^\w+@.% -]+/g,'').replace(/\s+/g,' ').trim().slice(0,80)||'results'; }
-async function downloadText(filename,text){
+async function downloadText(filename,text,mime){
   if(window.claude && window.claude.use){
     const d=await window.claude.use('downloads');
     if(d){ try{ await d.save({filename,data:text}); return 'Download started.'; }
       catch(e){ return e.code==='declined'?'Download cancelled.':'This view cannot download files. Use "Copy for Excel" instead.'; } }
     return 'This view cannot download files. Use "Copy for Excel" instead.';
   }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'})); a.download=filename; document.body.appendChild(a); a.click(); a.remove();
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:mime||'text/csv'})); a.download=filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000); return 'Download started.';
 }
 function currentName(){ return $('runName').value.trim()||(viewingSaved?(loadRuns().find(r=>r.id===viewingSaved)||{}).name:null)||defaultName(lastMeta); }
@@ -2087,6 +2232,310 @@ $('savedList').addEventListener('click',async e=>{
     storeRuns(runs.filter(r=>r.id!==run.id)); if(viewingSaved===run.id){ viewingSaved=null; updateResNote(); } renderSaved();
   }
 });
+
+// ---------- Live tracker: are the live trades still inside the range the backtest says is normal? ----------
+// Everything is kept in this browser (localStorage), plus a backup file the trader can save and open again.
+const TK_STORE='propSim.tracker.v1';
+const TK_LABELS={watch:25,edge:5,pull:2,min:10,trials:5000};
+function tkBlank(){ return Object.assign({v:1,bt:null,live:[],files:[],start:'',acct:null,match:{},off:{},size:{}},TK_LABELS); }
+function tkLoad(){ try{ const s=JSON.parse(localStorage.getItem(TK_STORE)); if(s&&s.v===1) return Object.assign(tkBlank(),s); }catch(e){} return tkBlank(); }
+let TK=tkLoad(), tkRes=null, tkView='combo', tkTimer=null, tkStoreOk=true;
+function tkSave(){ try{ localStorage.setItem(TK_STORE,JSON.stringify(TK)); tkStoreOk=true; }catch(e){ tkStoreOk=false; } }
+const TK_ST={fine:['Fine','good'],above:['Above range','good'],watch:['Watch','warn'],below:['Below range','bad'],pull:['Consider pulling','dark'],early:['Too early','mute'],none:['No backtest match','mute'],off:['Not used','mute']};
+const tkPill=s=>`<span class="tk-pill s-${TK_ST[s][1]}">${TK_ST[s][0]}</span>`;
+const shortDay=d=>new Date(d*DAY).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const isWk=d=>{ const w=(d+4)%7; return w>0&&w<6; }; // day number -> weekday? (0 = Sunday)
+const monOf=d=>d-((d+3)%7);                         // Monday of that week
+const ord=n=>{ n=Math.round(n); const s=n%100>10&&n%100<14?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'); return n+s; };
+const normName=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'');
+const median=a=>{ if(!a.length) return null; const b=[...a].sort((x,y)=>x-y), m=b.length>>1; return b.length%2?b[m]:(b[m-1]+b[m])/2; };
+function tkMsg(id,t,kind){ const el=$(id); el.textContent=t||''; el.className='tk-msg'+(kind?' '+kind:''); }
+
+// Read trade files with the same reader as the Simulator page (CSV or Excel, remembered column choices)
+function tkRead(list){ return Promise.all([...list].map(file=>new Promise(res=>{ const bin=/\.xls[xm]?$/i.test(file.name); const r=new FileReader();
+  r.onload=()=>{ try{ const f=bin?buildExcelFile(r.result,file.name):buildFile(r.result,file.name);
+      if(f.map.date<0||f.map.pnl<0||!f.trades.length) res({name:file.name,err:'no date or profit column was found. Open this file once on the Simulator page and pick its columns there (they are remembered), then add it here again.'});
+      else res({name:file.name,f}); }catch(e){ res({name:file.name,err:e.message}); } };
+  r.onerror=()=>res({name:file.name,err:'could not be opened.'}); bin?r.readAsArrayBuffer(file):r.readAsText(file); }))); }
+const miniEq=t=>t.c?t.c*sizeOf(t.ins):0;
+function tkSetBacktest(trades,name){
+  const bots={}; for(const t of trades){ const b=bots[t.bot]||(bots[t.bot]={d:[],p:[],m:[]}); b.d.push(t.d); b.p.push(Math.round(t.p*100)/100); b.m.push(miniEq(t)); }
+  TK.bt={name,at:Date.now(),bots}; tkSave(); }
+$('tkUseSim').onclick=()=>{ if(!allTrades.length) return; tkSetBacktest(allTrades,files.map(f=>f.name).join(', ')); tkMsg('tkBtMsg','Backtest trades copied from the Simulator page.','ok'); tkRender(); };
+$('tkBtFile').onchange=e=>{ const list=e.target.files; if(!list.length) return; tkMsg('tkBtMsg','Reading…');
+  tkRead(list).then(got=>{ const ok=got.filter(g=>g.f), bad=got.filter(g=>g.err);
+    if(ok.length){ tkSetBacktest(ok.flatMap(g=>g.f.trades),ok.map(g=>g.name).join(', ')); }
+    tkMsg('tkBtMsg',bad.map(g=>g.name+': '+g.err).join(' ')||(ok.length?'Backtest trades loaded.':''),bad.length?'err':'ok'); e.target.value=''; tkRender(); }); };
+
+// Live trades: add, never double count. A trade is the same trade when bot, account, exit time, profit, market and size all match.
+const tkKey=t=>[t.b,t.a,t.x!=null?t.x:t.d,t.p,t.i||'',t.s||'',t.c||''].join('|');
+function tkAddLive(got){
+  const have=new Map(); for(const t of TK.live){ const k=tkKey(t); have.set(k,(have.get(k)||0)+1); }
+  let added=0, dup=0; const msgs=[];
+  for(const g of got){ if(g.err){ msgs.push(g.name+': '+g.err); continue; }
+    const id=newId(), seen=new Map(); let n=0;
+    for(const t of g.f.trades){ const x={b:t.bot,a:t.acct||'',d:t.d,p:Math.round(t.p*100)/100,x:t.xt,i:t.ins,s:t.dir,c:t.c,m:miniEq(t),f:id};
+      const k=tkKey(x), c=(seen.get(k)||0)+1; seen.set(k,c);
+      if(c>(have.get(k)||0)){ TK.live.push(x); have.set(k,c); n++; } else dup++; }
+    TK.files.push({id,name:g.name,at:Date.now(),n}); added+=n; }
+  TK.files=TK.files.filter(f=>f.n>0||TK.live.some(t=>t.f===f.id));
+  tkSave();
+  const parts=[]; if(added||dup) parts.push(`${added} new trade${added===1?'':'s'} added`+(dup?`, ${dup} already there`:'')+'.');
+  tkMsg('tkLiveMsg',parts.concat(msgs).join(' '),msgs.length&&!added?'err':(added?'ok':''));
+}
+$('tkLiveFile').onchange=e=>{ const list=e.target.files; if(!list.length) return; tkMsg('tkLiveMsg','Reading…'); tkRead(list).then(got=>{ tkAddLive(got); e.target.value=''; tkRender(); }); };
+(function(){ const c=$('tkLiveCard');
+  c.addEventListener('dragover',e=>{ e.preventDefault(); c.classList.add('over'); });
+  c.addEventListener('dragleave',()=>c.classList.remove('over'));
+  c.addEventListener('drop',e=>{ e.preventDefault(); c.classList.remove('over'); const l=e.dataTransfer.files; if(l.length){ tkMsg('tkLiveMsg','Reading…'); tkRead(l).then(got=>{ tkAddLive(got); tkRender(); }); } }); })();
+$('tkManage').onclick=()=>{ const l=$('tkLiveList'); l.hidden=!l.hidden; $('tkManage').setAttribute('aria-expanded',String(!l.hidden)); tkRenderFiles(); };
+function tkRenderFiles(){ const l=$('tkLiveList'); if(l.hidden) return;
+  const rows=TK.files.map(f=>{ const n=TK.live.filter(t=>t.f===f.id).length; return `<div><span>${esc(f.name)} <span class="hint">· ${new Date(f.at).toLocaleDateString()} · ${n} trade${n===1?'':'s'}</span></span><button type="button" data-rm="${f.id}">Remove</button></div>`; });
+  l.innerHTML=rows.join('')+(TK.live.length?'<div><span class="hint">Remove every live trade and start the live record again.</span><button type="button" data-rm="*">Remove all</button></div>':''); }
+$('tkLiveList').addEventListener('click',e=>{ const b=e.target.closest('button[data-rm]'); if(!b) return;
+  if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='Confirm'; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=''; b.textContent=b.dataset.rm==='*'?'Remove all':'Remove'; } },3000); return; }
+  if(b.dataset.rm==='*'){ TK.live=[]; TK.files=[]; } else { TK.live=TK.live.filter(t=>t.f!==b.dataset.rm); TK.files=TK.files.filter(f=>f.id!==b.dataset.rm); }
+  tkSave(); tkMsg('tkLiveMsg','Removed.'); tkRender(); });
+
+// Settings on the page
+$('tkAcct').onchange=e=>{ TK.acct=e.target.value; TK.start=''; tkSave(); tkRender(); };
+$('tkStart').onchange=e=>{ TK.start=e.target.value; tkSave(); tkRender(); };
+const TK_IN={tkWatch:'watch',tkEdge:'edge',tkPull:'pull',tkMin:'min',tkTrials:'trials'};
+for(const [id,k] of Object.entries(TK_IN)) $(id).addEventListener('change',e=>{ const v=+e.target.value; if(v>0){ TK[k]=v; tkSave(); tkSchedule(); } else e.target.value=TK[k]; });
+$('tkResetLabels').onclick=()=>{ Object.assign(TK,TK_LABELS); tkSave(); tkRender(); };
+$('tkBotTable').addEventListener('change',e=>{ const el=e.target, b=el.dataset.bot; if(b==null) return;
+  if(el.dataset.k==='on'){ if(el.checked) delete TK.off[b]; else TK.off[b]=true; }
+  if(el.dataset.k==='match'){ TK.match[b]=el.value; }
+  if(el.dataset.k==='size'){ if(el.value===''||!(+el.value>0)) delete TK.size[b]; else TK.size[b]=+el.value; }
+  tkSave(); tkRender(); });
+$('tkBotTable').addEventListener('click',e=>{ if(e.target.closest('input,select,button,label')) return; const tr=e.target.closest('tr[data-view]'); if(!tr) return; tkView=tr.dataset.view; tkRenderCombo(); tkRenderBots(); $('tkCombo').scrollIntoView({behavior:'smooth',block:'nearest'}); });
+$('tkCombo').addEventListener('change',e=>{ if(e.target.id==='tkChartPick'){ tkView=e.target.value; tkRenderCombo(); tkRenderBots(); } });
+
+// ---------- the numbers ----------
+function tkRng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function tkAccounts(){ const m=new Map(); for(const t of TK.live) m.set(t.a,(m.get(t.a)||0)+1); return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]); }
+function tkBtFor(live){ if(!TK.bt) return null; const bots=Object.keys(TK.bt.bots);
+  if(TK.match[live]!=null) return TK.match[live]===''?null:(TK.bt.bots[TK.match[live]]?TK.match[live]:null);
+  if(TK.bt.bots[live]) return live; const n=normName(live); return bots.find(b=>normName(b)===n)||null; }
+// Replay a list of daily results in random order. For each checkpoint day: the range edges, the median, and where the live value sits.
+function tkCone(vals,cps,liveAt,T,seed){
+  const rnd=tkRng(seed), L=vals.length, H=cps[cps.length-1], arr=cps.map(()=>new Float64Array(T));
+  for(let t=0;t<T;t++){ let c=0,j=0; for(let i=1;i<=H;i++){ c+=vals[(rnd()*L)|0]; while(j<cps.length&&cps[j]===i){ arr[j][t]=c; j++; } } }
+  const q=(a,p)=>a[Math.min(T-1,Math.max(0,Math.floor(p/100*T)))];
+  return cps.map((cp,j)=>{ const a=arr[j]; a.sort(); const r={cp,lo:q(a,TK.edge),wl:q(a,TK.watch),med:q(a,50),wh:q(a,100-TK.watch),hi:q(a,100-TK.edge)};
+    const x=liveAt[cp]; if(x!=null){ let lo=0,hi=T; while(lo<hi){ const m=(lo+hi)>>1; if(a[m]<x) lo=m+1; else hi=m; } let k=lo; while(k<T&&a[k]===x) k++; r.pct=(lo+k)/2/T*100; }
+    return r; }); }
+function tkStatus(pct,n){ if(pct==null) return 'early'; if(n<TK.min) return 'early'; if(pct<TK.edge) return 'below'; if(pct<TK.watch) return 'watch'; if(pct>100-TK.edge) return 'above'; return 'fine'; }
+
+function tkCompute(){
+  const out={ok:false};
+  const accts=tkAccounts(); if(TK.acct==null||!accts.includes(TK.acct)) TK.acct=accts[0]??'';
+  out.accts=accts;
+  const live=TK.live.filter(t=>t.a===TK.acct);
+  out.liveAll=live.length;
+  // live bots and their backtest match
+  const lb=new Map(); for(const t of live){ if(!lb.has(t.b)) lb.set(t.b,[]); lb.get(t.b).push(t); }
+  out.bots=[...lb.keys()].sort((a,b)=>a.localeCompare(b)).map(name=>({name,bt:tkBtFor(name),trades:lb.get(name)}));
+  if(!live.length) return out;
+  const first=Math.min(...live.map(t=>t.d)), last=Math.max(...live.map(t=>t.d));
+  out.first=first; out.last=last;
+  let start=TK.start?toDay(TK.start):first; if(start==null) start=first; out.start=start;
+  const days=[]; for(let d=start;d<=last;d++) if(isWk(d)) days.push(d);
+  out.days=days; const N=days.length; out.N=N;
+  out.before=live.filter(t=>t.d<start).length;
+  if(!TK.bt||!N) return out;
+  // size: backtest dollars scaled to the contracts traded live (minis, 10 micros = 1), unless set by hand
+  const idx=new Map(days.map((d,i)=>[d,i+1]));
+  for(const b of out.bots){ b.since=b.trades.filter(t=>t.d>=start);
+    if(!b.bt){ b.status='none'; continue; }
+    const B=TK.bt.bots[b.bt], lm=median(b.since.map(t=>t.m).filter(x=>x>0)), bm=median(B.m.filter(x=>x>0));
+    b.autoK=lm&&bm?Math.round(lm/bm*1000)/1000:1; b.sizeKnown=!!(lm&&bm); b.liveCt=lm; b.btCt=bm;
+    b.k=TK.size[b.bt]>0?TK.size[b.bt]:b.autoK;
+    b.on=!TK.off[b.bt]; }
+  const used=out.bots.filter(b=>b.bt&&b.on);
+  // daily backtest results per bot, every weekday between its first and last trade (0 on days it did not trade)
+  const daily=bt=>{ const B=TK.bt.bots[bt], m=new Map(); for(let i=0;i<B.d.length;i++) m.set(B.d[i],(m.get(B.d[i])||0)+B.p[i]); const lo=Math.min(...B.d), hi=Math.max(...B.d); return {m,lo,hi}; };
+  const series=[];
+  const cumOf=tr=>{ const c=new Array(N+1).fill(0); for(const t of tr){ const i=idx.get(t.d); if(i) c[i]+=t.p; } for(let i=1;i<=N;i++) c[i]+=c[i-1]; return c; };
+  const cntOf=tr=>{ const c=new Array(N+1).fill(0); for(const t of tr){ const i=idx.get(t.d); if(i) c[i]++; } for(let i=1;i<=N;i++) c[i]+=c[i-1]; return c; };
+  const D={}; for(const b of out.bots) if(b.bt&&!D[b.bt]) D[b.bt]=daily(b.bt);
+  for(const b of out.bots){ if(!b.bt) continue; const d=D[b.bt], vals=[]; for(let x=d.lo;x<=d.hi;x++) if(isWk(x)) vals.push((d.m.get(x)||0)*b.k);
+    b.vals=vals; b.cum=cumOf(b.since); b.cnt=cntOf(b.since); series.push(b); }
+  out.used=used;
+  if(used.length){ let lo=Math.max(...used.map(b=>D[b.bt].lo)), hi=Math.min(...used.map(b=>D[b.bt].hi)), wd=0; for(let x=lo;x<=hi;x++) if(isWk(x)) wd++;
+    if(wd<40){ lo=Math.min(...used.map(b=>D[b.bt].lo)); hi=Math.max(...used.map(b=>D[b.bt].hi)); }
+    const vals=[]; for(let x=lo;x<=hi;x++) if(isWk(x)) vals.push(used.reduce((s,b)=>s+(D[b.bt].m.get(x)||0)*b.k,0));
+    const tr=used.flatMap(b=>b.since);
+    out.combo={name:'combo',vals,cum:cumOf(tr),cnt:cntOf(tr),since:tr,btFrom:lo,btTo:hi}; series.push(out.combo); }
+  // checkpoints: the end of each live week, today, and enough points to draw the chart a little past today
+  const weeks=[]; for(let i=0;i<N;i++){ const d=days[i]; if(i===N-1||monOf(days[i+1])!==monOf(d)) weeks.push({mon:monOf(d),i:i+1}); }
+  out.weeks=weeks;
+  const H=Math.max(20,Math.ceil(N*1.25)), step=Math.max(1,Math.ceil(H/80)), cps=new Set(weeks.map(w=>w.i)); cps.add(N);
+  for(let i=step;i<=H;i+=step) cps.add(i); cps.add(H); out.H=H;
+  const cpl=[...cps].sort((a,b)=>a-b);
+  let seed=7;
+  for(const s of series){ if(!s.vals.length){ s.cone=null; continue; } const at={}; for(const w of weeks) at[w.i]=s.cum[w.i]; at[N]=s.cum[N];
+    s.cone=tkCone(s.vals,cpl,at,Math.min(20000,Math.max(500,+TK.trials||5000)),seed++);
+    const byCp=new Map(s.cone.map(r=>[r.cp,r])); s.now=byCp.get(N);
+    s.hist=weeks.map(w=>{ const r=byCp.get(w.i); return {mon:w.mon,i:w.i,pct:r.pct,n:s.cnt[w.i],st:tkStatus(r.pct,s.cnt[w.i]),lo:r.lo,hi:r.hi}; });
+    let run=0; for(let k=s.hist.length-1;k>=0&&s.hist[k].st==='below';k--) run++; s.belowRun=run;
+    s.status=tkStatus(s.now.pct,s.cnt[N]); if(s.status==='below'&&run>=TK.pull) s.status='pull'; }
+  for(const b of out.bots) if(b.bt&&!b.on) b.status='off';
+  // profit factor and win rate: live vs backtest
+  const pf=a=>{ let g=0,l=0; for(const x of a){ if(x>0) g+=x; else l-=x; } return l>0?g/l:(g>0?Infinity:null); };
+  const wr=a=>a.length?a.filter(x=>x>0).length/a.length*100:null;
+  for(const b of out.bots){ const lp=(b.since||[]).map(t=>t.p); b.lpf=pf(lp); b.lwr=wr(lp); b.pnl=lp.reduce((s,x)=>s+x,0);
+    if(b.bt){ const B=TK.bt.bots[b.bt].p; b.bpf=pf(B); b.bwr=wr(B); } }
+  // weekly P&L of the combo
+  if(out.combo){ out.wpnl=weeks.map((w,k)=>({mon:w.mon,p:out.combo.cum[w.i]-(k?out.combo.cum[weeks[k-1].i]:0)}));
+    let r=0; for(let k=out.wpnl.length-1;k>=0&&out.wpnl[k].p<0;k--) r++; out.redRun=r; }
+  out.ok=!!out.combo&&!!out.combo.cone; return out;
+}
+
+// ---------- drawing ----------
+const fmtPf=x=>x==null?'—':x===Infinity?'no losses':x.toFixed(2);
+function tkChart(s,N,H,days){
+  const W=640,Ht=268,L=70,R=10,T=12,B=34, cone=s.cone;
+  let ymin=0,ymax=0; for(const r of cone){ ymin=Math.min(ymin,r.lo); ymax=Math.max(ymax,r.hi); } for(let i=0;i<=N;i++){ ymin=Math.min(ymin,s.cum[i]); ymax=Math.max(ymax,s.cum[i]); }
+  const span=(ymax-ymin)||1, mag=Math.pow(10,Math.floor(Math.log10(span/4))), stp=[1,2,2.5,5,10].map(k=>k*mag).find(k=>span/k<=5)||mag*10;
+  ymin=Math.floor(ymin/stp)*stp; ymax=Math.ceil(ymax/stp)*stp;
+  const X=i=>L+(W-L-R)*i/H, Y=v=>T+(Ht-T-B)*(1-(v-ymin)/(ymax-ymin)), f=v=>v.toFixed(1);
+  const pts=[{cp:0,lo:0,wl:0,med:0,wh:0,hi:0}].concat(cone);
+  const band=(a,b)=>pts.map(r=>f(X(r.cp))+','+f(Y(r[a]))).join(' ')+' '+pts.slice().reverse().map(r=>f(X(r.cp))+','+f(Y(r[b]))).join(' ');
+  let g='';
+  for(let v=ymin;v<=ymax+1e-9;v+=stp){ g+=`<line class="${Math.abs(v)<1e-9?'zero':'grid'}" x1="${L}" x2="${W-R}" y1="${f(Y(v))}" y2="${f(Y(v))}"/><text x="${L-6}" y="${f(Y(v)+4)}" text-anchor="end">${money(v,true)}</text>`; }
+  const xt=[]; const xs=Math.max(1,Math.ceil(H/6/5)*5); for(let i=0;i<=H;i+=xs) xt.push(i);
+  for(const i of xt) g+=`<text x="${f(X(i))}" y="${Ht-B+16}" text-anchor="middle">${i}</text>`;
+  g+=`<text x="${W-R}" y="${Ht-4}" text-anchor="end">trading days since the start</text>`;
+  const live=[]; for(let i=0;i<=N;i++) live.push(f(X(i))+','+f(Y(s.cum[i])));
+  const c=TK_ST[s.status][1], dot=c==='good'?'var(--good)':c==='warn'?'var(--warn)':c==='mute'?'var(--muted)':'var(--bad)';
+  const lbl=s===tkRes.combo?'Combo':s.name;
+  return `<svg class="tk-chart" viewBox="0 0 ${W} ${Ht}" role="img" aria-label="${esc(lbl)}: live result ${money(s.cum[N],true)} after ${N} trading days, ${s.now.pct!=null?ord(s.now.pct)+' percentile':'no verdict yet'} of the backtest range">${g}
+    <polygon class="b1" points="${band('hi','lo')}"/><polygon class="b2" points="${band('wh','wl')}"/>
+    <polyline class="med" points="${pts.map(r=>f(X(r.cp))+','+f(Y(r.med))).join(' ')}"/>
+    <line class="now" x1="${f(X(N))}" x2="${f(X(N))}" y1="${T}" y2="${Ht-B}"/>
+    <polyline class="live" points="${live.join(' ')}"/><circle cx="${f(X(N))}" cy="${f(Y(s.cum[N]))}" r="5" fill="${dot}"/></svg>`;
+}
+const TK_SAY={
+  fine:(s,R)=>['Inside the normal range',`A normal stretch for this ${R}. The backtest had plenty of runs like this one.`],
+  above:(s,R)=>['Above the normal range',`Better than ${100-TK.edge} in 100 backtest runs at this point.`],
+  watch:(s,R)=>['Watch',`In the bottom ${TK.watch}% of what the backtest expected. Still inside the range; check again next week.`],
+  below:(s,R)=>['Below the normal range',`Fewer than ${TK.edge} in 100 backtest runs did this badly by now. Check the bot table below to see which bot is behind it.`],
+  pull:(s,R)=>['Consider pulling',`Below the normal range for ${s.belowRun} weekly checks in a row. The backtest rarely does that.`],
+  early:(s,R)=>['Too early to judge',`Only ${s.cnt[s.cnt.length-1]} live trade${s.cnt[s.cnt.length-1]===1?'':'s'} so far. The range is shown, but give it at least ${TK.min} trades.`]
+};
+function tkRenderCombo(){
+  const el=$('tkCombo'), r=tkRes;
+  if(!r||!r.ok){ let t,m;
+    if(!TK.bt&&!TK.live.length){ t='Add your backtest and live trades'; m='Step 1 sets what normal looks like for each bot. Step 2 is what really happened. The tracker then shows whether live trading is still inside the backtest range.'; }
+    else if(!TK.bt){ t='Add your backtest trades'; m='Live trades are in. Add the backtest trades for the same bots in step 1.'; }
+    else if(!TK.live.length){ t='Add your live trades'; m='The backtest is in. Add an export of your live trades in step 2.'; }
+    else if(!r||!r.N){ t='No live trading days yet'; m='The start date in step 3 is after your last live trade.'; }
+    else if(!r.bots.some(b=>b.bt)){ t='No live bot matches a backtest bot'; m='Pick the matching backtest bot for each live bot in the table below.'; }
+    else { t='No bots are switched on'; m='Tick at least one bot in the table below.'; }
+    el.innerHTML=`<div class="tk-empty" style="flex:1"><strong>${t}</strong>${m}</div>`; return; }
+  const s=tkView==='combo'?r.combo:(r.bots.find(b=>b.name===tkView&&b.cone)||r.combo); if(s===r.combo) tkView='combo';
+  const C=r.combo, [h,say]=TK_SAY[C.status](C,'combo'), st=TK_ST[C.status], N=r.N;
+  const wk=(r.wpnl||[]).slice(-8).map(w=>`<span class="wk ${w.p<0?'s-bad':'s-good'}">${shortDay(w.mon)} ${money(w.p,true)}</span>`).join('');
+  const opts=[`<option value="combo">Combo (${r.used.length} bot${r.used.length===1?'':'s'})</option>`].concat(r.bots.filter(b=>b.cone).map(b=>`<option value="${esc(b.name)}" ${b===s?'selected':''}>${esc(b.name)}</option>`)).join('');
+  el.innerHTML=`<div class="tk-vleft">
+      <h2>Combo overall</h2>
+      <span class="tk-badge s-${st[1]}">${h}</span>
+      <p class="tk-say">${say}</p>${(()=>{ const f=r.bots.filter(b=>b.bt&&b.on&&['watch','below','pull'].includes(b.status)); return f.length?`<p style="margin:0;font-size:.92rem">${f.length===1?'One bot needs':'Bots that need'} a look: ${f.map(b=>`<b>${esc(b.name)}</b> (${TK_ST[b.status][0].toLowerCase()})`).join(', ')}.</p>`:''; })()}
+      <div class="tk-tiles">
+        <div><span>Live since ${shortDay(r.start)}</span><b class="${C.cum[N]<0?'neg':'pos'}">${money(C.cum[N],true)}</b></div>
+        <div><span>Where that sits</span><b>${C.now.pct!=null?ord(C.now.pct)+' percentile':'—'}</b></div>
+        <div><span>Normal range, day ${N}</span><b style="font-size:.92rem">${money(C.now.lo,true)} to ${money(C.now.hi,true)}</b></div>
+        <div><span>Red weeks in a row</span><b>${r.redRun}</b></div>
+      </div>
+      <div class="tk-weeks"><span class="hint">Weeks:</span>${wk}</div>
+      <p class="hint" style="margin:0">${C.since.length} live trade${C.since.length===1?'':'s'} over ${N} trading day${N===1?'':'s'}, ${shortDay(r.start)} to ${shortDay(r.last)}.${r.before?` ${r.before} trade${r.before===1?'':'s'} before the start date ${r.before===1?'is':'are'} left out.`:''}</p>
+    </div>
+    <figure class="tk-vright" style="margin:0">
+      <div class="tk-chartbar"><label class="hint" style="display:flex;gap:6px;align-items:center">Chart <select id="tkChartPick" aria-label="Chart">${opts}</select></label>
+      <figcaption class="tk-legend"><span><i class="b1" style="background:var(--accent-soft)"></i>normal range (${ord(TK.edge)}–${ord(100-TK.edge)})</span><span><i style="background:color-mix(in srgb,var(--accent) 22%,var(--surface))"></i>middle half</span><span><i class="med"></i>backtest median</span><span><i class="live"></i>live</span></figcaption></div>
+      ${tkChart(s,N,r.H,r.days)}
+      ${s!==C?`<p class="hint" style="margin:0">${esc(s.name)}: ${TK_ST[s.status][0].toLowerCase()}, ${s.now.pct!=null?ord(s.now.pct)+' percentile':'no verdict yet'} after ${s.cnt[N]} live trade${s.cnt[N]===1?'':'s'}.</p>`:''}
+    </figure>`;
+  $('tkChartPick').value=s===C?'combo':s.name;
+}
+function tkRenderBots(){
+  const r=tkRes, p=$('tkBotsPanel'); p.hidden=!r||!r.bots||!r.bots.length||!TK.bt; if(p.hidden) return;
+  const btNames=Object.keys(TK.bt.bots).sort((a,b)=>a.localeCompare(b));
+  const rows=r.bots.map(b=>{ const n=esc(b.name), st=b.status||'early', cls=TK_ST[st][1];
+    const sel=`<select data-bot="${n}" data-k="match" aria-label="Backtest bot for ${n}"><option value="">No match</option>${btNames.map(x=>`<option value="${esc(x)}" ${x===b.bt?'selected':''}>${esc(x)}</option>`).join('')}</select>`;
+    if(!b.bt) return `<tr><td class="name">${n}</td><td class="st">${tkPill('none')}</td><td></td><td>${(b.since||b.trades).length}</td><td class="${b.pnl<0?'neg':'pos'}">${money(b.pnl,true)}</td><td colspan="3" style="text-align:left;font-family:var(--sans);white-space:normal">Which backtest bot is this? ${sel}</td><td class="adv"></td><td class="adv"></td></tr>`;
+    const on=!TK.off[b.bt], has=b.cone&&b.now;
+    const pct=has&&b.now.pct!=null&&st!=='early'?b.now.pct:null;
+    return `<tr data-view="${n}" class="${tkView===b.name?'sel':''}"><td class="name">${n}${b.bt!==b.name?`<span class="hint" style="display:block;font-weight:400">backtest: ${esc(b.bt)}</span>`:''}</td>
+      <td class="st">${tkPill(st)}</td>
+      <td><input type="checkbox" data-bot="${esc(b.bt)}" data-k="on" ${on?'checked':''} aria-label="Use ${n} in the combo"></td>
+      <td>${b.since.length}</td><td class="${b.pnl<0?'neg':'pos'}">${money(b.pnl,true)}</td>
+      <td>${has?money(b.now.lo,true)+' to '+money(b.now.hi,true):'—'}</td>
+      <td><div class="tk-pbar"><span class="tr"><i class="${cls}" style="width:${pct==null?0:Math.max(2,pct)}%"></i></span><span>${pct==null?'—':ord(pct)}</span></div></td>
+      <td>${fmtPf(b.lpf)} vs ${fmtPf(b.bpf)}</td>
+      <td class="adv">${b.lwr==null?'—':Math.round(b.lwr)+'%'} vs ${Math.round(b.bwr)}%</td>
+      <td class="adv"><input type="number" step="0.1" min="0.01" data-bot="${esc(b.bt)}" data-k="size" value="${TK.size[b.bt]>0?TK.size[b.bt]:''}" placeholder="${b.autoK}" aria-label="Size of ${n} against its backtest"></td></tr>`; });
+  $('tkBotTable').innerHTML=`<thead><tr><th>Bot</th><th style="text-align:left">Status</th><th>Use</th><th>Live trades</th><th>Live P&amp;L</th><th>Normal range now</th><th>Where it sits</th><th>Profit factor live vs backtest</th><th class="adv">Win rate live vs backtest</th><th class="adv">Size vs backtest</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+  const scaled=r.bots.filter(b=>b.bt&&b.k!==1&&b.k);
+  $('tkBotNote').textContent=`Bots with fewer than ${TK.min} live trades show a range but no verdict. `+
+    (scaled.length?'Backtest scaled to your live size: '+scaled.map(b=>`${b.name} ×${b.k}`+(b.sizeKnown&&!(TK.size[b.bt]>0)?` (backtest ${b.btCt} → live ${b.liveCt} contract${b.liveCt===1?'':'s'}, micros as tenths)`:'')).join(', ')+'. ':'')+
+    'Size is matched from the contracts columns when both files have them; set it by hand under advanced options.';
+}
+function tkRenderLabels(){
+  $('tkLabels').innerHTML=[['fine',`at or above the ${ord(TK.watch)} percentile of the backtest range`],['watch',`between the ${ord(TK.edge)} and ${ord(TK.watch)} percentile: on the low side, still normal`],['below',`under the ${ord(TK.edge)} percentile: fewer than ${TK.edge} in 100 backtest runs were this bad`],['pull',`below the range for ${TK.pull} weekly check${TK.pull===1?'':'s'} in a row`],['above',`over the ${ord(100-TK.edge)} percentile`],['early',`fewer than ${TK.min} live trades so far`]]
+    .map(([s,t])=>`<div>${tkPill(s)}<span>${t}</span></div>`).join('');
+  for(const [id,k] of Object.entries(TK_IN)) if(document.activeElement!==$(id)) $(id).value=TK[k];
+}
+function tkRenderHist(){
+  const r=tkRes, el=$('tkHist'); $('tkHistCsv').disabled=!(r&&r.ok);
+  if(!r||!r.ok){ el.innerHTML='<p class="hint">Your weekly checks appear here once live and backtest trades are in.</p>'; return; }
+  const bots=r.bots.filter(b=>b.cone&&b.hist);
+  const cell=h=>h?`<td><span class="tk-pill s-${TK_ST[h.st][1]}">${h.st==='early'?'early':ord(h.pct)}</span></td>`:'<td>—</td>';
+  el.innerHTML=`<table class="tk-hist"><thead><tr><th>Week of</th><th>Combo P&amp;L</th><th>Combo</th>${bots.map(b=>`<th>${esc(b.name)}</th>`).join('')}</tr></thead><tbody>${r.weeks.map((w,k)=>({w,k})).reverse().map(({w,k})=>`<tr><td>${shortDay(w.mon)}</td><td class="${r.wpnl[k].p<0?'neg':'pos'}">${money(r.wpnl[k].p,true)}</td>${cell(r.combo.hist[k])}${bots.map(b=>cell(b.hist[k])).join('')}</tr>`).join('')}</tbody></table><p class="hint">Each week shows where the live result since the start sat in the backtest range at the end of that week.</p>`;
+}
+function tkRender(){
+  tkRes=tkCompute();
+  const bt=TK.bt, nb=bt?Object.keys(bt.bots).length:0, nt=bt?Object.values(bt.bots).reduce((s,b)=>s+b.d.length,0):0;
+  if(bt){ const all=Object.values(bt.bots).flatMap(b=>[Math.min(...b.d),Math.max(...b.d)]); $('tkBtState').textContent=`${nb} bot${nb===1?'':'s'} · ${nt.toLocaleString()} trades · ${shortDay(Math.min(...all))} ${new Date(Math.min(...all)*DAY).getUTCFullYear()} to ${shortDay(Math.max(...all))} ${new Date(Math.max(...all)*DAY).getUTCFullYear()}`; $('tkBtState').className='tk-state ok'; $('tkBtState').title=bt.name; }
+  else { $('tkBtState').textContent='None yet'; $('tkBtState').className='tk-state'; }
+  $('tkUseSim').hidden=!allTrades.length; $('tkBtBtn').textContent=bt?'Change backtest files':'Choose backtest files';
+  if(TK.live.length){ const ds=TK.live.map(t=>t.d); const wk=new Set(TK.live.map(t=>monOf(t.d))).size; $('tkLiveState').textContent=`${TK.live.length.toLocaleString()} trade${TK.live.length===1?'':'s'} · ${wk} week${wk===1?'':'s'} · ${shortDay(Math.min(...ds))} to ${shortDay(Math.max(...ds))}`; $('tkLiveState').className='tk-state ok'; }
+  else { $('tkLiveState').textContent='None yet'; $('tkLiveState').className='tk-state'; }
+  $('tkManage').hidden=!TK.live.length; if(!TK.live.length){ $('tkLiveList').hidden=true; } tkRenderFiles();
+  const ac=tkRes.accts||[]; $('tkAcctWrap').hidden=ac.length<2;
+  $('tkAcct').innerHTML=ac.map(a=>`<option value="${esc(a)}">${a?esc(a):'(no account column)'}</option>`).join(''); $('tkAcct').value=TK.acct??'';
+  $('tkStart').value=TK.start||(tkRes.first!=null?fmtDay(tkRes.first):'');
+  tkRenderCombo(); tkRenderBots(); tkRenderLabels(); tkRenderHist();
+  if(!tkStoreOk) tkMsg('tkSaveMsg','This browser is not keeping the tracker (storage is blocked or full). Use "Save my tracker" to keep a copy.','err');
+}
+function tkSchedule(){ clearTimeout(tkTimer); tkTimer=setTimeout(tkRender,120); }
+
+// Backup file
+$('tkSaveFile').onclick=async()=>{ tkMsg('tkSaveMsg','Preparing…'); const m=await downloadText('prop-tracker-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({app:'prop-challenge-tracker',savedAt:new Date().toISOString(),tracker:TK}),'application/json');
+  tkMsg('tkSaveMsg',/started/.test(m)?'Saved. Keep the file somewhere safe and open it here any time.':m.replace(' Use "Copy for Excel" instead.',''),/started/.test(m)?'ok':'err'); };
+$('tkOpenFile').onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader();
+  rd.onload=()=>{ try{ const j=JSON.parse(rd.result); if(!j||j.app!=='prop-challenge-tracker'||!j.tracker||j.tracker.v!==1) throw 0;
+      TK=Object.assign(tkBlank(),j.tracker); tkSave(); tkView='combo'; tkMsg('tkSaveMsg',`Opened your tracker saved ${new Date(j.savedAt).toLocaleDateString()}.`,'ok'); tkRender(); }
+    catch(err){ tkMsg('tkSaveMsg','That file is not a saved tracker. Choose a file made with "Save my tracker".','err'); } e.target.value=''; };
+  rd.readAsText(file); };
+$('tkReset').onclick=e=>{ const b=e.currentTarget;
+  if(b.dataset.armed!=='1'){ b.dataset.armed='1'; b.textContent='Click again to clear everything'; setTimeout(()=>{ if(b.isConnected){ b.dataset.armed=''; b.textContent='Start over'; } },4000); return; }
+  b.dataset.armed=''; b.textContent='Start over'; TK=tkBlank(); tkSave(); tkView='combo'; tkMsg('tkSaveMsg','Cleared. Your saved backup files are not affected.'); tkMsg('tkBtMsg',''); tkMsg('tkLiveMsg',''); tkRender(); };
+$('tkHistCsv').onclick=async()=>{ const r=tkRes; if(!r||!r.ok) return; const bots=r.bots.filter(b=>b.cone&&b.hist);
+  const L=[['week_of','combo_pnl','combo_percentile','combo_status',...bots.flatMap(b=>[b.name+' percentile',b.name+' status'])]];
+  r.weeks.forEach((w,k)=>L.push([fmtDay(w.mon),Math.round(r.wpnl[k].p),Math.round(r.combo.hist[k].pct),TK_ST[r.combo.hist[k].st][0],...bots.flatMap(b=>[Math.round(b.hist[k].pct),TK_ST[b.hist[k].st][0]])]));
+  const m=await downloadText('live-tracker-weeks.csv',L.map(x=>x.map(csvEsc).join(',')).join('\r\n')); tkMsg('tkSaveMsg',m,/started/.test(m)?'':'err'); };
+
+// Page switch: Simulator or Live tracker (#tracker in the address opens the tracker directly)
+function setPage(p,push){ const tv=p==='track'; document.querySelector('.wrap').classList.toggle('tv',tv); $('trackerPage').hidden=!tv;
+  document.querySelectorAll('#pageNav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===p)));
+  $('pageSub').textContent=tv?'See whether your live trades are still inside the range your backtest says is normal, for the combo and each bot. Everything stays in this browser; your trades are never uploaded.':'Check whether your bots or your strategy are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.';
+  if(push){ try{ history.replaceState(null,'',tv?'#tracker':location.pathname+location.search); }catch(e){} }
+  if(tv) tkRender(); }
+document.querySelectorAll('#pageNav button').forEach(b=>b.onclick=()=>setPage(b.dataset.page,true));
+window.addEventListener('hashchange',()=>setPage(location.hash==='#tracker'?'track':'sim',false));
+setPage(location.hash==='#tracker'?'track':'sim',false);
 
 fillForm();
 renderSaved();
