@@ -593,10 +593,12 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
         <h2 id="detailTitle">Start dates</h2>
         <div class="kv" id="detailKv"></div>
         <div id="detailTests"></div>
+        <details id="detailRuns" class="resdetails"><summary>Show each start date</summary>
         <div class="scroll"><table>
           <thead><tr><th>Start</th><th>Result</th><th>Ended</th><th>Trading days</th><th>Final balance</th><th>Min cushion</th></tr></thead>
           <tbody id="detailBody"></tbody>
         </table></div>
+        </details>
       </section>
 
       <section class="panel" id="savedPanel">
@@ -1865,9 +1867,8 @@ function showDetail(i){
   const r=lastResults[i]; if(!r) return;
   document.querySelectorAll('#resBody tr').forEach(tr=>tr.classList.toggle('sel',tr.dataset.i==String(i)));
   $('detailPanel').hidden=false; $('detailTitle').textContent='Start dates: '+r.bots.join(' + '); $('detailTitle').dataset.i=String(i);
-  const fails=r.seq.runs.filter(x=>x.res==='FAIL');
   const mrD=verdictText(r,curR)==='Viable'?[]:missReasons(r,curR);
-  $('detailKv').innerHTML=(mrD.length?`<span class="whynot" style="flex-basis:100%">Not viable because ${mrD.join('; ')}.</span>`:'')+`<span>Passes <b>${r.seq.pass}</b></span><span>Fails <b>${r.seq.fail}</b></span><span>Timeouts <b>${r.seq.timeout}</b></span><span>Worst day <b>${money(r.seq.worstDay)}</b></span>`+(r.seq.overDays!=null?`<span>Days over limit <b>${r.seq.overDays}</b></span>`:'')+(r.seq.worst5&&r.seq.worst5.length?`<span style="flex-basis:100%">Worst 5 days <b>${r.seq.worst5.map(x=>fmtDay(x.d)+' '+money(x.v)).join(' · ')}</b></span>`:'')+(fails.length?`<span>Fail starts <b>${fails.map(f=>fmtDay(f.start)).join(', ')}</b></span>`:'');
+  $('detailKv').innerHTML=(mrD.length?`<span class="whynot" style="flex-basis:100%">Not viable because ${mrD.join('; ')}.</span>`:'')+`<span>Passes <b>${r.seq.pass}</b></span><span>Fails <b>${r.seq.fail}</b></span><span>Timeouts <b>${r.seq.timeout}</b></span><span>Worst day <b>${money(r.seq.worstDay)}</b></span>`+(r.seq.overDays!=null?`<span>Days over limit <b>${r.seq.overDays}</b></span>`:'')+(r.seq.worst5&&r.seq.worst5.length?`<span style="flex-basis:100%">Worst 5 days <b>${r.seq.worst5.map(x=>fmtDay(x.d)+' '+money(x.v)).join(' · ')}</b></span>`:'');
   $('detailTests').innerHTML=(lastMeta&&frItems(r,lastMeta).length?`<div class="frbox"><b>Firm rules</b>${frList(r,lastMeta)}</div>`:'')+testsTable(r,curR);
   $('detailBody').innerHTML=r.seq.runs.map(x=>`<tr><td>${fmtDay(x.start)}</td><td><span class="pill ${x.res==='PASS'?'good':x.res==='FAIL'?'bad':'warn'}">${x.res==='FAIL'&&x.why?'FAIL · '+x.why:x.res}</span></td><td>${fmtDay(x.end)}</td><td>${x.n}</td><td>${money(x.bal)}</td><td>${money(x.minC)}</td></tr>`).join('');
 }
