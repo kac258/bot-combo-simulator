@@ -327,6 +327,17 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
 .tk-empty{padding:22px 12px;text-align:center;color:var(--muted)}
 .tk-empty strong{color:var(--ink);display:block;margin-bottom:4px;font-size:1rem}
 @media (max-width:600px){.tk-chart text{font-size:17px}}
+/* Folded rule sections */
+.fold>summary{cursor:pointer;list-style:none;font-weight:600;font-size:.9rem;padding:2px 0}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::before{content:"▸ ";color:var(--accent)}
+.fold[open]>summary::before{content:"▾ "}
+.foldbody{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.ctin{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono)}
+.bots td .ctin input[type=number]{width:64px}
+.rec-ct{font-size:.9rem;margin:0}
+.rec-ct b{font-family:var(--mono);font-weight:500}
+.pick-ct{font-size:.8rem;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -421,7 +432,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
         <p class="hint" id="ddHint">The floor trails the end-of-day high-water mark. With intraday dips on, any open loss that touches the floor fails the run: each trade's MAE column is how far it went against you, and trades open at the same time (from the entry and exit time columns) have their dips added together. Trades without an MAE use their closed loss. A pass whose cushion ever dipped below the cushion floor counts as a fail.</p>
       </fieldset>
       <fieldset>
-        <legend>Firm rules</legend>
+        <details class="fold"><summary>Firm rules</summary><div class="foldbody">
         <div class="row"><label for="consPct">Consistency: best day at most (% of profit, blank = none)</label><input type="number" id="consPct" min="1" max="100" step="5"></div>
         <div class="row"><label for="maxMinis">Max position (minis, 10 micros = 1; blank = no limit)</label><input type="number" id="maxMinis" min="0" step="1"></div>
         <div class="row"><label for="hedgeIn">Opposite trades in one account</label><select id="hedgeIn" style="font-family:var(--sans)"><option value="none">Allowed</option><option value="same">Banned in the same contract</option><option value="corr">Banned in the same or related markets</option></select></div>
@@ -436,26 +447,30 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
         <div class="row"><label for="tzOff">Times in my trade file are</label><select id="tzOff" style="font-family:var(--sans)"><option value="0">New York (ET)</option><option value="1">Chicago (CT)</option><option value="2">Denver (MT)</option><option value="3">Los Angeles (PT)</option></select></div>
         <div class="row"><label for="inactDays">Max days without a trade (blank = no check)</label><input type="number" id="inactDays" min="1" step="1"></div>
         <p class="hint">Consistency: the run only passes once the best single day is at most this share of the total profit, so it can take extra days. Max position and hedging are checked from the trades: hedging needs the instrument, long/short and entry and exit time columns (a NinjaTrader trade export has them all). Related markets are grouped as stock indexes, metals, energies, rates, currencies, grains and meats, and crypto. Combos that break a rule are flagged, and the recommendation avoids them when it can.</p>
+        </div></details>
       </fieldset>
       <fieldset>
-        <legend>Sizing</legend>
+        <details class="fold"><summary>Sizing</summary><div class="foldbody">
         <div class="row"><label for="autoSize">Size each bot to 1%</label><select id="autoSize" style="font-family:var(--sans)"><option value="auto">Automatic</option><option value="on">Always scale</option><option value="off">Use file as filed</option></select></div>
-        <p class="hint" id="sizeHint">Risk per trade % is set at the top of the page. The trades are treated as 1% risk, then multiplied by that number: 2 doubles every bot, 0.5 halves it. When the file has a contracts column, every trade is rounded to the nearest whole contract (never below 1), and the Bots table shows the contracts used. "Always scale" first resizes each bot so its worst loss equals 1% of the starting balance, which suits backtests run at any contract size. "Automatic" leaves a file alone when every bot's worst loss is already close to 1%.</p>
+        <p class="hint" id="sizeHint">Risk per trade % is set at the top of the page. The trades are treated as 1% risk, then multiplied by that number: 2 doubles every bot, 0.5 halves it. When the file has a contracts column, every trade is rounded to the nearest whole contract (never below 1), and the Bots table shows the contracts used. To fix a bot at a set number of contracts, type it in the Bots table; that bot then ignores the risk setting. Leave the box blank for automatic sizing. "Always scale" first resizes each bot so its worst loss equals 1% of the starting balance, which suits backtests run at any contract size. "Automatic" leaves a file alone when every bot's worst loss is already close to 1%.</p>
+        </div></details>
       </fieldset>
       <fieldset>
-        <legend>Sequential sim</legend>
+        <details class="fold"><summary>Sequential sim</summary><div class="foldbody">
         <div class="row"><label for="seqFrom">First start date</label><input type="date" id="seqFrom"></div>
         <div class="row"><label for="seqTo">Last start date</label><input type="date" id="seqTo"></div>
         <div class="row"><label for="step">Days between starts</label><input type="number" id="step" min="1"></div>
                 <p class="hint" id="startCount"></p>
         <div class="btns"><button type="button" id="fitDates">Fit start dates to the file</button></div>
+        </div></details>
       </fieldset>
       <fieldset>
-        <legend>Monte Carlo</legend>
+        <details class="fold"><summary>Monte Carlo</summary><div class="foldbody">
         <div class="row"><label for="mcTrials">Trials</label><input type="number" id="mcTrials" step="1000" min="100"></div>
         <div class="row"><label for="mcHorizon">Horizon (trading days)</label><input type="number" id="mcHorizon" step="10"></div>
         <div class="row"><label for="autoHorizon">Auto horizon (200 at 2%+, 300 below)</label><select id="autoHorizon"><option value="1">On</option><option value="0">Off</option></select></div>
         <div class="row"><label for="seed">Random seed</label><input type="number" id="seed"></div>
+        </div></details>
       </fieldset>
       <fieldset>
         <legend>Viability tests (optional)</legend>
@@ -473,10 +488,11 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
         </div>
       </fieldset>
       <fieldset>
-        <legend>Data window</legend>
+        <details class="fold"><summary>Data window</summary><div class="foldbody">
         <div class="row"><label for="dataFrom">Use trades from</label><input type="date" id="dataFrom"></div>
         <div class="row"><label for="dataTo">Use trades to</label><input type="date" id="dataTo"></div>
         <p class="hint">Leave blank to use the whole file. Applies to both sims.</p>
+        </div></details>
       </fieldset>
       <fieldset>
         <legend>Optimizer</legend>
@@ -1294,7 +1310,7 @@ function qEngine(){ if(!QE) QE=new Function('const self={};'+$('engineSrc').text
   ['floor','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','scaleTiers','mplPct','flatBy','tzOff','inactDays'].forEach(id=>{ const r=$(id)&&$(id).closest('.row'); if(r) r.classList.add('fileonly'); });
   const fh=$('consPct').closest('fieldset').querySelector('p.hint'); if(fh) fh.classList.add('fileonly');
   ['ddHint','vbox'].forEach(id=>$(id)&&$(id).classList.add('fileonly'));
-  document.querySelectorAll('#rules fieldset').forEach(fs=>{ const l=fs.querySelector('legend'); if(l&&/^(Sizing|Sequential|Monte|Viability|Data window|Optimizer)/.test(l.textContent.trim())) fs.classList.add('fileonly'); });
+  document.querySelectorAll('#rules fieldset').forEach(fs=>{ const l=fs.querySelector('legend,.fold>summary'); if(l&&/^(Sizing|Sequential|Monte|Viability|Data window|Optimizer)/.test(l.textContent.trim())) fs.classList.add('fileonly'); });
 })();
 function applyView(){ const qv=settings.view==='quick', w=document.querySelector('.wrap'); w.classList.toggle('qv',qv);
   document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===(qv?'quick':'file'))));
@@ -1606,16 +1622,23 @@ $('fitDates').onclick=()=>{ fitDates(); setStatus('Start dates set to fit this f
 
 // Multiplier on one trade's P&L at a risk %: 1% sizing x risk, rounded to whole contracts when the file has a
 // contracts column (never below 1 contract). Without contracts the multiplier stays as calculated.
-function tradeMult(t,risk){ const k=(normMap.get(t.bot)||1)*risk; if(!t.c) return k; return Math.max(1,Math.round(t.c*k))/t.c; }
+// A contract count typed for a bot replaces the risk-based sizing for that bot (files with a contracts column only).
+function ctSet(bot){ const v=+((settings.bots[bot]||{}).ct); return v>0?Math.round(v):null; }
+function usedCt(c,bot,risk){ const o=ctSet(bot); if(o) return o; return Math.max(1,Math.round(c*(normMap.get(bot)||1)*risk)); }
+function tradeMult(t,risk){ const k=(normMap.get(t.bot)||1)*risk; if(!t.c) return k; return usedCt(t.c,t.bot,risk)/t.c; }
+// Contracts each bot trades at the current settings, as text ("2 MES"), for the results
+function ctText(bot,risk){ const b=botStats.find(x=>x.bot===bot); if(!b||!b.c) return null; return usedCt(b.c,bot,risk)+(b.ins?' '+b.ins:' ct')+(ctSet(bot)?' (set)':''); }
+function ctMap(bots,risk){ const o={}; for(const b of bots){ const t=ctText(b,risk); if(t) o[b]=t; } return o; }
+function ctLine(bots,meta,cls){ const m=meta&&meta.cts; if(!m) return ''; const parts=bots.filter(b=>m[b]).map(b=>`${esc(b)} <b>${esc(m[b])}</b>`); return parts.length?`<p class="${cls}">Contracts: ${parts.join(' · ')}</p>`:''; }
 // me = position size in minis after sizing (10 micros = 1 mini); null without a contracts column.
 function trades(risk){ if(risk==null) risk=+settings.risk||0; return allTrades.map(t=>{ const k=tradeMult(t,risk);
-  return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt,hs:t.hs,fl:flatFlag(t),me:t.c?Math.max(1,Math.round(t.c*(normMap.get(t.bot)||1)*risk))*sizeOf(t.ins):null}; }); }
+  return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt,hs:t.hs,fl:flatFlag(t),me:t.c?usedCt(t.c,t.bot,risk)*sizeOf(t.ins):null}; }); }
 function useMae(){ return settings.intraday!=='0'; }
 function maeInfo(){ const n=allTrades.length, wm=allTrades.filter(t=>t.mae!=null).length, wt=allTrades.filter(t=>t.et!=null&&t.xt!=null).length; return {n,wm,wt}; }
 function computeBotStats(){
-  const m=new Map(); for(const t of allTrades){ const s=m.get(t.bot)||{bot:t.bot,n:0,total:0,worst:0,cs:new Map()}; s.n++; s.total+=t.p; if(t.p<s.worst) s.worst=t.p; if(t.c) s.cs.set(t.c,(s.cs.get(t.c)||0)+1); m.set(t.bot,s); }
+  const m=new Map(); for(const t of allTrades){ const s=m.get(t.bot)||{bot:t.bot,n:0,total:0,worst:0,cs:new Map(),is:new Map()}; s.n++; s.total+=t.p; if(t.p<s.worst) s.worst=t.p; if(t.c) s.cs.set(t.c,(s.cs.get(t.c)||0)+1); if(t.ins) s.is.set(t.ins,(s.is.get(t.ins)||0)+1); m.set(t.bot,s); }
   botStats=[...m.values()].sort((a,b)=>a.bot.localeCompare(b.bot));
-  for(const b of botStats){ let best=null,bn=0; for(const [c,k] of b.cs) if(k>bn){best=c;bn=k;} b.c=best; delete b.cs; }
+  for(const b of botStats){ let best=null,bn=0; for(const [c,k] of b.cs) if(k>bn){best=c;bn=k;} b.c=best; delete b.cs; let bi=null,bk=0; for(const [x,k] of b.is) if(k>bk){bi=x;bk=k;} b.ins=bi; delete b.is; }
   for(const b of botStats){ if(!settings.bots[b.bot]) settings.bots[b.bot]={}; const s=settings.bots[b.bot]; if(s.on==null) s.on=true; if(s.used==null) s.used=false; }
   save();
 }
@@ -1637,8 +1660,11 @@ function updateSizing(){
 // Sizing: after the 1% sizing above, every bot's P&L is multiplied by the risk % (2 = double, 0.5 = half)
 function eff(bot){ return effWith(settings,bot); }
 function effWith(S,bot){ return {mult:(+S.risk||0)}; }
-function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b.c?Math.max(1,Math.round(b.c*nf*m))/b.c:m*nf;
-  row.cells[4].textContent=b.c?`${b.c} → ${Math.max(1,Math.round(b.c*nf*m))} ct`:(sizeActive?'×'+nf.toFixed(2):'—');
+function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b.c?usedCt(b.c,b.bot,m)/b.c:m*nf;
+  if(b.c){ const auto=Math.max(1,Math.round(b.c*nf*m)), o=ctSet(b.bot), n=esc(b.bot);
+    if(!row.cells[4].querySelector('input')) row.cells[4].innerHTML=`<span class="ctin"><span>${b.c} →</span><input type="number" min="1" step="1" data-bot="${n}" data-k="ct" aria-label="Contracts for ${n} (blank = automatic)"><span>${esc(b.ins||'ct')}</span></span>`;
+    const inp=row.cells[4].querySelector('input'); inp.placeholder=auto; if(document.activeElement!==inp) inp.value=o||''; inp.title=o?'Set by you. Clear it to go back to automatic sizing ('+auto+').':'Automatic from your risk setting. Type a number to set it yourself.'; }
+  else row.cells[4].textContent=sizeActive?'×'+nf.toFixed(2):'—';
   row.cells[5].textContent=money(b.total*k,true); row.cells[5].className=b.total*k<0?'neg':'pos';
   row.cells[6].textContent=money(b.worst*k); row.cells[6].classList.add('neg'); }
 function renderBots(){ $('botsPanel').hidden=!botStats.length;
@@ -1690,6 +1716,7 @@ $('fileReport').addEventListener('click',e=>{ const b=e.target.closest('button[d
 $('clearFiles').onclick=()=>{ files=[]; afterFiles(false); $('fileInfo').textContent='Drop one or more CSV or Excel files here or choose them.'; };
 $('dlTemplate').onclick=async()=>{ const m=await downloadText('trades_template.csv','bot,exit_date,profit\r\nMyBot,2026-01-05,125.50\r\nMyBot,2026-01-06,-80.00\r\nOtherBot,2026-01-06,42.25\r\n'); setStatus(m); };
 $('botBody').addEventListener('input',e=>{ const el=e.target; if(!el.dataset.bot) return; const s=settings.bots[el.dataset.bot];
+  if(el.dataset.k==='ct'){ const v=Math.round(+el.value); if(el.value===''||!(v>0)) delete s.ct; else s.ct=v; save(); const i=botStats.findIndex(b=>b.bot===el.dataset.bot); if(i>=0) botCells($('botBody').rows[i],botStats[i]); return; }
   s[el.dataset.k]=el.checked; save(); if(el.dataset.k==='on') renderPf(); });
 $('allOn').onclick=()=>{ botStats.forEach(b=>settings.bots[b.bot].on=true); save(); renderBots(); renderPf(); };
 $('allOff').onclick=()=>{ botStats.forEach(b=>settings.bots[b.bot].on=false); save(); renderBots(); renderPf(); };
@@ -1753,7 +1780,7 @@ function run(mode,wantRec){
         const P=m.picks, ids=[...new Set([P.safest,P.fastest,P.balanced].concat(m.rec?[m.rec.idx]:[]))];
         const front=ids.map(i=>m.results[i]), rest=m.results.filter((_,i)=>!ids.includes(i)); m.results=[...front,...rest];
         const map=new Map(ids.map((id,k)=>[id,k])); ['safest','fastest','balanced'].forEach(k=>P[k]=map.get(P[k])); if(m.rec) m.rec.idx=map.get(m.rec.idx); }
-      lastResults=m.results; lastMeta={R,FR:FR&&Object.assign({},FR,{pairs:undefined}),settings:structuredClone(settings),file:$('fileName').textContent,at:Date.now(),mode,total:m.total||1,bots,picks:m.picks||null,rec:m.rec||null,used,norm:normNow,sizeActive}; viewingSaved=null; renderResults(); finish(); const secs=((performance.now()-t0)/1000).toFixed(1);
+      lastResults=m.results; lastMeta={R,FR:FR&&Object.assign({},FR,{pairs:undefined}),settings:structuredClone(settings),file:$('fileName').textContent,at:Date.now(),mode,total:m.total||1,bots,picks:m.picks||null,rec:m.rec||null,used,norm:normNow,sizeActive,cts:ctMap(bots,+settings.risk||0)}; viewingSaved=null; renderResults(); finish(); const secs=((performance.now()-t0)/1000).toFixed(1);
       setStatus((wantRec?(m.rec?`Done in ${secs}s. Tested ${m.total.toLocaleString()} combos.`:'No combo could be evaluated.'):mode==='combo'?`Done in ${secs}s.`:mode==='opt'?`Tested ${m.total.toLocaleString()} combos in ${secs}s. Monte Carlo ran on the top ${m.mcCount}.`
         :`Tested ${m.total.toLocaleString()} combos in ${secs}s. Monte Carlo ran on ${m.mcCount}. Top picks are shown above the results.`)+(mode==='combo'?'':note),1);
       lastMeta.recNote=note; if(wantRec&&m.rec) renderRec();
@@ -1825,7 +1852,7 @@ function renderRows(){
   const order=sortedIdx().slice(0,300);
   $('resBody').innerHTML=order.map(i=>{ const r=lastResults[i], s=r.seq, m=r.mc;
     const mr=verdictText(r,R)==='Viable'?[]:missReasons(r,R);
-    return `<tr class="click" data-i="${i}" tabindex="0"><td class="name">${r.bots.join(' + ')}</td><td ${mr.length?`title="Not viable because ${mr.join('; ').replace(/"/g,'&quot;')}"`:''}>${verdict(r,R)}</td><td class="whynot" style="text-align:left;min-width:130px">${missList(r,R).join(', ')||'—'}</td>
+    return `<tr class="click" data-i="${i}" tabindex="0"><td class="name">${r.bots.join(' + ')}${(()=>{ const c=lastMeta&&lastMeta.cts; const t=c?r.bots.filter(b=>c[b]).map(b=>c[b].replace(' (set)','')).join(' + '):''; return t?`<span class="hint" style="display:block;font-weight:400;font-family:var(--mono)">${esc(t)}</span>`:''; })()}</td><td ${mr.length?`title="Not viable because ${mr.join('; ').replace(/"/g,'&quot;')}"`:''}>${verdict(r,R)}</td><td class="whynot" style="text-align:left;min-width:130px">${missList(r,R).join(', ')||'—'}</td>
     <td>${seqRate(s,R)==null?'—':(seqRate(s,R)*100).toFixed(0)+'%'}</td><td class="${s.fail?'neg':''}">${s.fail}</td><td>${s.timeout}</td>
     <td>${s.medDays??'—'}</td><td>${money(s.minCushion)}</td><td class="neg">${money(s.worstDay)}${s.overDays?` <span class="hint">(${s.overDays}d over)</span>`:''}</td>
     <td>${m?m.pass.toFixed(1)+'%':'—'}</td><td>${m?m.fail.toFixed(1)+'%':'—'}</td><td>${m?m.timeout.toFixed(1)+'%':'—'}</td>
@@ -2105,6 +2132,7 @@ function renderRec(){
   const stat=(l,v,c)=>`<div${c?` class="${c}"`:''}><span>${l}</span><b>${v}</b></div>`;
   P.innerHTML=`<h2>${single?(ok?'Single bot result':'<span class="adv">Single bot, not viable</span><span class="simple-only">Single bot result</span>'):ok?'Recommended combo':'<span class="adv">Closest combo, not viable</span><span class="simple-only">Recommended combo</span>'}</h2>
     <div class="rec-combo">${r.bots.map(esc).join(' + ')} <span class="pill vp adv ${ok?'good':'bad'}">${ok?'Viable':'Not viable'}</span></div>
+    ${ctLine(r.bots,lastMeta,'rec-ct')}
     <p class="rec-why adv-only">${why}</p><p class="rec-why simple-only">${simpleWhy}</p>
     ${m.pass!=null?(()=>{ const c=m.pass>=70?'good':m.pass>=40?'warn':'bad', sy=m.pass>=70?'Likely to pass':m.pass>=40?'Could go either way':'Unlikely to pass', S=lastMeta.settings, F=PROP[S.firm], A=F&&F.accts[S.acct];
       return `<div class="qcv ${c}"><div class="qc-big"><b>${pc(m.pass)}</b><span>chance to pass</span></div><div class="qc-say"><strong>${sy}</strong>${F?`${esc(F.name)}, ${esc(A.name)}, $${+S.size/1000}k`:'Your custom rules'}, at ${risk}% risk per trade.</div></div>`; })():''}
@@ -2136,7 +2164,7 @@ function renderPicks(){
     return `<button type="button" class="pick" data-i="${i}"><span class="pick-label">${label}${same?` <span class="pill warn" style="text-transform:none;letter-spacing:0">same as ${same}</span>`:''}</span><span class="adv">${verdict(r,curR)}</span><span class="pick-why">${why}</span>
       ${(()=>{ const mr=verdictText(r,curR)==='Viable'?[]:missReasons(r,curR); return mr.length?`<span class="whynot adv">Not viable because ${mr.join('; ')}.</span>`:''; })()}
       ${(()=>{ const t=frShort(r,lastMeta); return t?`<span class="whynot">Breaks a firm rule: ${esc(t)}.</span>`:''; })()}
-      <strong class="pick-combo">${r.bots.join(' + ')}</strong>
+      <strong class="pick-combo">${r.bots.join(' + ')}</strong>${ctLine(r.bots,lastMeta,'pick-ct').replace(/^<p/,'<span').replace(/p>$/,'span>')}
       <dl><dt>Seq pass rate</dt><dd>${seqRate(s,curR)==null?'—':(seqRate(s,curR)*100).toFixed(0)+'%'}</dd>
       <dt>MC pass / fail</dt><dd>${m.pass!=null?m.pass.toFixed(1)+'% / '+m.fail.toFixed(1)+'%':'—'}</dd>
       <dt>Days, median / P90</dt><dd>${m.med??'—'} / ${m.p90??'—'}</dd>
