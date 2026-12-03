@@ -1,24 +1,25 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Bot Combo Simulator</title>
+<title>Prop Challenge Simulator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e6b63'/%3E%3Cpath d='M6 19l5.5-4 4 3 8-9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23.5' cy='9' r='2.4' fill='white'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: rules ledger on the left, bots + results on the right; stacks to one column on phones */
 :root{
-  --bg:#eef1f4; --surface:#ffffff; --sunk:#f6f8fa; --line:#d6dce3; --ink:#15202b; --muted:#5a6878;
-  --accent:#1f4fb8; --accent-ink:#ffffff; --accent-soft:#e3ebfa;
+  --bg:#f4f1eb; --surface:#fffdf9; --sunk:#f8f5ef; --line:#e2dcd1; --ink:#211d18; --muted:#6b6358;
+  --accent:#0e6b63; --accent-ink:#ffffff; --accent-soft:#dff0ec;
   --good:#1d7a45; --good-soft:#e2f2e8; --warn:#9a6512; --warn-soft:#f8eedb; --bad:#b3342a; --bad-soft:#f8e3e1;
   --sans:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f141a; --surface:#171e26; --sunk:#121820; --line:#2a3440; --ink:#e4e9ef; --muted:#93a1b1;
-  --accent:#6e9bff; --accent-ink:#0b1220; --accent-soft:#1b2a45;
+  --bg:#14120f; --surface:#1d1a16; --sunk:#181612; --line:#353028; --ink:#ede7dd; --muted:#a69c8e;
+  --accent:#4fc2b5; --accent-ink:#0a1614; --accent-soft:#16312d;
   --good:#5cc98a; --good-soft:#15301f; --warn:#e2b25c; --warn-soft:#33270f; --bad:#f0857a; --bad-soft:#3a1916; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0f141a; --surface:#171e26; --sunk:#121820; --line:#2a3440; --ink:#e4e9ef; --muted:#93a1b1;
-  --accent:#6e9bff; --accent-ink:#0b1220; --accent-soft:#1b2a45;
+  --bg:#14120f; --surface:#1d1a16; --sunk:#181612; --line:#353028; --ink:#ede7dd; --muted:#a69c8e;
+  --accent:#4fc2b5; --accent-ink:#0a1614; --accent-soft:#16312d;
   --good:#5cc98a; --good-soft:#15301f; --warn:#e2b25c; --warn-soft:#33270f; --bad:#f0857a; --bad-soft:#3a1916; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;
@@ -249,13 +250,24 @@ th .arrow{margin-left:4px;font-size:.65rem}
 .rec.notviable{background:var(--surface)}
 .rec .qcv{margin:2px 0}
 .empty,.empty strong{font-family:var(--sans)}
+a{color:var(--accent)}
+h1{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;flex:none}
+/* Numbered steps */
+h2.step{display:flex;align-items:center;gap:10px;font-size:1.05rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700}
+h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:.88rem;font-weight:700}
+.drop>h2.step{flex-basis:100%}
+#fileName:empty{display:none}
+/* Shorter assumptions */
+.assume details summary{font-size:.86rem;font-weight:600;color:var(--accent);margin-top:2px}
+.assume details[open] summary{margin-bottom:5px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div class="wrap">
   <header>
     <div>
-      <h1>Bot Combo Simulator</h1>
+      <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M6 22.5h20" stroke="var(--accent-ink)" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/><path d="M6 19l5.5-4 4 3 8-9" fill="none" stroke="var(--accent-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.5" cy="9" r="2.4" fill="var(--accent-ink)"/></svg>Prop Challenge Simulator</h1>
       <p class="sub">Check whether your bots or your strategy are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.</p>
     </div>
     <div class="modebar">
@@ -269,8 +281,9 @@ th .arrow{margin-left:4px;font-size:.65rem}
   </div>
 
   <div class="drop" id="drop">
+    <h2 class="step" data-n="1">Add your trades</h2>
     <div>
-      <strong id="fileName">1. Load your trades</strong>
+      <strong id="fileName"></strong>
       <span class="hint" id="fileInfo">Drop one or more CSV or Excel (.xlsx) files here or choose them. NinjaTrader trade exports work, and so does any file with a bot or strategy name, an exit date and a profit column.</span>
       <span class="hint" style="display:block">On a phone, open this page in Chrome or Safari to choose a file. The Claude phone app does not allow file picking.</span>
     </div>
@@ -290,14 +303,14 @@ th .arrow{margin-left:4px;font-size:.65rem}
   <div id="fileReport" hidden style="display:flex;flex-direction:column;gap:8px"></div>
 
   <section class="panel" id="quick">
-    <h2 id="quickH">2. Challenge rules</h2>
+    <h2 id="quickH" class="step" data-n="2">Pick your account</h2>
     <div class="quickrow">
       <div class="qf"><label for="pfFirm">Prop firm</label><select id="pfFirm"></select></div>
       <div class="qf" id="pfAcctWrap"><label for="pfAcct">Account</label><select id="pfAcct"></select></div>
       <div class="qf" id="pfSizeWrap"><label for="pfSize">Size</label><select id="pfSize"></select></div>
       <div class="qf fileonly"><label for="risk">Risk per trade (%)</label><input type="number" id="risk" step="0.25" min="0.1"></div>
-      <div class="qf fileonly"><label for="intraday">Intraday dips (MAE)</label><select id="intraday"><option value="1">Count against the floor</option><option value="0">Ignore, closed P&amp;L only</option></select></div>
-      <div class="qf fileonly"><label for="autoSizeQ">Sizing</label><select id="autoSizeQ"><option value="auto">Automatic</option><option value="on">Scale each bot to 1%</option><option value="off">Use file as filed</option></select></div>
+      <div class="qf fileonly adv"><label for="intraday">Intraday dips (MAE)</label><select id="intraday"><option value="1">Count against the floor</option><option value="0">Ignore, closed P&amp;L only</option></select></div>
+      <div class="qf fileonly adv"><label for="autoSizeQ">Sizing</label><select id="autoSizeQ"><option value="auto">Automatic</option><option value="on">Scale each bot to 1%</option><option value="off">Use file as filed</option></select></div>
     </div>
     <div class="chips" id="ruleSummary"></div>
     <div id="firmInfo" class="firminfo" hidden></div>
@@ -305,7 +318,7 @@ th .arrow{margin-left:4px;font-size:.65rem}
   </section>
 
   <section class="panel" id="qcPanel">
-    <h2>2. Your strategy's stats</h2>
+    <h2 class="step" data-n="2">Type your strategy's stats</h2>
     <p class="hint">Type the numbers from your backtest or trading journal, in dollars at the size you would trade on this account. The example numbers are only there to show how it works.</p>
     <div class="quickrow">
       <div class="qf"><label for="qWin">Win rate (%)</label><input type="number" id="qWin" min="0" max="100" step="1" inputmode="decimal"></div>
@@ -421,7 +434,7 @@ th .arrow{margin-left:4px;font-size:.65rem}
     <div class="col">
       <!-- BOTS -->
       <section class="panel" id="botsPanel" hidden>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>3. Bots</h2><div class="btns"><button type="button" id="allOn">Check all</button><button type="button" id="allOff">Uncheck all</button></div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="step" data-n="3">Choose your bots</h2><div class="btns"><button type="button" id="allOn">Check all</button><button type="button" id="allOff">Uncheck all</button></div></div>
         <p class="hint simple-only">Tick the bots you are willing to use. Also tick "Already running elsewhere" for bots on your other accounts at this firm, and the recommendation will avoid combos that overlap with them.</p>
         <div class="scroll"><table class="bots">
           <thead><tr><th>Bot</th><th>Use</th><th>Already running elsewhere</th><th class="adv">Trades</th><th>Contracts (file → used)</th><th>Total P&amp;L at this risk</th><th class="adv">Worst trade at this risk</th></tr></thead>
@@ -1091,7 +1104,11 @@ function ruleList(R,file){ const r=['a trailing drawdown of '+usd(R.dd)+' measur
   if(R.minDays!=null) r.push('at least '+R.minDays+' trading days');
   if(file){ if(R.scale) r.push('the scaling plan'); if(+settings.maxMinis>0) r.push('max position'); if(settings.hedgeIn!=='none'||settings.hedgeX!=='none') r.push('hedging'); if(+settings.microPct>0) r.push('microscalping'); if(+settings.mplPct>0) r.push('max loss on one position'); if(flatMin()!=null) r.push('flat-by time'); if(+settings.inactDays>0) r.push('inactivity'); }
   return r.join(', '); }
-function assumeBox(intro,items){ return `<div class="assume"><h3>Keep in mind: this is a simulation</h3><p>${intro}</p><ul>${items.map(x=>`<li>${x}</li>`).join('')}</ul></div>`; }
+let assumeOpen=false;
+document.addEventListener('toggle',e=>{ if(e.target.classList&&e.target.classList.contains('assume-more')) assumeOpen=e.target.open; },true);
+function assumeBox(intro,items,top){ top=top||[0,1,2]; const li=x=>`<li>${x}</li>`, first=top.map(i=>items[i]), rest=items.filter((_,i)=>!top.includes(i));
+  return `<div class="assume"><h3>Keep in mind: this is a simulation</h3><p>${intro}</p><ul>${first.map(li).join('')}</ul>`+
+    (rest.length?`<details class="assume-more"${assumeOpen?' open':''}><summary>Show all assumptions (${rest.length} more)</summary><ul>${rest.map(li).join('')}</ul></details>`:'')+'</div>'; }
 function qcAssumptions(S,R){
   const spread=S.spread===0?'every win is exactly your average win and every loss exactly your average loss':S.spread>=1?'wins and losses vary a lot around your averages (some much bigger, some much smaller)':'wins and losses vary around your averages, some bigger and some smaller';
   const items=[
@@ -1106,8 +1123,8 @@ function qcAssumptions(S,R){
     '<b>Rules not checked:</b> max position, scaling plan, hedging, news, trading hours, microscalping, inactivity and payout rules. These need real trades.',
     ...firmAssumeItems(),
     `<b>Random runs:</b> the pass chance comes from ${S.trials.toLocaleString('en-US')} simulated runs, so it can move by about 1% when you change anything.`,
-    '<b>Not a promise:</b> past results do not guarantee future ones. For a firmer answer, load your trade file in "Check my bots".'];
-  return assumeBox('These are the assumptions behind the numbers above.',items); }
+    '<b>Not a promise:</b> past results do not guarantee future ones. For a firmer answer, load your trade file under "I have a trade file".'];
+  return assumeBox('These are the assumptions behind the numbers above.',items,[0,1,8]); }
 function renderAssumptions(){ const el=$('assumePanel'); if(!el) return; const R=rulesForEngine(), risk=+settings.risk||1;
   const items=[
     '<b>Your trades are the future:</b> the results replay the trades in your file. Live trading can do worse than a backtest (fills, slippage, and rules tuned to past data).',
@@ -1122,7 +1139,7 @@ function renderAssumptions(){ const el=$('assumePanel'); if(!el) return; const R
     '<b>Rules not checked:</b> news rules, payout rules, and anything a firm judges case by case (such as high-frequency trading).',
     ...firmAssumeItems(),
     '<b>Not a promise:</b> past results do not guarantee future ones.'];
-  el.innerHTML=assumeBox('These are the assumptions behind every result on this page.',items); }
+  el.innerHTML=assumeBox('These are the assumptions behind every result on this page.',items,[0,1,9]); }
 
 // ---------- Quick check: pass chance from a few typed stats ----------
 // Simulates trading days from win rate, average win and loss and trades per day, then runs each one through the
@@ -1138,7 +1155,7 @@ function qEngine(){ if(!QE) QE=new Function('const self={};'+$('engineSrc').text
 })();
 function applyView(){ const qv=settings.view==='quick', w=document.querySelector('.wrap'); w.classList.toggle('qv',qv);
   document.querySelectorAll('#viewTabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===(qv?'quick':'file'))));
-  $('quickH').textContent=qv?'1. Challenge rules':'2. Challenge rules';
+  $('quickH').dataset.n=qv?'1':'2';
   for(const k of Q_FIELDS){ const el=$(k); if(el&&document.activeElement!==el) el.value=settings[k]??''; } }
 document.querySelectorAll('#viewTabs button').forEach(b=>b.onclick=()=>{ settings.view=b.dataset.view; applyView(); updateRuleSummary(); save(); if(settings.view==='quick') runQc(); });
 function onQcInput(e){ const el=e.target; if(!Q_FIELDS.includes(el.id)) return; settings[el.id]=el.type==='number'?(el.value===''?'':Number(el.value)):el.value; save(); scheduleQc(); }
@@ -1432,7 +1449,7 @@ function afterFiles(refitDates){
   if(ok){ const ds=allTrades.map(t=>t.d); $('fileName').textContent=files.length===1?files[0].name:`${files.length} files loaded`;
     $('fileInfo').textContent=`${allTrades.length.toLocaleString()} trades, ${botStats.length} bot${botStats.length===1?'':'s'}, ${fmtDay(Math.min(...ds))} to ${fmtDay(Math.max(...ds))}`; setStatus(''); }
   else if(files.length){ $('fileName').textContent='No trades could be read yet'; $('fileInfo').textContent='Choose the columns below so the trades can be read.'; }
-  else { $('fileName').textContent='1. Load your trades'; }
+  else { $('fileName').textContent=''; }
 }
 function fitDates(){
   if(!allTrades.length) return; const ds=allTrades.map(t=>t.d); const lo=Math.min(...ds), hi=Math.max(...ds);
@@ -2004,7 +2021,7 @@ let csvMeta=null; function lastMetaFor(){ return csvMeta||lastMeta; }
 const RES_HEAD=['Combo','Verdict','Tests missed','Seq passes','Start dates','Seq fails','Seq timeouts','Seq median days','Min cushion','Worst day','Days over worst-day limit','MC pass %','MC fail %','MC timeout %','MC median days','MC P90 days','MC P5 cushion','Firm rule issues'];
 function buildCSV(results,meta,name){
   const R=meta.R, s=meta.settings, L=[];
-  L.push(['Bot Combo Simulator results']); L.push(['Run',name]); L.push(['Run date',new Date(meta.at).toLocaleString()]); L.push(['Trades file',meta.file]);
+  L.push(['Prop Challenge Simulator results']); L.push(['Run',name]); L.push(['Run date',new Date(meta.at).toLocaleString()]); L.push(['Trades file',meta.file]);
   if(meta.mode!=='combo') L.push(['Combos tested',meta.total]);
   if(meta.picks){ L.push([]); L.push(['TOP PICKS']); L.push(['Pick','Combo']);
     [['Safest',meta.picks.safest],['Fastest',meta.picks.fastest],['Balanced',meta.picks.balanced]].forEach(([k,i])=>results[i]&&L.push([k,results[i].bots.join(' + ')])); }
