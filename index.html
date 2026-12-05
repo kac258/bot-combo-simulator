@@ -2371,17 +2371,18 @@ function tkAddLive(got){
   // Adding a file with the same name again replaces what that file added before (so a re-export can fix it)
   const again=new Set(got.filter(g=>!g.err).map(g=>g.name)), oldIds=new Set(TK.files.filter(f=>again.has(f.name)).map(f=>f.id));
   if(oldIds.size){ TK.live=TK.live.filter(t=>!oldIds.has(t.f)); TK.files=TK.files.filter(f=>!oldIds.has(f.id)); }
-  const have=new Map(); for(const t of TK.live){ const k=tkKey(t); have.set(k,(have.get(k)||0)+1); }
+  const have=new Map(), noE=new Map(); for(const t of TK.live){ const k=tkKey(t); have.set(k,(have.get(k)||0)+1); if(t.e==null){ if(!noE.has(k)) noE.set(k,[]); noE.get(k).push(t); } }
+  let filled=0;
   let added=0, dup=0; const msgs=[];
   for(const g of got){ if(g.err){ msgs.push(g.name+': '+g.err); continue; }
     const id=newId(), seen=new Map(); let n=0; tkDetectNames(g.f);
     for(const t of g.f.trades){ const x={b:t.bot,a:t.acct||'',d:t.d,p:Math.round(t.p*100)/100,e:t.et,x:t.xt,i:t.ins,s:t.dir,c:t.c,m:miniEq(t),f:id};
       const k=tkKey(x), c=(seen.get(k)||0)+1; seen.set(k,c);
-      if(c>(have.get(k)||0)){ TK.live.push(x); have.set(k,c); n++; } else dup++; }
+      if(c>(have.get(k)||0)){ TK.live.push(x); have.set(k,c); n++; } else { dup++; const o=x.e!=null&&noE.get(k); if(o&&o.length){ o.pop().e=x.e; filled++; } } }
     TK.files.push({id,name:g.name,at:Date.now(),n}); added+=n; }
   TK.files=TK.files.filter(f=>f.n>0||TK.live.some(t=>t.f===f.id));
   tkSave();
-  const parts=[]; if(added||dup) parts.push(`${added} new trade${added===1?'':'s'} added`+(dup?`, ${dup} already there`:'')+'.');
+  const parts=[]; if(added||dup) parts.push(`${added} new trade${added===1?'':'s'} added`+(dup?`, ${dup} already there`:'')+'.'); if(filled) parts.push(`Entry times added to ${filled} saved trade${filled===1?'':'s'}, so each trade now counts once.`);
   tkMsg('tkLiveMsg',parts.concat(msgs).join(' '),msgs.length&&!added?'err':(added?'ok':''));
 }
 $('tkLiveFile').onchange=e=>{ const list=e.target.files; if(!list.length) return; tkMsg('tkLiveMsg','Reading…'); tkRead(list).then(got=>{ tkAddLive(got); e.target.value=''; tkRender(); }); };
@@ -2652,7 +2653,7 @@ function tkRender(){
   if(bt){ const all=Object.values(bt.bots).flatMap(b=>[Math.min(...b.d),Math.max(...b.d)]); $('tkBtState').textContent=`${nb} strateg${nb===1?'y':'ies'} · ${nt.toLocaleString()} trades · ${shortDay(Math.min(...all))} ${new Date(Math.min(...all)*DAY).getUTCFullYear()} to ${shortDay(Math.max(...all))} ${new Date(Math.max(...all)*DAY).getUTCFullYear()}`; $('tkBtState').className='tk-state ok'; $('tkBtState').title=bt.name; }
   else { $('tkBtState').textContent='None yet'; $('tkBtState').className='tk-state'; }
   $('tkUseSim').hidden=!allTrades.length; $('tkBtBtn').textContent=bt?'Change backtest files':'Choose backtest files';
-  if(TK.live.length){ const ds=TK.live.map(t=>t.d); const wk=new Set(TK.live.map(t=>monOf(t.d))).size; $('tkLiveState').textContent=`${TK.live.length.toLocaleString()} trade${TK.live.length===1?'':'s'} · ${wk} week${wk===1?'':'s'} · ${shortDay(Math.min(...ds))} to ${shortDay(Math.max(...ds))}`; $('tkLiveState').className='tk-state ok'; }
+  if(TK.live.length){ const ds=TK.live.map(t=>t.d); const wk=new Set(TK.live.map(t=>monOf(t.d))).size; $('tkLiveState').textContent=`${TK.live.length.toLocaleString()} trade${TK.live.length===1?'':'s'} · ${wk} week${wk===1?'':'s'} · ${shortDay(Math.min(...ds))} to ${shortDay(Math.max(...ds))}`; $('tkLiveState').className='tk-state ok'; if(TK.live.some(t=>!('e' in t))) tkMsg('tkLiveMsg','Some trades were saved before Dec 5 and can be counted more than once. Add the same live file again to fix them.','err'); }
   else { $('tkLiveState').textContent='None yet'; $('tkLiveState').className='tk-state'; }
   $('tkManage').hidden=!TK.live.length; if(!TK.live.length){ $('tkLiveList').hidden=true; } tkRenderFiles();
   const ac=tkRes.accts||[]; $('tkAcctWrap').hidden=ac.length<2; $('tkCostWrap').hidden=!ac.some(tkIsSim)||TK.acct==='!sim'; if(document.activeElement!==$('tkCost')) $('tkCost').value=TK.cost||'';
