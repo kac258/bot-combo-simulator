@@ -339,6 +339,26 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
 .rec-ct{font-size:.9rem;margin:0}
 .rec-ct b{font-family:var(--mono);font-weight:500}
 .pick-ct{font-size:.8rem;color:var(--muted)}
+/* Tracker: glance list first */
+.tk>#tkGlance{order:1} .tk>#tkCombo{order:2} .tk>#tkBotsPanel{order:3} .tk>.tk-steps{order:0} .tk>.tk-cols{order:5}
+.tk.ready>.tk-steps{order:4}
+.tk-glist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tk-row{display:grid;grid-template-columns:14px minmax(0,1.2fr) minmax(0,1.6fr) auto;gap:6px 14px;align-items:center;width:100%;text-align:left;border:0;border-radius:0;border-top:1px solid var(--line);background:var(--surface);padding:12px 14px;font-weight:400;font-size:.95rem}
+.tk-row:first-child{border-top:0}
+button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
+.tk-row.sel{background:var(--accent-soft)}
+.tk-row.combo{background:var(--sunk)} .tk-row.combo.sel{background:var(--accent-soft)}
+.tk-row .dot{width:14px;height:14px;border-radius:50%}
+.tk-row .dot.good{background:var(--good)} .tk-row .dot.warn{background:var(--warn)} .tk-row .dot.bad,.tk-row .dot.dark{background:var(--bad)} .tk-row .dot.mute{background:transparent;border:2px solid var(--muted)}
+.tk-row .nm{font-weight:700;overflow-wrap:anywhere}
+.tk-row .nm small{display:block;font-weight:400;font-size:.76rem;color:var(--muted)}
+.tk-row .say{font-weight:600}
+.tk-row .say.good{color:var(--good)} .tk-row .say.warn{color:var(--warn)} .tk-row .say.bad,.tk-row .say.dark{color:var(--bad)} .tk-row .say.mute{color:var(--muted)}
+.tk-row .num{font-family:var(--mono);font-size:.84rem;color:var(--muted);text-align:right;white-space:nowrap}
+.tk-row select{width:auto;font-family:var(--sans)}
+@media (max-width:640px){.tk-row{grid-template-columns:14px minmax(0,1fr);}.tk-row .say,.tk-row .num{grid-column:2;text-align:left}}
+.wrap.simple .tk-verdict .tk-vright{flex-basis:100%}
+.tk-chart{max-height:380px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -637,6 +657,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
   </div>
   <!-- LIVE TRACKER PAGE -->
   <div class="tk" id="trackerPage" hidden>
+    <section class="panel" id="tkGlance" hidden aria-live="polite"></section>
     <div class="tk-steps">
       <section class="panel" id="tkBtCard">
         <h2 class="step" data-n="1">Backtest trades</h2>
@@ -663,14 +684,14 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
         <h2 class="step" data-n="3">What's running</h2>
         <div class="qf" id="tkAcctWrap" hidden><label for="tkAcct">Account</label><select id="tkAcct"></select></div>
         <div class="qf"><label for="tkStart">Combo started on</label><input type="date" id="tkStart"></div>
-        <p class="hint" id="tkSetHint">Live strategies are matched to backtest strategies by name. Untick a strategy in the table below to leave it out.</p>
+        <p class="hint" id="tkSetHint">Live strategies are matched to backtest strategies by name. If a name differs, pick its match in the list above. To leave a strategy out, turn on advanced options and untick it.</p>
       </section>
     </div>
 
     <section class="panel tk-verdict" id="tkCombo" aria-live="polite"></section>
 
-    <section class="panel" id="tkBotsPanel" hidden>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 class="step" data-n="4">Each strategy</h2><span class="hint">Shows which strategy is behind a slide, even when the combo looks fine. Click a strategy to see its chart.</span></div>
+    <section class="panel adv-only" id="tkBotsPanel" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2>Details for each strategy</h2><span class="hint">Shows which strategy is behind a slide, even when the combo looks fine. Click a strategy to see its chart.</span></div>
       <div class="scroll"><table id="tkBotTable"></table></div>
       <p class="hint" id="tkBotNote"></p>
     </section>
@@ -2300,7 +2321,7 @@ function tkBlank(){ return Object.assign({v:1,bt:null,live:[],files:[],start:'',
 function tkLoad(){ try{ const s=JSON.parse(localStorage.getItem(TK_STORE)); if(s&&s.v===1) return Object.assign(tkBlank(),s); }catch(e){} return tkBlank(); }
 let TK=tkLoad(), tkRes=null, tkView='combo', tkTimer=null, tkStoreOk=true;
 function tkSave(){ try{ localStorage.setItem(TK_STORE,JSON.stringify(TK)); tkStoreOk=true; }catch(e){ tkStoreOk=false; } }
-const TK_ST={fine:['Fine','good'],above:['Above range','good'],watch:['Watch','warn'],below:['Below range','bad'],pull:['Consider pulling','dark'],early:['Too early','mute'],none:['No backtest match','mute'],off:['Not used','mute']};
+const TK_ST={fine:['Inside the cone','good'],above:['Above the cone','good'],watch:['Inside, low side','warn'],below:['Below the cone','bad'],pull:['Consider pulling','dark'],early:['Too early','mute'],none:['No backtest match','mute'],off:['Not used','mute']};
 const tkPill=s=>`<span class="tk-pill s-${TK_ST[s][1]}">${TK_ST[s][0]}</span>`;
 const shortDay=d=>new Date(d*DAY).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
 const isWk=d=>{ const w=(d+4)%7; return w>0&&w<6; }; // day number -> weekday? (0 = Sunday)
@@ -2367,8 +2388,8 @@ $('tkBotTable').addEventListener('change',e=>{ const el=e.target, b=el.dataset.b
   if(el.dataset.k==='match'){ TK.match[b]=el.value; }
   if(el.dataset.k==='size'){ if(el.value===''||!(+el.value>0)) delete TK.size[b]; else TK.size[b]=+el.value; }
   tkSave(); tkRender(); });
-$('tkBotTable').addEventListener('click',e=>{ if(e.target.closest('input,select,button,label')) return; const tr=e.target.closest('tr[data-view]'); if(!tr) return; tkView=tr.dataset.view; tkRenderCombo(); tkRenderBots(); $('tkCombo').scrollIntoView({behavior:'smooth',block:'nearest'}); });
-$('tkCombo').addEventListener('change',e=>{ if(e.target.id==='tkChartPick'){ tkView=e.target.value; tkRenderCombo(); tkRenderBots(); } });
+$('tkBotTable').addEventListener('click',e=>{ if(e.target.closest('input,select,button,label')) return; const tr=e.target.closest('tr[data-view]'); if(!tr) return; tkView=tr.dataset.view; tkRenderGlance(); tkRenderCombo(); tkRenderBots(); $('tkCombo').scrollIntoView({behavior:'smooth',block:'nearest'}); });
+$('tkCombo').addEventListener('change',e=>{ if(e.target.id==='tkChartPick'){ tkView=e.target.value; tkRenderGlance(); tkRenderCombo(); tkRenderBots(); } });
 
 // ---------- the numbers ----------
 function tkRng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
@@ -2490,14 +2511,14 @@ function tkRenderCombo(){
     else if(!TK.bt){ t='Add your backtest trades'; m='Live trades are in. Add the backtest trades for the same strategies in step 1.'; }
     else if(!TK.live.length){ t='Add your live trades'; m='The backtest is in. Add an export of your live trades in step 2.'; }
     else if(!r||!r.N){ t='No live trading days yet'; m='The start date in step 3 is after your last live trade.'; }
-    else if(!r.bots.some(b=>b.bt)){ t='No live strategy matches a backtest strategy'; m='Pick the matching backtest strategy for each live strategy in the table below.'; }
-    else { t='No strategies are switched on'; m='Tick at least one strategy in the table below.'; }
+    else if(!r.bots.some(b=>b.bt)){ t='No live strategy matches a backtest strategy'; m='Pick the matching backtest strategy for each live strategy in the list above.'; }
+    else { t='No strategies are switched on'; m='Turn on advanced options and tick at least one strategy in the details table.'; }
     el.innerHTML=`<div class="tk-empty" style="flex:1"><strong>${t}</strong>${m}</div>`; return; }
   const s=tkView==='combo'?r.combo:(r.bots.find(b=>b.name===tkView&&b.cone)||r.combo); if(s===r.combo) tkView='combo';
   const C=r.combo, [h,say]=TK_SAY[C.status](C,'combo'), st=TK_ST[C.status], N=r.N;
   const wk=(r.wpnl||[]).slice(-8).map(w=>`<span class="wk ${w.p<0?'s-bad':'s-good'}">${shortDay(w.mon)} ${money(w.p,true)}</span>`).join('');
   const opts=[`<option value="combo">Combo (${r.used.length} strateg${r.used.length===1?'y':'ies'})</option>`].concat(r.bots.filter(b=>b.cone).map(b=>`<option value="${esc(b.name)}" ${b===s?'selected':''}>${esc(b.name)}</option>`)).join('');
-  el.innerHTML=`<div class="tk-vleft">
+  el.innerHTML=`<div class="tk-vleft adv">
       <h2>Combo overall</h2>
       <span class="tk-badge s-${st[1]}">${h}</span>
       <p class="tk-say">${say}</p>${(()=>{ const f=r.bots.filter(b=>b.bt&&b.on&&['watch','below','pull'].includes(b.status)); return f.length?`<p style="margin:0;font-size:.92rem">${f.length===1?'One strategy needs':'Strategies that need'} a look: ${f.map(b=>`<b>${esc(b.name)}</b> (${TK_ST[b.status][0].toLowerCase()})`).join(', ')}.</p>`:''; })()}
@@ -2542,7 +2563,7 @@ function tkRenderBots(){
     'Size is matched from the contracts columns when both files have them; set it by hand under advanced options.';
 }
 function tkRenderLabels(){
-  $('tkLabels').innerHTML=[['fine',`at or above the ${ord(TK.watch)} percentile of the backtest range`],['watch',`between the ${ord(TK.edge)} and ${ord(TK.watch)} percentile: on the low side, still normal`],['below',`under the ${ord(TK.edge)} percentile: fewer than ${TK.edge} in 100 backtest runs were this bad`],['pull',`below the range for ${TK.pull} weekly check${TK.pull===1?'':'s'} in a row`],['above',`over the ${ord(100-TK.edge)} percentile`],['early',`fewer than ${TK.min} live trades so far`]]
+  $('tkLabels').innerHTML=[['fine',`at or above the ${ord(TK.watch)} percentile of the backtest range`],['watch',`between the ${ord(TK.edge)} and ${ord(TK.watch)} percentile: on the low side, still normal`],['below',`under the ${ord(TK.edge)} percentile: fewer than ${TK.edge} in 100 backtest runs were this bad`],['pull',`below the cone for ${TK.pull} weekly check${TK.pull===1?'':'s'} in a row`],['above',`over the ${ord(100-TK.edge)} percentile`],['early',`fewer than ${TK.min} live trades so far`]]
     .map(([s,t])=>`<div>${tkPill(s)}<span>${t}</span></div>`).join('');
   for(const [id,k] of Object.entries(TK_IN)) if(document.activeElement!==$(id)) $(id).value=TK[k];
 }
@@ -2553,6 +2574,25 @@ function tkRenderHist(){
   const cell=h=>h?`<td><span class="tk-pill s-${TK_ST[h.st][1]}">${h.st==='early'?'early':ord(h.pct)}</span></td>`:'<td>—</td>';
   el.innerHTML=`<table class="tk-hist"><thead><tr><th>Week of</th><th>Combo P&amp;L</th><th>Combo</th>${bots.map(b=>`<th>${esc(b.name)}</th>`).join('')}</tr></thead><tbody>${r.weeks.map((w,k)=>({w,k})).reverse().map(({w,k})=>`<tr><td>${shortDay(w.mon)}</td><td class="${r.wpnl[k].p<0?'neg':'pos'}">${money(r.wpnl[k].p,true)}</td>${cell(r.combo.hist[k])}${bots.map(b=>cell(b.hist[k])).join('')}</tr>`).join('')}</tbody></table><p class="hint">Each week shows where the live result since the start sat in the backtest range at the end of that week.</p>`;
 }
+const TK_GL={fine:'Inside the cone',watch:'Inside the cone, low side',above:'Above the cone',below:'Below the cone',early:'Too early to tell',none:'No backtest match',off:'Not used'};
+function tkGlSay(s){ return s.status==='pull'?`Below the cone ${s.belowRun} weeks in a row: consider pulling`:TK_GL[s.status]; }
+function tkRenderGlance(){
+  const el=$('tkGlance'), r=tkRes, ok=!!(TK.bt&&r&&r.N&&r.bots&&r.bots.length); el.hidden=!ok; $('trackerPage').classList.toggle('ready',ok); if(!ok){ el.innerHTML=''; return; }
+  const N=r.N, btNames=TK.bt?Object.keys(TK.bt.bots).sort((a,b)=>a.localeCompare(b)):[];
+  const num=s=>{ const n=s.cnt?s.cnt[N]:(s.since||[]).length, p=s.cum?s.cum[N]:s.pnl;
+    return (s.status==='early'?`${n} of ${TK.min} trades`:`${s.now&&s.now.pct!=null?ord(s.now.pct)+' pct · ':''}${n} trade${n===1?'':'s'}`)+` · ${money(p,true)}`; };
+  const row=(s,name,sub,isCombo)=>{ const st=s.status||'early', c=TK_ST[st][1], v=isCombo?'combo':s.name;
+    return `<button type="button" class="tk-row${isCombo?' combo':''}${tkView===v?' sel':''}" data-view="${esc(v)}"><span class="dot ${c}" aria-hidden="true"></span><span class="nm">${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="say ${c}">${esc(tkGlSay(s))}</span><span class="num">${num(s)}</span></button>`; };
+  const rank={pull:0,below:1,watch:2,fine:3,above:4,early:5,off:6};
+  const bots=r.bots.filter(b=>b.bt).sort((a,b)=>(rank[a.status]??9)-(rank[b.status]??9)||a.name.localeCompare(b.name));
+  const nomatch=r.bots.filter(b=>!b.bt).map(b=>`<div class="tk-row"><span class="dot mute" aria-hidden="true"></span><span class="nm">${esc(b.name)}</span><span class="say mute">Which backtest strategy is this? <select data-bot="${esc(b.name)}" data-k="match" aria-label="Backtest strategy for ${esc(b.name)}"><option value="">No match</option>${btNames.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></span><span class="num"></span></div>`).join('');
+  const inC=bots.filter(b=>['fine','watch','above'].includes(b.status)).length, outC=bots.filter(b=>['below','pull'].includes(b.status)).length;
+  el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 style="font-size:1.1rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700">Inside the cone?</h2><span class="hint">Live since ${shortDay(r.start)}, last trade ${shortDay(r.last)} · ${inC} inside, ${outC} outside${bots.length-inC-outC?`, ${bots.length-inC-outC} too early or not used`:''}</span></div>
+    <div class="tk-glist">${r.combo&&r.combo.cone?row(r.combo,'All strategies together',`${r.used.length} strateg${r.used.length===1?'y':'ies'}`,true):''}${bots.map(b=>row(b,b.name,b.bt!==b.name?'backtest: '+b.bt:'' ,false)).join('')}${nomatch}</div>
+    <p class="hint" style="margin:0">The cone is the range the backtest says is normal by now (5th to 95th percentile). Click a strategy to see its chart below.</p>`;
+}
+$('tkGlance').addEventListener('click',e=>{ const b=e.target.closest('button[data-view]'); if(!b) return; tkView=b.dataset.view; tkRenderGlance(); tkRenderCombo(); tkRenderBots(); $('tkCombo').scrollIntoView({behavior:'smooth',block:'nearest'}); });
+$('tkGlance').addEventListener('change',e=>{ const el=e.target; if(el.dataset.k!=='match') return; TK.match[el.dataset.bot]=el.value; tkSave(); tkRender(); });
 function tkRender(){
   tkRes=tkCompute();
   const bt=TK.bt, nb=bt?Object.keys(bt.bots).length:0, nt=bt?Object.values(bt.bots).reduce((s,b)=>s+b.d.length,0):0;
@@ -2565,7 +2605,7 @@ function tkRender(){
   const ac=tkRes.accts||[]; $('tkAcctWrap').hidden=ac.length<2;
   $('tkAcct').innerHTML=ac.map(a=>`<option value="${esc(a)}">${a?esc(a):'(no account column)'}</option>`).join(''); $('tkAcct').value=TK.acct??'';
   $('tkStart').value=TK.start||(tkRes.first!=null?fmtDay(tkRes.first):'');
-  tkRenderCombo(); tkRenderBots(); tkRenderLabels(); tkRenderHist();
+  tkRenderGlance(); tkRenderCombo(); tkRenderBots(); tkRenderLabels(); tkRenderHist();
   if(!tkStoreOk) tkMsg('tkSaveMsg','This browser is not keeping the tracker (storage is blocked or full). Use "Save my tracker" to keep a copy.','err');
 }
 function tkSchedule(){ clearTimeout(tkTimer); tkTimer=setTimeout(tkRender,120); }
