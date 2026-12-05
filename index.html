@@ -2317,8 +2317,8 @@ $('savedList').addEventListener('click',async e=>{
 // Everything is kept in this browser (localStorage), plus a backup file the trader can save and open again.
 const TK_STORE='propSim.tracker.v1';
 const TK_LABELS={watch:25,edge:5,pull:2,min:10,trials:5000};
-function tkBlank(){ return Object.assign({v:1,bt:null,live:[],files:[],start:'',acct:null,match:{},off:{},size:{}},TK_LABELS); }
-function tkLoad(){ try{ const s=JSON.parse(localStorage.getItem(TK_STORE)); if(s&&s.v===1) return Object.assign(tkBlank(),s); }catch(e){} return tkBlank(); }
+function tkBlank(){ return Object.assign({v:1,grp:1,bt:null,live:[],files:[],start:'',acct:null,match:{},off:{},size:{}},TK_LABELS); }
+function tkLoad(){ try{ const s=JSON.parse(localStorage.getItem(TK_STORE)); if(s&&s.v===1){ if(!s.grp){ s.grp=1; s.acct=null; } return Object.assign(tkBlank(),s); } }catch(e){} return tkBlank(); }
 let TK=tkLoad(), tkRes=null, tkView='combo', tkTimer=null, tkStoreOk=true;
 function tkSave(){ try{ localStorage.setItem(TK_STORE,JSON.stringify(TK)); tkStoreOk=true; }catch(e){ tkStoreOk=false; } }
 const TK_ST={fine:['Inside the cone','good'],above:['Above the cone','good'],watch:['Inside, low side','warn'],below:['Below the cone','bad'],pull:['Consider pulling','dark'],early:['Too early','mute'],none:['No backtest match','mute'],off:['Not used','mute']};
@@ -2372,7 +2372,7 @@ function tkAddLive(got){
   let added=0, dup=0; const msgs=[];
   for(const g of got){ if(g.err){ msgs.push(g.name+': '+g.err); continue; }
     const id=newId(), seen=new Map(); let n=0; tkDetectNames(g.f);
-    for(const t of g.f.trades){ const x={b:t.bot,a:t.acct||'',d:t.d,p:Math.round(t.p*100)/100,x:t.xt,i:t.ins,s:t.dir,c:t.c,m:miniEq(t),f:id};
+    for(const t of g.f.trades){ const x={b:t.bot,a:t.acct||'',d:t.d,p:Math.round(t.p*100)/100,e:t.et,x:t.xt,i:t.ins,s:t.dir,c:t.c,m:miniEq(t),f:id};
       const k=tkKey(x), c=(seen.get(k)||0)+1; seen.set(k,c);
       if(c>(have.get(k)||0)){ TK.live.push(x); have.set(k,c); n++; } else dup++; }
     TK.files.push({id,name:g.name,at:Date.now(),n}); added+=n; }
@@ -2412,6 +2412,17 @@ $('tkCombo').addEventListener('change',e=>{ if(e.target.id==='tkChartPick'){ tkV
 // ---------- the numbers ----------
 function tkRng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 function tkAccounts(){ const m=new Map(); for(const t of TK.live) m.set(t.a,(m.get(t.a)||0)+1); return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]); }
+const tkIsSim=a=>/^sim/i.test(String(a||'').trim());
+function tkLiveRows(){ const A=TK.acct; return A==='*'?TK.live:A==='!sim'?TK.live.filter(t=>!tkIsSim(t.a)):TK.live.filter(t=>t.a===A); }
+// One trade per signal: rows of the same strategy that entered in the same minute are one trade,
+// whether they are partial exits or copies of the trade on other accounts. Its result is per contract
+// (all the rows' net P&L divided by all their contracts). Without contracts: each account's rows are
+// added up, then the accounts are averaged.
+function tkSignals(rows){
+  const g=new Map(); rows.forEach((t,i)=>{ const k=t.b+'|'+(t.e!=null?Math.round(t.e):'r'+i); if(!g.has(k)) g.set(k,[]); g.get(k).push(t); });
+  return [...g.values()].map(rs=>{ const c=rs.reduce((s,t)=>s+(t.c||0),0), m=rs.reduce((s,t)=>s+(t.m||0),0), p=rs.reduce((s,t)=>s+t.p,0), allC=rs.every(t=>t.c>0);
+    const per=new Map(); for(const t of rs) per.set(t.a,(per.get(t.a)||0)+t.p);
+    return {b:rs[0].b,d:Math.min(...rs.map(t=>t.d)),rows:rs.length,acc:per.size,pc:allC?p/c:null,u:allC&&m>0?m/c:null,raw:[...per.values()].reduce((s,x)=>s+x,0)/per.size}; }); }
 function tkBtFor(live){ if(!TK.bt) return null; const bots=Object.keys(TK.bt.bots);
   if(TK.match[live]!=null) return TK.match[live]===''?null:(TK.bt.bots[TK.match[live]]?TK.match[live]:null);
   if(TK.bt.bots[live]) return live; const n=normName(live); return bots.find(b=>normName(b)===n)||null; }
@@ -2427,10 +2438,13 @@ function tkStatus(pct,n){ if(pct==null) return 'early'; if(n<TK.min) return 'ear
 
 function tkCompute(){
   const out={ok:false};
-  const accts=tkAccounts(); if(TK.acct==null||!accts.includes(TK.acct)) TK.acct=accts[0]??'';
+  const accts=tkAccounts(); if(TK.acct==null||!(accts.includes(TK.acct)||(accts.length>1&&(TK.acct==='*'||(TK.acct==='!sim'&&accts.some(tkIsSim)&&accts.some(a=>!tkIsSim(a))))))) TK.acct=accts.length>1?'*':accts[0]??'';
   out.accts=accts;
-  const live=TK.live.filter(t=>t.a===TK.acct);
-  out.liveAll=live.length;
+  const rows=tkLiveRows(), sig=tkSignals(rows);
+  out.liveRows=rows.length; out.liveAll=sig.length;
+  // per contract when every trade has its contracts; otherwise plain dollars
+  const pcBots=new Set(); { const by=new Map(); for(const s of sig){ if(!by.has(s.b)) by.set(s.b,true); if(s.pc==null) by.set(s.b,false); } for(const [b,ok] of by) if(ok) pcBots.add(b); }
+  const live=sig.map(s=>({b:s.b,d:s.d,p:pcBots.has(s.b)?s.pc:s.raw,u:s.u,rows:s.rows,acc:s.acc}));
   // live strategies and their backtest match
   const lb=new Map(); for(const t of live){ if(!lb.has(t.b)) lb.set(t.b,[]); lb.get(t.b).push(t); }
   out.bots=[...lb.keys()].sort((a,b)=>a.localeCompare(b)).map(name=>({name,bt:tkBtFor(name),trades:lb.get(name)}));
@@ -2446,17 +2460,21 @@ function tkCompute(){
   const idx=new Map(days.map((d,i)=>[d,i+1]));
   for(const b of out.bots){ b.since=b.trades.filter(t=>t.d>=start);
     if(!b.bt){ b.status='none'; continue; }
-    const B=TK.bt.bots[b.bt], lm=median(b.since.map(t=>t.m).filter(x=>x>0)), bm=median(B.m.filter(x=>x>0));
-    b.autoK=lm&&bm?Math.round(lm/bm*1000)/1000:1; b.sizeKnown=!!(lm&&bm); b.liveCt=lm; b.btCt=bm;
+    const B=TK.bt.bots[b.bt], u=median(b.trades.map(t=>t.u).filter(x=>x>0)), btOk=B.m.length&&B.m.every(x=>x>0);
+    // per contract: backtest trade result / its contracts in minis × the live contract (a micro is a tenth)
+    b.pc=pcBots.has(b.name)&&btOk&&u>0; b.unit=u;
+    b.vt=b.pc?B.p.map((x,i)=>x/B.m[i]*u):B.p;
+    const lm=median(rows.filter(t=>t.b===b.name).map(t=>t.m).filter(x=>x>0)), bm=median(B.m.filter(x=>x>0));
+    b.autoK=b.pc?1:(lm&&bm?Math.round(lm/bm*1000)/1000:1); b.sizeKnown=!!(lm&&bm); b.liveCt=lm; b.btCt=bm;
     b.k=TK.size[b.bt]>0?TK.size[b.bt]:b.autoK;
     b.on=!TK.off[b.bt]; }
   const used=out.bots.filter(b=>b.bt&&b.on);
   // daily backtest results per strategy, every weekday between its first and last trade (0 on days it did not trade)
-  const daily=bt=>{ const B=TK.bt.bots[bt], m=new Map(); for(let i=0;i<B.d.length;i++) m.set(B.d[i],(m.get(B.d[i])||0)+B.p[i]); const lo=Math.min(...B.d), hi=Math.max(...B.d); return {m,lo,hi}; };
+  const daily=b=>{ const B=TK.bt.bots[b.bt], m=new Map(); for(let i=0;i<B.d.length;i++) m.set(B.d[i],(m.get(B.d[i])||0)+b.vt[i]); const lo=Math.min(...B.d), hi=Math.max(...B.d); return {m,lo,hi}; };
   const series=[];
   const cumOf=tr=>{ const c=new Array(N+1).fill(0); for(const t of tr){ const i=idx.get(t.d); if(i) c[i]+=t.p; } for(let i=1;i<=N;i++) c[i]+=c[i-1]; return c; };
   const cntOf=tr=>{ const c=new Array(N+1).fill(0); for(const t of tr){ const i=idx.get(t.d); if(i) c[i]++; } for(let i=1;i<=N;i++) c[i]+=c[i-1]; return c; };
-  const D={}; for(const b of out.bots) if(b.bt&&!D[b.bt]) D[b.bt]=daily(b.bt);
+  const D={}; for(const b of out.bots) if(b.bt&&!D[b.bt]) D[b.bt]=daily(b);
   for(const b of out.bots){ if(!b.bt) continue; const d=D[b.bt], vals=[]; for(let x=d.lo;x<=d.hi;x++) if(isWk(x)) vals.push((d.m.get(x)||0)*b.k);
     b.vals=vals; b.cum=cumOf(b.since); b.cnt=cntOf(b.since); series.push(b); }
   out.used=used;
@@ -2483,7 +2501,7 @@ function tkCompute(){
   const pf=a=>{ let g=0,l=0; for(const x of a){ if(x>0) g+=x; else l-=x; } return l>0?g/l:(g>0?Infinity:null); };
   const wr=a=>a.length?a.filter(x=>x>0).length/a.length*100:null;
   for(const b of out.bots){ const lp=(b.since||[]).map(t=>t.p); b.lpf=pf(lp); b.lwr=wr(lp); b.pnl=lp.reduce((s,x)=>s+x,0);
-    if(b.bt){ const B=TK.bt.bots[b.bt].p; b.bpf=pf(B); b.bwr=wr(B); } }
+    if(b.bt){ const B=b.vt; b.bpf=pf(B); b.bwr=wr(B); } }
   // weekly P&L of the combo
   if(out.combo){ out.wpnl=weeks.map((w,k)=>({mon:w.mon,p:out.combo.cum[w.i]-(k?out.combo.cum[weeks[k-1].i]:0)}));
     let r=0; for(let k=out.wpnl.length-1;k>=0&&out.wpnl[k].p<0;k--) r++; out.redRun=r; }
@@ -2575,8 +2593,9 @@ function tkRenderBots(){
       <td class="adv">${b.lwr==null?'—':Math.round(b.lwr)+'%'} vs ${Math.round(b.bwr)}%</td>
       <td class="adv"><input type="number" step="0.1" min="0.01" data-bot="${esc(b.bt)}" data-k="size" value="${TK.size[b.bt]>0?TK.size[b.bt]:''}" placeholder="${b.autoK}" aria-label="Size of ${n} against its backtest"></td></tr>`; });
   $('tkBotTable').innerHTML=`<thead><tr><th>Strategy</th><th style="text-align:left">Status</th><th>Use</th><th>Live trades</th><th>Live P&amp;L</th><th>Normal range now</th><th>Where it sits</th><th>Profit factor live vs backtest</th><th class="adv">Win rate live vs backtest</th><th class="adv">Size vs backtest</th></tr></thead><tbody>${rows.join('')}</tbody>`;
-  const scaled=r.bots.filter(b=>b.bt&&b.k!==1&&b.k);
+  const scaled=r.bots.filter(b=>b.bt&&b.k!==1&&b.k), perC=r.bots.filter(b=>b.bt&&b.pc);
   $('tkBotNote').textContent=`Strategies with fewer than ${TK.min} live trades show a range but no verdict. `+
+    (perC.length?`P&L is per contract (${perC.map(b=>b.name).join(', ')}): each live trade's net divided by its contracts, and the backtest the same way. `:'')+
     (scaled.length?'Backtest scaled to your live size: '+scaled.map(b=>`${b.name} ×${b.k}`+(b.sizeKnown&&!(TK.size[b.bt]>0)?` (backtest ${b.btCt} → live ${b.liveCt} contract${b.liveCt===1?'':'s'}, micros as tenths)`:'')).join(', ')+'. ':'')+
     'Size is matched from the contracts columns when both files have them; set it by hand under advanced options.';
 }
@@ -2621,7 +2640,8 @@ function tkRender(){
   else { $('tkLiveState').textContent='None yet'; $('tkLiveState').className='tk-state'; }
   $('tkManage').hidden=!TK.live.length; if(!TK.live.length){ $('tkLiveList').hidden=true; } tkRenderFiles();
   const ac=tkRes.accts||[]; $('tkAcctWrap').hidden=ac.length<2;
-  $('tkAcct').innerHTML=ac.map(a=>`<option value="${esc(a)}">${a?esc(a):'(no account column)'}</option>`).join(''); $('tkAcct').value=TK.acct??'';
+  const hasSim=ac.some(tkIsSim)&&ac.some(a=>!tkIsSim(a));
+  $('tkAcct').innerHTML=(ac.length>1?'<option value="*">All accounts (each trade counted once)</option>'+(hasSim?'<option value="!sim">All accounts except Sim</option>':''):'')+ac.map(a=>`<option value="${esc(a)}">${a?esc(a):'(no account column)'}</option>`).join(''); $('tkAcct').value=TK.acct??'';
   $('tkStart').value=TK.start||(tkRes.first!=null?fmtDay(tkRes.first):'');
   tkRenderGlance(); tkRenderCombo(); tkRenderBots(); tkRenderLabels(); tkRenderHist();
   if(!tkStoreOk) tkMsg('tkSaveMsg','This browser is not keeping the tracker (storage is blocked or full). Use "Save my tracker" to keep a copy.','err');
@@ -2633,7 +2653,7 @@ $('tkSaveFile').onclick=async()=>{ tkMsg('tkSaveMsg','Preparing…'); const m=aw
   tkMsg('tkSaveMsg',/started/.test(m)?'Saved. Keep the file somewhere safe and open it here any time.':m.replace(' Use "Copy for Excel" instead.',''),/started/.test(m)?'ok':'err'); };
 $('tkOpenFile').onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader();
   rd.onload=()=>{ try{ const j=JSON.parse(rd.result); if(!j||j.app!=='prop-challenge-tracker'||!j.tracker||j.tracker.v!==1) throw 0;
-      TK=Object.assign(tkBlank(),j.tracker); tkSave(); tkView='combo'; tkMsg('tkSaveMsg',`Opened your tracker saved ${new Date(j.savedAt).toLocaleDateString()}.`,'ok'); tkRender(); }
+      if(!j.tracker.grp){ j.tracker.grp=1; j.tracker.acct=null; } TK=Object.assign(tkBlank(),j.tracker); tkSave(); tkView='combo'; tkMsg('tkSaveMsg',`Opened your tracker saved ${new Date(j.savedAt).toLocaleDateString()}.`,'ok'); tkRender(); }
     catch(err){ tkMsg('tkSaveMsg','That file is not a saved tracker. Choose a file made with "Save my tracker".','err'); } e.target.value=''; };
   rd.readAsText(file); };
 $('tkReset').onclick=e=>{ const b=e.currentTarget;
