@@ -713,7 +713,7 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
           </div>
           <div class="btns"><button type="button" id="tkResetLabels">Reset to defaults</button></div>
         </div>
-        <p class="hint">The range is built by replaying each strategy's backtest trading days in random order thousands of times, scaled to the size you trade live, for as many trading days as you have been live. It does not model slippage or a market that has changed since the backtest.</p>
+        <p class="hint">The range is built by picking as many backtest trades as you have taken live, at random with repeats, and adding them up, thousands of times. Results are per contract when both files have contracts. It does not model a market that has changed since the backtest.</p>
       </section>
 
       <section class="panel" id="tkSavePanel">
@@ -2442,10 +2442,13 @@ function tkSignals(rows){
 function tkBtFor(live){ if(!TK.bt) return null; const bots=Object.keys(TK.bt.bots);
   if(TK.match[live]!=null) return TK.match[live]===''?null:(TK.bt.bots[TK.match[live]]?TK.match[live]:null);
   if(TK.bt.bots[live]) return live; const n=normName(live); return bots.find(b=>normName(b)===n)||null; }
-// Replay a list of daily results in random order. For each checkpoint day: the range edges, the median, and where the live value sits.
-function tkCone(vals,cps,liveAt,T,seed){
-  const rnd=tkRng(seed), L=vals.length, H=cps[cps.length-1], arr=cps.map(()=>new Float64Array(T));
-  for(let t=0;t<T;t++){ let c=0,j=0; for(let i=1;i<=H;i++){ c+=vals[(rnd()*L)|0]; while(j<cps.length&&cps[j]===i){ arr[j][t]=c; j++; } } }
+// For each checkpoint day: draw as many backtest trades (with repeats) as were taken live by then, add them up,
+// many times over. Past today the trade count grows at the live pace. A combo adds up each strategy's own draws.
+function tkCone(parts,cps,liveAt,T,seed,N){
+  const rnd=tkRng(seed), arr=cps.map(()=>new Float64Array(T));
+  const need=parts.map(p=>cps.map(cp=>cp<=N?p.cnt[cp]:Math.round(p.cnt[N]*cp/Math.max(1,N))));
+  for(let t=0;t<T;t++) parts.forEach((p,k)=>{ const L=p.pool.length; if(!L) return; let c=0,n=0; const nd=need[k];
+    for(let j=0;j<cps.length;j++){ while(n<nd[j]){ c+=p.pool[(rnd()*L)|0]; n++; } arr[j][t]+=c; } });
   const q=(a,p)=>a[Math.min(T-1,Math.max(0,Math.floor(p/100*T)))];
   return cps.map((cp,j)=>{ const a=arr[j]; a.sort(); const r={cp,lo:q(a,TK.edge),wl:q(a,TK.watch),med:q(a,50),wh:q(a,100-TK.watch),hi:q(a,100-TK.edge)};
     const x=liveAt[cp]; if(x!=null){ let lo=0,hi=T; while(lo<hi){ const m=(lo+hi)>>1; if(a[m]<x) lo=m+1; else hi=m; } let k=lo; while(k<T&&a[k]===x) k++; r.pct=(lo+k)/2/T*100; }
@@ -2490,15 +2493,11 @@ function tkCompute(){
   const series=[];
   const cumOf=tr=>{ const c=new Array(N+1).fill(0); for(const t of tr){ const i=idx.get(t.d); if(i) c[i]+=t.p; } for(let i=1;i<=N;i++) c[i]+=c[i-1]; return c; };
   const cntOf=tr=>{ const c=new Array(N+1).fill(0); for(const t of tr){ const i=idx.get(t.d); if(i) c[i]++; } for(let i=1;i<=N;i++) c[i]+=c[i-1]; return c; };
-  const D={}; for(const b of out.bots) if(b.bt&&!D[b.bt]) D[b.bt]=daily(b);
-  for(const b of out.bots){ if(!b.bt) continue; const d=D[b.bt], vals=[]; for(let x=d.lo;x<=d.hi;x++) if(isWk(x)) vals.push((d.m.get(x)||0)*b.k);
-    b.vals=vals; b.cum=cumOf(b.since); b.cnt=cntOf(b.since); series.push(b); }
+  // the cone draws backtest trades (per contract when both sides have contracts), as many as were taken live
+  for(const b of out.bots){ if(!b.bt) continue; b.cum=cumOf(b.since); b.cnt=cntOf(b.since); b.parts=[{pool:b.vt.map(x=>x*b.k),cnt:b.cnt}]; b.vals=b.parts[0].pool; series.push(b); }
   out.used=used;
-  if(used.length){ let lo=Math.max(...used.map(b=>D[b.bt].lo)), hi=Math.min(...used.map(b=>D[b.bt].hi)), wd=0; for(let x=lo;x<=hi;x++) if(isWk(x)) wd++;
-    if(wd<40){ lo=Math.min(...used.map(b=>D[b.bt].lo)); hi=Math.max(...used.map(b=>D[b.bt].hi)); }
-    const vals=[]; for(let x=lo;x<=hi;x++) if(isWk(x)) vals.push(used.reduce((s,b)=>s+(D[b.bt].m.get(x)||0)*b.k,0));
-    const tr=used.flatMap(b=>b.since);
-    out.combo={name:'combo',vals,cum:cumOf(tr),cnt:cntOf(tr),since:tr,btFrom:lo,btTo:hi}; series.push(out.combo); }
+  if(used.length){ const tr=used.flatMap(b=>b.since), parts=used.map(b=>b.parts[0]);
+    out.combo={name:'combo',parts,vals:parts.flatMap(x=>x.pool),cum:cumOf(tr),cnt:cntOf(tr),since:tr}; series.push(out.combo); }
   // checkpoints: the end of each live week, today, and enough points to draw the chart a little past today
   const weeks=[]; for(let i=0;i<N;i++){ const d=days[i]; if(i===N-1||monOf(days[i+1])!==monOf(d)) weeks.push({mon:monOf(d),i:i+1}); }
   out.weeks=weeks;
@@ -2507,7 +2506,7 @@ function tkCompute(){
   const cpl=[...cps].sort((a,b)=>a-b);
   let seed=7;
   for(const s of series){ if(!s.vals.length){ s.cone=null; continue; } const at={}; for(const w of weeks) at[w.i]=s.cum[w.i]; at[N]=s.cum[N];
-    s.cone=tkCone(s.vals,cpl,at,Math.min(20000,Math.max(500,+TK.trials||5000)),seed++);
+    s.cone=tkCone(s.parts,cpl,at,Math.min(50000,Math.max(500,+TK.trials||5000)),seed++,N);
     const byCp=new Map(s.cone.map(r=>[r.cp,r])); s.now=byCp.get(N);
     s.hist=weeks.map(w=>{ const r=byCp.get(w.i); return {mon:w.mon,i:w.i,pct:r.pct,n:s.cnt[w.i],st:tkStatus(r.pct,s.cnt[w.i]),lo:r.lo,hi:r.hi}; });
     let run=0; for(let k=s.hist.length-1;k>=0&&s.hist[k].st==='below';k--) run++; s.belowRun=run;
