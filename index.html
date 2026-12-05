@@ -709,9 +709,10 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
             <div class="qf"><label for="tkEdge">Bottom edge of the range (percentile)</label><input type="number" id="tkEdge" min="1" max="25" step="1"></div>
             <div class="qf"><label for="tkPull">"Consider pulling" after this many weeks below</label><input type="number" id="tkPull" min="1" max="12" step="1"></div>
             <div class="qf"><label for="tkMin">Live trades needed before a verdict</label><input type="number" id="tkMin" min="1" max="200" step="1"></div>
-            <div class="qf"><label for="tkTrials">Simulated runs</label><input type="number" id="tkTrials" min="500" max="20000" step="500"></div>
+            <div class="qf"><label for="tkTrials">Simulated runs</label><input type="number" id="tkTrials" min="500" max="50000" step="500"></div>
           </div>
-          <div class="btns"><button type="button" id="tkResetLabels">Reset to defaults</button></div>
+          <div class="btns"><button type="button" id="tkBenchPreset">Use Bench / Watch labels (15th / 30th)</button><button type="button" id="tkResetLabels">Reset to defaults</button></div>
+          <p class="hint" style="margin:0">Bench / Watch: below the 15th percentile reads <b>Bench</b>, 15th to 30th reads <b>Watch</b>, and at or above the 30th the strategy can come back.</p>
         </div>
         <p class="hint">The range is built by picking as many backtest trades as you have taken live, at random with repeats, and adding them up, thousands of times. Results are per contract when both files have contracts. It does not model a market that has changed since the backtest.</p>
       </section>
@@ -2411,7 +2412,13 @@ $('tkCostFill').onclick=()=>{ const m=tkMeasureCost();
   tkMsg('tkCostMsg',`Measured on ${m.n} trades taken on both Sim and a real account: Sim did $${m.all.toFixed(2)} per contract better (median). Set to $${TK.cost}.`+(each?` Strategies with 5 or more shared trades use their own: ${each}.`:''),'ok'); tkRender(); };
 const TK_IN={tkWatch:'watch',tkEdge:'edge',tkPull:'pull',tkMin:'min',tkTrials:'trials'};
 for(const [id,k] of Object.entries(TK_IN)) $(id).addEventListener('change',e=>{ const v=+e.target.value; if(v>0){ TK[k]=v; tkSave(); tkSchedule(); } else e.target.value=TK[k]; });
-$('tkResetLabels').onclick=()=>{ Object.assign(TK,TK_LABELS); tkSave(); tkRender(); };
+$('tkResetLabels').onclick=()=>{ Object.assign(TK,TK_LABELS); TK.words=''; tkSave(); tkRender(); };
+$('tkBenchPreset').onclick=()=>{ Object.assign(TK,{edge:15,watch:30,words:'bench'}); tkSave(); tkRender(); };
+// Label wording: the default, or the Bench / Watch preset
+const TK_ST0=JSON.parse(JSON.stringify(TK_ST));
+function tkWords(){ const b=TK.words==='bench'; Object.assign(TK_ST,JSON.parse(JSON.stringify(TK_ST0)));
+  if(b) Object.assign(TK_ST,{below:['Bench','bad'],pull:['Bench','dark'],watch:['Watch','warn']});
+  Object.assign(TK_GL,b?{below:'Bench: below the cone',watch:'Watch'}:{below:'Below the cone',watch:'Inside the cone, low side'}); }
 $('tkBotTable').addEventListener('change',e=>{ const el=e.target, b=el.dataset.bot; if(b==null) return;
   if(el.dataset.k==='on'){ if(el.checked) delete TK.off[b]; else TK.off[b]=true; }
   if(el.dataset.k==='match'){ TK.match[b]=el.value; }
@@ -2629,7 +2636,7 @@ function tkRenderHist(){
   el.innerHTML=`<table class="tk-hist"><thead><tr><th>Week of</th><th>Combo P&amp;L</th><th>Combo</th>${bots.map(b=>`<th>${esc(b.name)}</th>`).join('')}</tr></thead><tbody>${r.weeks.map((w,k)=>({w,k})).reverse().map(({w,k})=>`<tr><td>${shortDay(w.mon)}</td><td class="${r.wpnl[k].p<0?'neg':'pos'}">${money(r.wpnl[k].p,true)}</td>${cell(r.combo.hist[k])}${bots.map(b=>cell(b.hist[k])).join('')}</tr>`).join('')}</tbody></table><p class="hint">Each week shows where the live result since the start sat in the backtest range at the end of that week.</p>`;
 }
 const TK_GL={fine:'Inside the cone',watch:'Inside the cone, low side',above:'Above the cone',below:'Below the cone',early:'Too early to tell',none:'No backtest match',off:'Not used'};
-function tkGlSay(s){ return s.status==='pull'?`Below the cone ${s.belowRun} weeks in a row: consider pulling`:TK_GL[s.status]; }
+function tkGlSay(s){ return s.status==='pull'?(TK.words==='bench'?`Bench: below the cone ${s.belowRun} weeks in a row`:`Below the cone ${s.belowRun} weeks in a row: consider pulling`):TK_GL[s.status]; }
 function tkRenderGlance(){
   const el=$('tkGlance'), r=tkRes, ok=!!(TK.bt&&r&&r.N&&r.bots&&r.bots.length); el.hidden=!ok; $('trackerPage').classList.toggle('ready',ok); if(!ok){ el.innerHTML=''; return; }
   const N=r.N, btNames=TK.bt?Object.keys(TK.bt.bots).sort((a,b)=>a.localeCompare(b)):[];
@@ -2647,7 +2654,7 @@ function tkRenderGlance(){
 }
 $('tkGlance').addEventListener('click',e=>{ const b=e.target.closest('button[data-view]'); if(!b) return; tkView=b.dataset.view; tkRenderGlance(); tkRenderCombo(); tkRenderBots(); $('tkCombo').scrollIntoView({behavior:'smooth',block:'nearest'}); });
 $('tkGlance').addEventListener('change',e=>{ const el=e.target; if(el.dataset.k!=='match') return; TK.match[el.dataset.bot]=el.value; tkSave(); tkRender(); });
-function tkRender(){
+function tkRender(){ tkWords();
   tkRes=tkCompute();
   const bt=TK.bt, nb=bt?Object.keys(bt.bots).length:0, nt=bt?Object.values(bt.bots).reduce((s,b)=>s+b.d.length,0):0;
   if(bt){ const all=Object.values(bt.bots).flatMap(b=>[Math.min(...b.d),Math.max(...b.d)]); $('tkBtState').textContent=`${nb} strateg${nb===1?'y':'ies'} · ${nt.toLocaleString()} trades · ${shortDay(Math.min(...all))} ${new Date(Math.min(...all)*DAY).getUTCFullYear()} to ${shortDay(Math.max(...all))} ${new Date(Math.max(...all)*DAY).getUTCFullYear()}`; $('tkBtState').className='tk-state ok'; $('tkBtState').title=bt.name; }
