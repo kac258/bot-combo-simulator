@@ -44,6 +44,7 @@ input[type=number],input[type=date],input[type=text],select,textarea{width:100%;
 textarea{min-height:90px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .hint{font-size:.78rem;color:var(--muted)}
+.keepfiles{margin:0;flex-basis:100%;width:100%}#keepMsg:not(:empty)::before{content:"· "}.keepfiles input{vertical-align:middle;margin:0 4px 0 0}
 button{cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--surface);padding:7px 12px;font-weight:600;font-size:.86rem}
 button:hover{border-color:var(--accent)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -377,6 +378,7 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
       <button type="button" id="clearFiles" hidden>Clear files</button>
       <button type="button" id="dlTemplate">Template CSV</button>
     </div>
+    <p class="hint keepfiles" id="keepRow" hidden><label><input type="checkbox" id="keepFiles"> Remember my files on this device</label> <span id="keepMsg"></span></p>
   </div>
   <div id="fileReport" hidden style="display:flex;flex-direction:column;gap:8px"></div>
 
@@ -1561,7 +1563,7 @@ function readFiles(list,replace){
   setStatus('Reading '+arr.length+' file'+(arr.length===1?'':'s')+'…');
   Promise.all(arr.map(file=>new Promise(res=>{ const bin=/\.xls[xm]?$/i.test(file.name); const r=new FileReader(); r.onload=()=>res({name:file.name,text:r.result,bin}); r.onerror=()=>res({name:file.name,error:'That file could not be opened. Try choosing it again.'}); bin?r.readAsArrayBuffer(file):r.readAsText(file); }))).then(got=>{
     const errs=[]; const add=[];
-    for(const g of got){ if(g.error){ errs.push(g.name+': '+g.error); continue; } try{ add.push(g.bin?buildExcelFile(g.text,g.name):buildFile(g.text,g.name)); }catch(e){ errs.push(g.name+': '+e.message); } }
+    for(const g of got){ if(g.error){ errs.push(g.name+': '+g.error); continue; } try{ const f=g.bin?buildExcelFile(g.text,g.name):buildFile(g.text,g.name); f.raw=g.text; f.bin=g.bin; f.at=Date.now(); add.push(f); }catch(e){ errs.push(g.name+': '+e.message); } }
     if(replace){ if(add.length) files=add; } else { const names=new Set(add.map(f=>f.name)); files=files.filter(f=>!names.has(f.name)).concat(add); }
     afterFiles(replace&&add.length>0); setStatus(errs.join(' '));
     if(errs.length){ $('fileInfo').textContent=errs.join(' '); }
@@ -1613,6 +1615,7 @@ function afterFiles(refitDates){
     $('fileInfo').textContent=`${allTrades.length.toLocaleString()} trades, ${botStats.length} strateg${botStats.length===1?'y':'ies'}, ${fmtDay(Math.min(...ds))} to ${fmtDay(Math.max(...ds))}`; setStatus(''); }
   else if(files.length){ $('fileName').textContent='No trades could be read yet'; $('fileInfo').textContent='Choose the columns below so the trades can be read.'; }
   else { $('fileName').textContent=''; }
+  $('keepRow').hidden=!files.length; $('keepFiles').checked=keepFiles(); if(!filesRestoring) storeFiles();
 }
 function fitDates(){
   if(!allTrades.length) return; const ds=allTrades.map(t=>t.d); const lo=Math.min(...ds), hi=Math.max(...ds);
@@ -1715,6 +1718,33 @@ $('fileReport').addEventListener('change',e=>{
   if(k==='order') f.order=e.target.value; else if(k==='name') f.nameOverride=e.target.value; else f.map[k]=+e.target.value;
   processFile(f); rememberMap(f); afterFiles(false); });
 $('fileReport').addEventListener('click',e=>{ const b=e.target.closest('button[data-act=rm]'); if(!b) return; const id=b.closest('.frep').dataset.f; files=files.filter(f=>f.id!==id); afterFiles(false); });
+
+// ---------- remember files between visits ----------
+// The files as read (CSV text or Excel bytes) and the column choices for each are kept in this browser's IndexedDB,
+// so they open again on the next visit. Nothing is uploaded. "Clear files" or unticking "Remember my files" forgets them.
+const FDB='propSim.files', FKEEP='propSim.keepFiles';
+let filesRestoring=false, fsTimer=null;
+function keepFiles(){ try{ return localStorage.getItem(FKEEP)!=='0'; }catch(e){ return true; } }
+function fdbDo(mode,fn){ return new Promise((res,rej)=>{ if(!window.indexedDB) return rej(new Error('no storage'));
+  const q=indexedDB.open(FDB,1); q.onupgradeneeded=()=>q.result.createObjectStore('f'); q.onerror=()=>rej(q.error);
+  q.onsuccess=()=>{ const db=q.result; let tx,r; try{ tx=db.transaction('f',mode); r=fn(tx.objectStore('f')); }catch(e){ db.close(); return rej(e); }
+    tx.oncomplete=()=>{ db.close(); res(r&&r.result); }; tx.onerror=tx.onabort=()=>{ db.close(); rej(tx.error); }; }; }); }
+function keepMsg(k){ $('keepMsg').textContent={ok:'Saved in this browser for next time.',restored:'Opened your files from last time. They are kept in this browser only.',fail:'Could not save them in this browser (private browsing or storage full), so choose them again next visit.',off:'Not saved. You will choose them again next visit.'}[k]||''; }
+function storeFiles(){ clearTimeout(fsTimer); fsTimer=setTimeout(()=>{
+  const keep=keepFiles()&&files.length>0;
+  const recs=keep?files.filter(f=>f.raw!=null).map(f=>({name:f.name,raw:f.raw,bin:!!f.bin,order:f.order,nameOverride:f.nameOverride||'',sheet:f.sheet||null,map:f.map,at:f.at||Date.now()})):null;
+  fdbDo('readwrite',st=>{ st.clear(); if(recs&&recs.length) st.put(recs,'list'); })
+    .then(()=>keepMsg(keep?'ok':(files.length?'off':''))).catch(()=>keepMsg(keep?'fail':'')); },300); }
+function restoreFiles(){ if(!keepFiles()) return;
+  fdbDo('readonly',st=>st.get('list')).then(recs=>{
+    if(!Array.isArray(recs)||!recs.length||files.length) return; const got=[];
+    for(const r of recs){ try{ const f=r.bin?buildExcelFile(r.raw,r.name):buildFile(r.raw,r.name); f.raw=r.raw; f.bin=r.bin; f.at=r.at;
+      if(r.sheet&&f.sheets&&f.sheets.includes(r.sheet)&&r.sheet!==f.sheet) setSheet(f,r.sheet);
+      f.order=r.order||'auto'; f.nameOverride=r.nameOverride||''; if(r.map) f.map=Object.assign({},f.map,r.map);
+      processFile(f); got.push(f); }catch(e){} }
+    if(!got.length) return; files=got; filesRestoring=true; try{ afterFiles(false); }finally{ filesRestoring=false; } keepMsg('restored');
+  }).catch(()=>{}); }
+$('keepFiles').onchange=e=>{ try{ localStorage.setItem(FKEEP,e.target.checked?'1':'0'); }catch(x){} storeFiles(); };
 $('clearFiles').onclick=()=>{ files=[]; afterFiles(false); $('fileInfo').textContent='Drop one or more CSV or Excel files here or choose them.'; };
 $('dlTemplate').onclick=async()=>{ const m=await downloadText('trades_template.csv','strategy,exit_date,profit\r\nMyStrategy,2026-01-05,125.50\r\nMyStrategy,2026-01-06,-80.00\r\nOtherStrategy,2026-01-06,42.25\r\n'); setStatus(m); };
 $('botBody').addEventListener('input',e=>{ const el=e.target; if(!el.dataset.bot) return; const s=settings.bots[el.dataset.bot];
@@ -2569,6 +2599,7 @@ setPage(location.hash==='#tracker'?'track':'sim',false);
 fillForm();
 renderSaved();
 renderAccounts();
+restoreFiles();
 })();
 </script>
 
