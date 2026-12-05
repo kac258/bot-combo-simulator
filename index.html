@@ -1561,7 +1561,7 @@ function processFile(f){
   f.orderUsed=order; f.ambiguous=ambiguous;
   const st={read:0,badDate:0,badPnl:0,noBot:0}, out=[], fb=fileBotName(f.name);
   if(map.date>=0&&map.pnl>=0){
-    for(const r of rows){
+    for(let ri=0;ri<rows.length;ri++){ const r=rows[ri];
       const d=parseDay(r[map.date],order); if(d==null){ st.badDate++; continue; }
       const p=parseMoney(r[map.pnl]); if(p==null){ st.badPnl++; continue; }
       const bot=(f.nameOverride||'').trim()||(map.bot>=0?(r[map.bot]||'').trim():'')||fb;
@@ -1575,7 +1575,7 @@ function processFile(f){
       const hasSec=v=>/\d:\d{2}:\d{2}/.test(String(v||''))||/^\d{5}\.\d+$/.test(String(v||'').trim());
       const hs=et!=null&&xt!=null&&hasSec(r[map.et])&&hasSec(r[map.xt])?Math.max(0,Math.round((xt-et)*60)):null;
       const acct=map.acct>=0?String(r[map.acct]||'').trim():'';
-      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct}); st.read++; }
+      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct,ri}); st.read++; }
   }
   f.trades=out; f.stats=st; f.botsIn=[...new Set(out.map(t=>t.bot))];
 }
@@ -2349,11 +2349,29 @@ $('tkBtFile').onchange=e=>{ const list=e.target.files; if(!list.length) return; 
 
 // Live trades: add, never double count. A trade is the same trade when strategy, account, exit time, profit, market and size all match.
 const tkKey=t=>[t.b,t.a,t.x!=null?t.x:t.d,t.p,t.i||'',t.s||'',t.c||''].join('|');
+// Find each live trade's strategy when the file has no usable strategy column (for example a NinjaTrader
+// grid where the Strategy cell is blank): look for the backtest strategy names in the row's other cells
+// (entry name, exit name, signal...) and use the column that names the most trades.
+function tkDetectNames(f){
+  if(!TK.bt||!f.rows) return 0; const names=Object.keys(TK.bt.bots); if(!names.length) return 0;
+  const known=new Set(names.map(normName)); if(f.trades.every(t=>known.has(normName(t.bot)))) return 0;
+  const byLen=[...names].sort((a,b)=>b.length-a.length), res=names.map(n=>new RegExp('(^|[^a-z0-9])'+n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)'));
+  const ord=byLen.map(n=>res[names.indexOf(n)]);
+  const hit=v=>{ v=String(v||'').trim(); if(!v) return null; const nv=normName(v); for(const n of byLen) if(normName(n)===nv) return n; const lv=v.toLowerCase(); for(let i=0;i<byLen.length;i++) if(ord[i].test(lv)) return byLen[i]; return null; };
+  const cols=f.headers.length, score=new Array(cols).fill(0);
+  for(const t of f.trades){ const r=f.rows[t.ri]; if(!r) continue; for(let c=0;c<cols;c++) if(c!==f.map.pnl&&c!==f.map.date&&hit(r[c])) score[c]++; }
+  let best=-1; for(let c=0;c<cols;c++) if(score[c]>0&&(best<0||score[c]>score[best])) best=c; if(best<0) return 0;
+  let n=0; for(const t of f.trades){ if(known.has(normName(t.bot))) continue; const r=f.rows[t.ri], m=r&&hit(r[best]); if(m){ t.bot=m; n++; } }
+  return n;
+}
 function tkAddLive(got){
+  // Adding a file with the same name again replaces what that file added before (so a re-export can fix it)
+  const again=new Set(got.filter(g=>!g.err).map(g=>g.name)), oldIds=new Set(TK.files.filter(f=>again.has(f.name)).map(f=>f.id));
+  if(oldIds.size){ TK.live=TK.live.filter(t=>!oldIds.has(t.f)); TK.files=TK.files.filter(f=>!oldIds.has(f.id)); }
   const have=new Map(); for(const t of TK.live){ const k=tkKey(t); have.set(k,(have.get(k)||0)+1); }
   let added=0, dup=0; const msgs=[];
   for(const g of got){ if(g.err){ msgs.push(g.name+': '+g.err); continue; }
-    const id=newId(), seen=new Map(); let n=0;
+    const id=newId(), seen=new Map(); let n=0; tkDetectNames(g.f);
     for(const t of g.f.trades){ const x={b:t.bot,a:t.acct||'',d:t.d,p:Math.round(t.p*100)/100,x:t.xt,i:t.ins,s:t.dir,c:t.c,m:miniEq(t),f:id};
       const k=tkKey(x), c=(seen.get(k)||0)+1; seen.set(k,c);
       if(c>(have.get(k)||0)){ TK.live.push(x); have.set(k,c); n++; } else dup++; }
