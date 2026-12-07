@@ -2196,7 +2196,7 @@ function frItems(r,meta){
   if(FR&&a&&FR.mpl!=null){
     if(!a.mplKnown) out.push({st:'na',t:'Max position loss not checked: it needs the MAE column.'});
     else out.push(a.mplN?{st:'no',t:`Max position loss (${FR.mplPct}% = ${usd(FR.mpl)} open loss per position): ${plural(a.mplN,'trade')} on ${plural(a.mplDays,'day')} went further against you. The firm closes the position each time (a soft breach), and the third breach closes the account.`}:{st:'ok',t:`Max position loss: no trade went more than ${usd(FR.mpl)} against you.`}); }
-  if(FR&&a&&FR.flatBy){
+  if(false&&FR&&a&&FR.flatBy){ // flat-by check switched off (Dec 2026); also hides it in saved runs
     if(!a.flatKnown) out.push({st:'na',t:`Flat by ${FR.flatBy} ET not checked: it needs entry and exit times.`});
     else if(a.flat) out.push({st:'no',t:`Flat by ${FR.flatBy} ET: ${plural(a.flat,'trade')} on ${plural(a.flatDays,'day')} ${a.flat===1?'was':'were'} still open at the cutoff, or opened before the 6 PM reopen (file times read as ${FR.tzName} time). The firm would have closed them early, so their results would differ. Not a fail.`+flatExamples(r.bots)+tzHintText()});
     else out.push({st:'ok',t:`Flat by ${FR.flatBy} ET: every trade was closed before the cutoff (file times read as ${FR.tzName} time).`+tzHintText()}); }
@@ -2216,7 +2216,7 @@ function frBroken(r,meta){ return frItems(r,meta).filter(x=>x.st==='no').length;
 function frShort(r,meta){ const fc=r.fc; if(!fc) return ''; const a=[]; if(fc.hedge.inDays) a.push('hedging in account '+fc.hedge.inDays+'d'); if(fc.hedge.xDays) a.push('hedging across accounts '+fc.hedge.xDays+'d');
   if(fc.ct&&meta.FR&&meta.FR.maxMinis!=null&&fc.ct.over) a.push(`over ${meta.FR.maxMinis} minis ${fc.ct.over}d`);
   const x=fc.act, F=meta.FR; if(x&&F){ if(F.microPct!=null&&x.microShare!=null&&x.microShare>F.microPct) a.push(`microscalping ${Math.round(x.microShare)}% of profit`);
-    if(F.flatBy&&x.flat) a.push(`open past ${F.flatBy} ET ${x.flat} trades`); if(F.inactDays&&x.gap>F.inactDays) a.push(`${x.gap} days without a trade`); if(F.mpl!=null&&x.mplN) a.push(`${x.mplN} trades past max position loss`); }
+    if(false&&F.flatBy&&x.flat) a.push(`open past ${F.flatBy} ET ${x.flat} trades`); if(F.inactDays&&x.gap>F.inactDays) a.push(`${x.gap} days without a trade`); if(F.mpl!=null&&x.mplN) a.push(`${x.mplN} trades past max position loss`); }
   return a.join('; '); }
 function missReasons(r,R){ return viabilityTests(r,R).filter(x=>x.ok===false).map(x=>`${x.name.toLowerCase()} was ${x.val} (setting: ${x.limit})`); }
 function renderRec(){
