@@ -465,8 +465,8 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
         <div class="row"><label for="scaleTiers">Scaling plan, profit:minis (e.g. 0:2, 1000:3, 2000:4)</label><input type="text" id="scaleTiers" placeholder="blank = none" style="width:12em"></div>
         <div class="row"><label for="mplPct">Max loss on one open position (% of start, blank = none)</label><input type="number" id="mplPct" min="0" step="0.1"></div>
         <div class="row"><label for="minDays">Minimum trading days to pass (blank = none)</label><input type="number" id="minDays" min="1" step="1"></div>
-        <div class="row"><label for="flatBy">Flat by, New York time (e.g. 16:45, blank = none)</label><input type="text" id="flatBy" inputmode="numeric" placeholder="16:45" style="width:7em"></div>
-        <div class="row"><label for="tzOff">Times in my trade file are</label><select id="tzOff" style="font-family:var(--sans)"></select></div>
+        <div class="row" hidden><label for="flatBy">Flat by, New York time (e.g. 16:45, blank = none)</label><input type="text" id="flatBy" inputmode="numeric" placeholder="16:45" style="width:7em"></div>
+        <div class="row adv"><label for="tzOff">Times in my trade file are</label><select id="tzOff" style="font-family:var(--sans)"></select></div>
         <div class="row adv"><label for="dayMode">Trading day</label><select id="dayMode" style="font-family:var(--sans)"><option value="session">Futures session (6 PM to 5 PM New York time)</option><option value="cal">Calendar date in the file</option></select></div>
         <div class="row"><label for="inactDays">Max days without a trade (blank = no check)</label><input type="number" id="inactDays" min="1" step="1"></div>
         <p class="hint">Consistency: the run only passes once the best single day is at most this share of the total profit, so it can take extra days. Max position and hedging are checked from the trades: hedging needs the instrument, long/short and entry and exit time columns (a NinjaTrader trade export has them all). Related markets are grouped as stock indexes, metals, energies, rates, currencies, grains and meats, and crypto. Combos that break a rule are flagged, and the recommendation avoids them when it can.</p>
@@ -1327,7 +1327,7 @@ function ruleList(R,file){ const r=['a trailing drawdown of '+usd(R.dd)+' measur
   if(R.dll!=null) r.push('a daily loss limit of '+usd(R.dll)+(R.dllMode==='fail'?' that fails the account':' that stops trading for the day'));
   if(R.cons!=null) r.push('the best day at most '+Math.round(R.cons*100)+'% of the profit');
   if(R.minDays!=null) r.push('at least '+R.minDays+' trading days');
-  if(file){ if(R.scale) r.push('the scaling plan'); if(+settings.maxMinis>0) r.push('max position'); if(settings.hedgeIn!=='none'||settings.hedgeX!=='none') r.push('hedging'); if(+settings.microPct>0) r.push('microscalping'); if(+settings.mplPct>0) r.push('max loss on one position'); if(flatMin()!=null) r.push('flat-by time'); if(+settings.inactDays>0) r.push('inactivity'); }
+  if(file){ if(R.scale) r.push('the scaling plan'); if(+settings.maxMinis>0) r.push('max position'); if(settings.hedgeIn!=='none'||settings.hedgeX!=='none') r.push('hedging'); if(+settings.microPct>0) r.push('microscalping'); if(+settings.mplPct>0) r.push('max loss on one position'); if(+settings.inactDays>0) r.push('inactivity'); }
   return r.join(', '); }
 let assumeOpen=false;
 document.addEventListener('toggle',e=>{ if(e.target.classList&&e.target.classList.contains('assume-more')) assumeOpen=e.target.open; },true);
@@ -1673,7 +1673,7 @@ function flatFlag(t){ const c=flatMin(); if(c==null||t.et==null||t.xt==null) ret
 // What the engine needs to check firm rules for the current settings, or null when no rule is set.
 function firmRules(){ const s=settings, mm=+s.maxMinis>0?+s.maxMinis:null, pos=v=>+v>0?+v:null;
   const R={pairs:hedgePairs,hedgeIn:s.hedgeIn,hedgeX:s.hedgeX,maxMinis:mm,hedgeData:hedgeInfo.n>0,
-    microSec:pos(s.microSec),microPct:pos(s.microPct),microTrades:s.microTrades==='1',mpl:+s.mplPct>0?+s.mplPct/100*(+s.startBal||0):null,mplPct:pos(s.mplPct),inactDays:pos(s.inactDays),flatBy:flatMin()!=null?String(s.flatBy).trim():null,tzName:tzLabel(tzZone())};
+    microSec:pos(s.microSec),microPct:pos(s.microPct),microTrades:s.microTrades==='1',mpl:+s.mplPct>0?+s.mplPct/100*(+s.startBal||0):null,mplPct:pos(s.mplPct),inactDays:pos(s.inactDays),flatBy:null,/* flat-by check switched off (Dec 2026) */tzName:tzLabel(tzZone())};
   if(s.hedgeIn==='none'&&s.hedgeX==='none'&&mm==null&&!R.microSec&&!R.inactDays&&!R.flatBy&&!R.mpl) return null;
   return R; }
 function afterFiles(refitDates){
