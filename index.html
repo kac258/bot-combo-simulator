@@ -293,7 +293,13 @@ h2.step::before{content:attr(data-n);flex:none;width:28px;height:28px;border-rad
 .tk-weeks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.78rem}
 .tk-weeks .wk{padding:3px 8px;border-radius:6px;font-weight:600;font-family:var(--mono);font-size:.74rem}
 .s-good{background:var(--good-soft);color:var(--good)} .s-warn{background:var(--warn-soft);color:var(--warn)} .s-bad{background:var(--bad-soft);color:var(--bad)}
-.s-dark{background:var(--ink);color:var(--bg)} .s-mute{background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.s-dark{background:var(--ink);color:var(--bg)}
+th.perf-h label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap;font:inherit}
+td.perf{text-align:center} td.perf .tk-pill{font-family:var(--mono);min-width:3.2em;text-align:center}
+td.perf .dash{color:var(--muted)}
+.perf-note{font-size:.78rem;color:var(--muted);margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.perf-note .tk-pill{font-size:.7rem}
+.tk-row .pair{display:inline-flex;gap:10px;margin-left:12px;vertical-align:middle} .tk-row .pair>span{display:inline-flex;gap:4px;align-items:center} .tk-row .pair small{font-size:.72rem;color:var(--muted);font-weight:400} .s-mute{background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
 .tk-chartbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center}
 .tk-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.76rem;color:var(--muted)}
 .tk-legend i{display:inline-block;width:12px;height:10px;vertical-align:-1px;margin-right:4px;border-radius:2px}
@@ -543,9 +549,10 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 class="step" data-n="3">Choose your strategies</h2><div class="btns"><button type="button" id="allOn">Check all</button><button type="button" id="allOff">Uncheck all</button></div></div>
         <p class="hint simple-only">Tick the strategies you are willing to use. Also tick "Already running elsewhere" for strategies on your other accounts at this firm, and the recommendation will avoid combos that overlap with them.</p>
         <div class="scroll"><table class="bots">
-          <thead><tr><th>Strategy</th><th>Use</th><th>Already running elsewhere</th><th class="adv">Trades</th><th>Contracts (file → used)</th><th>Total P&amp;L at this risk</th><th class="adv">Worst trade at this risk</th></tr></thead>
-          <tbody id="botBody"><tr><td colspan="7"><div class="empty"><strong>Strategies appear here once trades are loaded</strong>Each strategy in your files gets a row.</div></td></tr></tbody>
+          <thead><tr><th>Strategy</th><th>Use</th><th>Already running elsewhere</th><th class="adv">Trades</th><th>Contracts (file → used)</th><th>Total P&amp;L at this risk</th><th class="adv">Worst trade at this risk</th><th class="perf-h"><label title="Show where each strategy's live trades sit in its backtest cone (from the Live tracker page)"><input type="checkbox" id="perfOn"> Current strategy performance</label></th></tr></thead>
+          <tbody id="botBody"><tr><td colspan="8"><div class="empty"><strong>Strategies appear here once trades are loaded</strong>Each strategy in your files gets a row.</div></td></tr></tbody>
         </table></div>
+        <div class="perf-note" id="perfNote" hidden></div>
         <div class="btns">
           <button type="button" class="primary simple-only" id="runRec" disabled>Recommend a combo</button>
           <button type="button" class="primary adv-only" id="runBest" disabled>Find top 3: safest, fastest, balanced</button>
@@ -1750,12 +1757,41 @@ function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b
   row.cells[5].textContent=money(b.total*k,true); row.cells[5].className=b.total*k<0?'neg':'pos';
   row.cells[6].textContent=money(b.worst*k); row.cells[6].classList.add('neg'); }
 function renderBots(){ $('botsPanel').hidden=!botStats.length;
-  if(!botStats.length){ $('botBody').innerHTML='<tr><td colspan="7"><div class="empty"><strong>Strategies appear here once trades are loaded</strong>Each strategy in your files gets a row.</div></td></tr>'; return; }
+  if(!botStats.length){ $('botBody').innerHTML='<tr><td colspan="8"><div class="empty"><strong>Strategies appear here once trades are loaded</strong>Each strategy in your files gets a row.</div></td></tr>'; $('perfNote').hidden=true; return; }
   $('botBody').innerHTML=botStats.map(b=>{ const s=settings.bots[b.bot], n=esc(b.bot);
     return `<tr><td class="name">${n}</td><td><input type="checkbox" data-bot="${n}" data-k="on" ${s.on?'checked':''} aria-label="Use ${n}"></td><td><input type="checkbox" data-bot="${n}" data-k="used" ${s.used?'checked':''} aria-label="${n} is already running on another account"></td><td class="adv">${b.n}</td>
-    <td></td><td></td><td class="adv"></td></tr>`; }).join('');
+    <td></td><td></td><td class="adv"></td><td class="perf" data-perf="${n}"></td></tr>`; }).join('');
   [...$('botBody').rows].forEach((row,i)=>botCells(row,botStats[i]));
+  renderPerf();
 }
+// "Current strategy performance": each strategy's live percentile in its backtest cone, taken from the Live tracker.
+const PERF_KEY='propSim.perfCol';
+function perfIsOn(){ try{ return localStorage.getItem(PERF_KEY)==='1'; }catch(e){ return false; } }
+// Recent: the strategy's last 20 trading days in its file, ranked against every 20-day stretch in that file.
+const PERF_DAYS=20;
+function perfRecentOf(D,P){
+  const m=new Map(); for(let i=0;i<D.length;i++) m.set(D[i],(m.get(D[i])||0)+P[i]);
+  if(!m.size) return null; const ds=[...m.keys()], lo=Math.min(...ds), hi=Math.max(...ds), v=[];
+  for(let d=lo;d<=hi;d++) if(isWk(d)) v.push(m.get(d)||0);
+  if(v.length<PERF_DAYS*3) return null;
+  const w=[]; let s=0; for(let i=0;i<v.length;i++){ s+=v[i]; if(i>=PERF_DAYS) s-=v[i-PERF_DAYS]; if(i>=PERF_DAYS-1) w.push(s); }
+  const x=w[w.length-1]; let below=0, eq=0; for(const y of w){ if(y<x) below++; else if(y===x) eq++; }
+  return {pct:(below+eq/2)/w.length*100, p:x, end:hi}; }
+function perfRecent(bot){ const t=allTrades.filter(t=>t.bot===bot); return perfRecentOf(t.map(t=>t.d),t.map(t=>t.p)); }
+const perfCls=p=>p<TK.edge?'bad':p<TK.watch?'warn':'good';
+const perfTip=rc=>`Last ${PERF_DAYS} trading days in the backtest (to ${fmtDay(rc.end)}): ${money(rc.p,true)}, better than ${Math.round(rc.pct)}% of all ${PERF_DAYS}-day stretches in it`;
+function renderPerf(){
+  const on=perfIsOn(); $('perfOn').checked=on;
+  const cells=[...$('botBody').querySelectorAll('td[data-perf]')], note=$('perfNote');
+  if(!on){ cells.forEach(c=>c.innerHTML=''); note.hidden=true; return; }
+  tkWords();
+  for(const c of cells){ const rc=perfRecent(c.dataset.perf);
+    c.innerHTML=rc?`<span class="tk-pill s-${perfCls(rc.pct)}" title="${esc(perfTip(rc))}">${ord(rc.pct)}</span>`:'<span class="dash" title="Not enough history to compare">—</span>'; }
+  note.hidden=false;
+  note.innerHTML=`<span>Each strategy's last ${PERF_DAYS} trading days in your file, ranked against every ${PERF_DAYS}-day stretch in it (50th = a typical stretch).</span>`+
+    `<span><span class="tk-pill s-good">green</span> ${ord(TK.watch)} or better</span><span><span class="tk-pill s-warn">yellow</span> under the ${ord(TK.watch)}</span><span><span class="tk-pill s-bad">red</span> under the ${ord(TK.edge)}</span><span>— not enough history</span><span>Live results: <a href="#tracker">Live tracker</a></span>`;
+}
+$('perfOn').onchange=e=>{ try{ localStorage.setItem(PERF_KEY,e.target.checked?'1':'0'); }catch(x){} renderPerf(); };
 function renderFileReport(){
   const box=$('fileReport'); if(!files.length){ box.hidden=true; box.innerHTML=''; return; }
   box.hidden=false;
@@ -2696,14 +2732,16 @@ function tkRenderGlance(){
   const num=s=>{ const n=s.cnt?s.cnt[N]:(s.since||[]).length, p=s.cum?s.cum[N]:s.pnl;
     return (s.status==='early'?`${n} of ${TK.min} trades`:`${s.now&&s.now.pct!=null?ord(s.now.pct)+' pct · ':''}${n} trade${n===1?'':'s'}`)+` · ${money(p,true)}`; };
   const row=(s,name,sub,isCombo)=>{ const st=s.status||'early', c=TK_ST[st][1], v=isCombo?'combo':s.name;
-    return `<button type="button" class="tk-row${isCombo?' combo':''}${tkView===v?' sel':''}" data-view="${esc(v)}"><span class="dot ${c}" aria-hidden="true"></span><span class="nm">${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="say ${c}">${esc(tkGlSay(s))}</span><span class="num">${num(s)}</span></button>`; };
+    const B=!isCombo&&s.bt&&TK.bt.bots[s.bt], rc=B?perfRecentOf(B.d,B.p):null;
+    const two=isCombo?'':`<span class="pair"><span><small>Recent</small>${rc?`<span class="tk-pill s-${perfCls(rc.pct)}" title="${esc(perfTip(rc))}">${ord(rc.pct)}</span>`:'<span class="tk-pill s-mute">—</span>'}</span><span><small>Live</small>${s.now&&s.now.pct!=null?`<span class="tk-pill s-${s.status==='early'?'mute':perfCls(s.now.pct)}">${ord(s.now.pct)}</span>`:'<span class="tk-pill s-mute">—</span>'}</span></span>`;
+    return `<button type="button" class="tk-row${isCombo?' combo':''}${tkView===v?' sel':''}" data-view="${esc(v)}"><span class="dot ${c}" aria-hidden="true"></span><span class="nm">${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="say ${c}">${esc(tkGlSay(s))}${two}</span><span class="num">${num(s)}</span></button>`; };
   const rank={pull:0,below:1,watch:2,fine:3,above:4,early:5,off:6};
   const bots=r.bots.filter(b=>b.bt).sort((a,b)=>(rank[a.status]??9)-(rank[b.status]??9)||a.name.localeCompare(b.name));
   const nomatch=r.bots.filter(b=>!b.bt).map(b=>`<div class="tk-row"><span class="dot mute" aria-hidden="true"></span><span class="nm">${esc(b.name)}</span><span class="say mute">Which backtest strategy is this? <select data-bot="${esc(b.name)}" data-k="match" aria-label="Backtest strategy for ${esc(b.name)}"><option value="">No match</option>${btNames.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></span><span class="num"></span></div>`).join('');
   const inC=bots.filter(b=>['fine','watch','above'].includes(b.status)).length, outC=bots.filter(b=>['below','pull'].includes(b.status)).length;
   el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 style="font-size:1.1rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700">Inside the cone?</h2><span class="hint">Live since ${shortDay(r.start)}, last trade ${shortDay(r.last)} · ${inC} inside, ${outC} outside${bots.length-inC-outC?`, ${bots.length-inC-outC} too early or not used`:''}</span></div>
     <div class="tk-glist">${r.combo&&r.combo.cone?row(r.combo,'All strategies together',`${r.used.length} strateg${r.used.length===1?'y':'ies'}`,true):''}${bots.map(b=>row(b,b.name,b.bt!==b.name?'backtest: '+b.bt:'' ,false)).join('')}${nomatch}</div>
-    <p class="hint" style="margin:0">The cone is the range the backtest says is normal by now (5th to 95th percentile). Click a strategy to see its chart below.</p>`;
+    <p class="hint" style="margin:0">The cone is the range the backtest says is normal by now (5th to 95th percentile). <b>Recent</b> ranks each strategy's last ${PERF_DAYS} backtest trading days against every ${PERF_DAYS}-day stretch in the backtest; <b>Live</b> is where its live trades sit in the cone. Click a strategy to see its chart below.</p>`;
 }
 $('tkGlance').addEventListener('click',e=>{ const b=e.target.closest('button[data-view]'); if(!b) return; tkView=b.dataset.view; tkRenderGlance(); tkRenderCombo(); tkRenderBots(); $('tkCombo').scrollIntoView({behavior:'smooth',block:'nearest'}); });
 $('tkGlance').addEventListener('change',e=>{ const el=e.target; if(el.dataset.k!=='match') return; TK.match[el.dataset.bot]=el.value; tkSave(); tkRender(); });
@@ -2746,7 +2784,7 @@ function setPage(p,push){ const tv=p==='track'; document.querySelector('.wrap').
   document.querySelectorAll('#pageNav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===p)));
   $('pageSub').textContent=tv?'See whether your live trades are still inside the range your backtest says is normal, for the combo and each strategy. Everything stays in this browser; your trades are never uploaded.':'Check whether your strategies are likely to pass a prop-firm account. Everything runs in this browser; your trades are never uploaded.';
   if(push){ try{ history.replaceState(null,'',tv?'#tracker':location.pathname+location.search); }catch(e){} }
-  if(tv) tkRender(); }
+  if(tv) tkRender(); else if(botStats.length) renderPerf(); }
 document.querySelectorAll('#pageNav button').forEach(b=>b.onclick=()=>setPage(b.dataset.page,true));
 window.addEventListener('hashchange',()=>setPage(location.hash==='#tracker'?'track':'sim',false));
 setPage(location.hash==='#tracker'?'track':'sim',false);
