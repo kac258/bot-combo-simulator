@@ -896,15 +896,16 @@ function contractCheck(trades,bots,FR){
 // Microscalping (share of profit from trades held a few seconds or less), the daily flat-by time, the longest
 // stretch with no trade (inactivity), and the busiest day by trade count.
 function activityCheck(trades,bots,FR){
-  const set=new Set(bots), days=new Set(), perDay=new Map(); let mplN=0, mplKnown=0, mplDays=new Set(), tot=0, quick=0, quickN=0, withSec=0, n=0, flat=0, flatKnown=0; const flatDays=new Set();
+  const set=new Set(bots), days=new Set(), perDay=new Map(); let mplN=0, mplKnown=0, mplDays=new Set(), tot=0, quick=0, quickN=0, withSec=0, potN=0, potP=0, potKnown=0, n=0, flat=0, flatKnown=0; const flatDays=new Set();
   for(const t of trades){ if(!set.has(t.bot)) continue; n++; days.add(t.d); perDay.set(t.d,(perDay.get(t.d)||0)+1); tot+=t.p;
     if(t.hs!=null){ withSec++; if(FR.microSec!=null&&t.hs<=FR.microSec){ quick+=t.p; quickN++; } }
+    if(t.pm!=null){ potKnown++; if(t.pm){ potN++; potP+=t.p; } }
     if(FR.mpl!=null&&t.mae!=null){ mplKnown++; if(t.mae>FR.mpl){ mplN++; mplDays.add(t.d); } }
     if(t.fl!=null){ flatKnown++; if(t.fl){ flat++; flatDays.add(t.d); } } }
   const ds=[...days].sort((a,b)=>a-b); let gap=0, gapFrom=null;
   for(let i=1;i<ds.length;i++){ const g=ds[i]-ds[i-1]; if(g>gap){ gap=g; gapFrom=ds[i-1]; } }
   let busy=0, busyDay=null; for(const [d,c] of perDay) if(c>busy){ busy=c; busyDay=d; }
-  return {n, microShare:withSec&&tot>0?quick/tot*100:null, microTradeShare:withSec?quickN/withSec*100:null, microKnown:withSec, mplN, mplKnown, mplDays:mplDays.size, flat, flatDays:flatDays.size, flatKnown, gap, gapFrom, busy, busyDay};
+  return {n, microShare:withSec&&tot>0?quick/tot*100:null, microTradeShare:withSec?quickN/withSec*100:null, microKnown:withSec, potN, potKnown, potShare:potN&&tot>0?potP/tot*100:null, mplN, mplKnown, mplDays:mplDays.size, flat, flatDays:flatDays.size, flatKnown, gap, gapFrom, busy, busyDay};
 }
 function firmChecks(trades,bots,used,FR){ if(!FR) return null; return {hedge:hedgeCheck(bots,used,FR),ct:contractCheck(trades,bots,FR),act:activityCheck(trades,bots,FR)}; }
 function rulesClean(fc,FR){ if(!fc) return true; if(fc.hedge.inDays||fc.hedge.xDays) return false; if(fc.ct&&FR.maxMinis!=null&&fc.ct.over) return false;
@@ -1619,10 +1620,11 @@ function processFile(f){
       out.push({bot,d:day,d0:d,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct,ri}); st.read++; }
   }
   // Times without seconds (or seconds always :00, as in many minute-bar backtests) can't tell a 5-second trade from a
-  // 59-second one, so a strategy whose times are all whole minutes is left out of the microscalping check.
+  // 59-second one, so a strategy whose times are all whole minutes is left out of the microscalping check. Its trades that
+  // open and close in the same minute are shown as possible microscalping instead (ns = no seconds).
   const whole=v=>Math.abs(v-Math.round(v))<1e-6, byBot=new Map();
   for(const t of out) if(t.hs!=null){ if(!byBot.has(t.bot)) byBot.set(t.bot,[]); byBot.get(t.bot).push(t); }
-  for(const ts of byBot.values()) if(ts.every(t=>whole(t.et)&&whole(t.xt))) for(const t of ts) t.hs=null;
+  for(const ts of byBot.values()) if(ts.every(t=>whole(t.et)&&whole(t.xt))) for(const t of ts){ t.hs=null; t.ns=true; }
   for(const t of out) t.d=tradeDay(t);
   f.trades=out; f.stats=st; f.botsIn=[...new Set(out.map(t=>t.bot))];
 }
@@ -1712,7 +1714,7 @@ function ctMap(bots,risk){ const o={}; for(const b of bots){ const t=ctText(b,ri
 function ctLine(bots,meta,cls){ const m=meta&&meta.cts; if(!m) return ''; const parts=bots.filter(b=>m[b]).map(b=>`${esc(b)} <b>${esc(m[b])}</b>`); return parts.length?`<p class="${cls}">Contracts: ${parts.join(' · ')}</p>`:''; }
 // me = position size in minis after sizing (10 micros = 1 mini); null without a contracts column.
 function trades(risk){ if(risk==null) risk=+settings.risk||0; return allTrades.map(t=>{ const k=tradeMult(t,risk);
-  return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt,hs:t.hs,fl:flatFlag(t),me:t.c?usedCt(t.c,t.bot,risk)*sizeOf(t.ins):null}; }); }
+  return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt,hs:t.hs,pm:t.ns&&t.et!=null&&t.xt!=null?(t.xt-t.et<1?1:0):null,fl:flatFlag(t),me:t.c?usedCt(t.c,t.bot,risk)*sizeOf(t.ins):null}; }); }
 function useMae(){ return settings.intraday!=='0'; }
 function maeInfo(){ const n=allTrades.length, wm=allTrades.filter(t=>t.mae!=null).length, wt=allTrades.filter(t=>t.et!=null&&t.xt!=null).length; return {n,wm,wt}; }
 function computeBotStats(){
@@ -2192,7 +2194,8 @@ function frItems(r,meta){
   if(FR&&a&&FR.microSec!=null&&FR.microPct!=null){
     if(a.microShare==null) out.push({st:'na',t:`Microscalping not checked: it needs entry and exit times with seconds${a.microKnown?' and a profit overall':''}.`});
     else { const bad=a.microShare>FR.microPct||(FR.microTrades&&a.microTradeShare>FR.microPct);
-      out.push({st:bad?'no':'ok',t:`Microscalping: ${Math.max(0,Math.round(a.microShare))}% of the profit${FR.microTrades?` and ${Math.round(a.microTradeShare)}% of the trades`:''} came from trades held ${FR.microSec} seconds or less (the limit is ${FR.microPct}%).`}); } }
+      out.push({st:bad?'no':'ok',t:`Microscalping: ${Math.max(0,Math.round(a.microShare))}% of the profit${FR.microTrades?` and ${Math.round(a.microTradeShare)}% of the trades`:''} came from trades held ${FR.microSec} seconds or less (the limit is ${FR.microPct}%).`}); }
+    if(a.potN) out.push({st:'na',t:`Possible microscalping: ${plural(a.potN,'trade')} opened and closed in the same minute${a.potShare!=null?` (${Math.max(0,Math.round(a.potShare))}% of the profit)`:''}. The file's times have no seconds, so some may have been held ${FR.microSec} seconds or less. Check them in your platform. Not counted as a rule break.`}); }
   if(FR&&a&&FR.mpl!=null){
     if(!a.mplKnown) out.push({st:'na',t:'Max position loss not checked: it needs the MAE column.'});
     else out.push(a.mplN?{st:'no',t:`Max position loss (${FR.mplPct}% = ${usd(FR.mpl)} open loss per position): ${plural(a.mplN,'trade')} on ${plural(a.mplDays,'day')} went further against you. The firm closes the position each time (a soft breach), and the third breach closes the account.`}:{st:'ok',t:`Max position loss: no trade went more than ${usd(FR.mpl)} against you.`}); }
