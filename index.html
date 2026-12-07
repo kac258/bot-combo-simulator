@@ -466,7 +466,8 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
         <div class="row"><label for="mplPct">Max loss on one open position (% of start, blank = none)</label><input type="number" id="mplPct" min="0" step="0.1"></div>
         <div class="row"><label for="minDays">Minimum trading days to pass (blank = none)</label><input type="number" id="minDays" min="1" step="1"></div>
         <div class="row"><label for="flatBy">Flat by, New York time (e.g. 16:45, blank = none)</label><input type="text" id="flatBy" inputmode="numeric" placeholder="16:45" style="width:7em"></div>
-        <div class="row"><label for="tzOff">Times in my trade file are</label><select id="tzOff" style="font-family:var(--sans)"><option value="0">New York (ET)</option><option value="1">Chicago (CT)</option><option value="2">Denver (MT)</option><option value="3">Los Angeles (PT)</option></select></div>
+        <div class="row"><label for="tzOff">Times in my trade file are</label><select id="tzOff" style="font-family:var(--sans)"></select></div>
+        <div class="row adv"><label for="dayMode">Trading day</label><select id="dayMode" style="font-family:var(--sans)"><option value="session">Futures session (6 PM to 5 PM New York time)</option><option value="cal">Calendar date in the file</option></select></div>
         <div class="row"><label for="inactDays">Max days without a trade (blank = no check)</label><input type="number" id="inactDays" min="1" step="1"></div>
         <p class="hint">Consistency: the run only passes once the best single day is at most this share of the total profit, so it can take extra days. Max position and hedging are checked from the trades: hedging needs the instrument, long/short and entry and exit time columns (a NinjaTrader trade export has them all). Related markets are grouped as stock indexes, metals, energies, rates, currencies, grains and meats, and crypto. Combos that break a rule are flagged, and the recommendation avoids them when it can.</p>
         </div></details>
@@ -1057,14 +1058,50 @@ function pickTop(res,R,FR){
 const DAY=86400000;
 const $=id=>document.getElementById(id);
 // Trade files carry the computer's local time; guess the US zone from the browser (New York when unknown).
-function guessTz(){ try{ const z=Intl.DateTimeFormat().resolvedOptions().timeZone||''; return /Chicago|Winnipeg|Mexico_City/.test(z)?'1':/Denver|Phoenix|Edmonton|Boise/.test(z)?'2':/Los_Angeles|Vancouver|Tijuana/.test(z)?'3':'0'; }catch(e){ return '0'; } }
-const DEFAULTS={startBal:50000,target:53000,dd:2000,floor:250,lockAt:52100,dll:'',dllMode:'stop',consPct:40,maxMinis:4,hedgeIn:'same',hedgeX:'corr',microSec:5,microPct:50,microTrades:'0',minDays:'',mplPct:'',scaleTiers:'',inactDays:30,flatBy:'16:45',tzOff:guessTz(),risk:1,firm:'lucid',acct:'flexEval',size:'50000',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
+// Time zones for the times in a trade file. Real zones, so daylight saving is followed date by date.
+const TZ_LIST=[['America/New_York','New York (Eastern)'],['America/Chicago','Chicago (Central)'],['America/Regina','Central, no daylight saving (Saskatchewan)'],
+  ['America/Denver','Denver (Mountain)'],['America/Phoenix','Mountain, no daylight saving (Arizona, Dawson Creek, Fort St. John)'],['America/Vancouver','Vancouver (Pacific, no clock change since Nov 2026)'],['America/Los_Angeles','Los Angeles (Pacific)'],
+  ['Europe/London','London'],['UTC','UTC']];
+const TZ_LEGACY={'0':'America/New_York','1':'America/Chicago','2':'America/Denver','3':'America/Los_Angeles'};
+function browserTz(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone||'America/New_York'; }catch(e){ return 'America/New_York'; } }
+function guessTz(){ return browserTz(); }
+function tzZone(v){ v=v==null?settings.tzOff:v; v=TZ_LEGACY[String(v)]||String(v||''); try{ new Intl.DateTimeFormat('en-US',{timeZone:v}); return v; }catch(e){ return 'America/New_York'; } }
+function tzLabel(z){ const k=TZ_LIST.find(x=>x[0]===z); return k?k[1]:z.replace(/_/g,' ').replace(/^.*\//,''); }
+const _tzF={}, _tzC=new Map();
+function tzOffAt(z,ms){ const f=_tzF[z]||(_tzF[z]=new Intl.DateTimeFormat('en-US',{timeZone:z,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}));
+  const q={}; for(const x of f.formatToParts(new Date(ms))) q[x.type]=x.value; return Math.round((Date.UTC(+q.year,+q.month-1,+q.day,(+q.hour)%24,+q.minute)-ms)/60000); }
+// Minutes to add to a clock time in zone z (minutes since 1970, as read from the file) to get New York clock time.
+function tzShift(z,min){ if(z==='America/New_York') return 0; const h=Math.floor(min/60), k=z+'|'+h; let v=_tzC.get(k);
+  if(v==null){ const w=h*60, u1=w-tzOffAt(z,w*60000), u=w-tzOffAt(z,u1*60000); v=u+tzOffAt('America/New_York',u*60000)-w; _tzC.set(k,v); } return v; }
+function toNY(min,z){ return min==null?null:min+tzShift(z||tzZone(),min); }
+function tzOptions(){ const sel=$('tzOff'); if(!sel) return; const b=browserTz(), list=TZ_LIST.slice();
+  if(!list.some(x=>x[0]===b)) list.unshift([b,'This computer ('+tzLabel(b)+')']);
+  const cur=tzZone(); if(!list.some(x=>x[0]===cur)) list.unshift([cur,tzLabel(cur)]);
+  sel.innerHTML=list.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join(''); }
+// CME futures pause every day from 5 to 6 PM New York time, so trades that open or close in that hour show the zone is off.
+// Counts such trades for zone z (or the zone whose count is lowest).
+function haltCount(z){ let n=0; for(const t of allTrades){ if(t.et==null||t.xt==null) continue;
+    for(const v of [t.et,t.xt]){ const m=((toNY(v,z)%1440)+1440)%1440; if(m>17*60&&m<18*60){ n++; break; } } } return n; }
+let _tzHint={key:'',val:null};
+function tzHint(){ const cur=tzZone(), key=allTrades.length+'|'+files.map(f=>f.name).join(',')+'|'+cur; if(_tzHint.key===key) return _tzHint.val;
+  let val=null; const curN=haltCount(cur);
+  if(curN>0){ const cands=[...new Set([browserTz(),...TZ_LIST.map(x=>x[0])])].filter(z=>z!==cur).map(z=>({z,n:haltCount(z)})).sort((a,b)=>a.n-b.n);
+    if(cands.length&&cands[0].n*3<curN) val={cur,curN,best:cands[0].z,bestN:cands[0].n}; }
+  _tzHint={key,val}; return val; }
+function tzHintText(){ const h=tzHint(); if(!h) return '';
+  return ` <b>Check the time zone:</b> read as ${esc(tzLabel(h.cur))} time, ${plural(h.curN,'trade')} would open or close between 5 and 6 PM New York time, when futures markets are closed. Read as ${esc(tzLabel(h.best))} time, ${h.bestN?h.bestN:'none'} would. If that is your trading platform's clock, change "Times in my trade file are" under Firm rules.`; }
+function hhmm(min){ const m=((Math.floor(min)%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+function flatExamples(bots){ const set=new Set(bots||[]), z=tzZone(), out=[];
+  for(const t of allTrades){ if(set.size&&!set.has(t.bot)) continue; if(flatFlag(t)!==1) continue;
+    out.push(`${esc(t.bot)} ${fmtDay(t.d)}: ${hhmm(t.et)} to ${hhmm(t.xt)} in the file = ${hhmm(toNY(t.et,z))} to ${hhmm(toNY(t.xt,z))} ET`); if(out.length>=3) break; }
+  return out.length?` For example: ${out.join('; ')}.`:''; }
+const DEFAULTS={dayMode:'session',startBal:50000,target:53000,dd:2000,floor:0,lockAt:52100,dll:'',dllMode:'stop',consPct:40,maxMinis:4,hedgeIn:'same',hedgeX:'corr',microSec:5,microPct:50,microTrades:'0',minDays:'',mplPct:'',scaleTiers:'',inactDays:30,flatBy:'16:45',tzOff:guessTz(),risk:1,firm:'lucid',acct:'flexEval',size:'50000',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
   seqFrom:'2026-01-01',seqTo:'2026-08-15',step:5,seqPassPct:87,seqMaxFails:2,seqExclTO:'1',seqMaxTOPct:25,
   mcTrials:10000,mcHorizon:300,autoHorizon:'1',mcPassPct:85,mcMaxFail:15,seed:42,
   dataFrom:'',dataTo:'',minSize:1,maxSize:5,topK:10,
   view:'file',qWin:50,qAvgWin:300,qAvgLoss:200,qTpd:2,qDays:60,qSpread:'0.5',qComm:0,qTrials:10000,
   bots:{}};
-const FIELDS=['startBal','target','dd','floor','lockAt','dll','dllMode','consPct','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','minDays','mplPct','scaleTiers','inactDays','flatBy','tzOff','risk','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
+const FIELDS=['dayMode','startBal','target','dd','floor','lockAt','dll','dllMode','consPct','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','minDays','mplPct','scaleTiers','inactDays','flatBy','tzOff','risk','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
 // Prop firm presets. Each firm's rules were read from its official help pages on the date in "checked".
 // Firms change their rules, so the page warns when a firm's rules have not been checked for 60 days.
 // A preset fills the account fields; the cushion floor, risk and the daily loss limit mode stay the trader's own.
@@ -1218,7 +1255,7 @@ function renderFirmInfo(){
 function fmtLong(iso){ return new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
 function autoWorst(){ if(settings.worstAuto!==false) settings.worstDayMax=Math.max(0,(+settings.dd||0)-(+settings.floor||0)); }
 function fillForm(){
-  migrateFirm(); detectFirm(); autoWorst();
+  migrateFirm(); detectFirm(); autoWorst(); settings.tzOff=tzZone(); tzOptions();
   for(const f of FIELDS){ $(f).value=settings[f]; }
   fillFirmSelects(); renderFirmInfo();
   if($('autoSizeQ')) $('autoSizeQ').value=settings.autoSize;
@@ -1269,7 +1306,7 @@ function onRulesInput(e){
   updateStartCount(); updateSizing(); updateRuleSummary(); renderBots(); renderFileReport(); if(e.target.id==='startBal'||e.target.id==='autoSize'||e.target.id==='autoSizeQ') renderPf(); refreshJudgement(); save();
 }
 document.querySelector('.wrap').addEventListener('input',onRulesInput);
-document.querySelector('.wrap').addEventListener('change',e=>{ if(['autoSize','autoSizeQ','useViab','intraday','hedgeIn','hedgeX','dllMode','tzOff','microTrades'].includes(e.target.id)) onRulesInput(e); });
+document.querySelector('.wrap').addEventListener('change',e=>{ if(['autoSize','autoSizeQ','useViab','intraday','hedgeIn','hedgeX','dllMode','tzOff','dayMode','microTrades'].includes(e.target.id)){ onRulesInput(e); if(['tzOff','dayMode'].includes(e.target.id)&&files.length) afterFiles(false); } });
 
 // ---------- Simple / Advanced ----------
 function applyMode(){ const w=document.querySelector('.wrap'); const adv=settings.mode==='adv'; w.classList.toggle('noviab',settings.useViab==='0');
@@ -1336,7 +1373,7 @@ const Q_FIELDS=['qWin','qAvgWin','qAvgLoss','qTpd','qDays','qSpread','qComm','qT
 let QE=null, qcTimer=null;
 function qEngine(){ if(!QE) QE=new Function('const self={};'+$('engineSrc').textContent+'\n;return {runChallenge,mulberry32,median};')(); return QE; }
 (function markFileOnly(){
-  ['floor','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','scaleTiers','mplPct','flatBy','tzOff','inactDays'].forEach(id=>{ const r=$(id)&&$(id).closest('.row'); if(r) r.classList.add('fileonly'); });
+  ['floor','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','scaleTiers','mplPct','flatBy','tzOff','dayMode','inactDays'].forEach(id=>{ const r=$(id)&&$(id).closest('.row'); if(r) r.classList.add('fileonly'); });
   const fh=$('consPct').closest('fieldset').querySelector('p.hint'); if(fh) fh.classList.add('fileonly');
   ['ddHint','vbox'].forEach(id=>$(id)&&$(id).classList.add('fileonly'));
   document.querySelectorAll('#rules fieldset').forEach(fs=>{ const l=fs.querySelector('legend,.fold>summary'); if(l&&/^(Sizing|Sequential|Monte|Viability|Data window|Optimizer)/.test(l.textContent.trim())) fs.classList.add('fileonly'); });
@@ -1496,7 +1533,7 @@ function detectOrder(rows,i){
 // Date and time to minutes, or null. Handles 2026-01-05 09:31(:00), 1/5/2026 9:31 AM and Excel serial numbers.
 function parseStamp(s,order){
   if(s==null) return null; s=String(s).trim(); if(!s) return null;
-  if(/^\d{5}\.\d+$/.test(s)){ const n=+s; if(n>20000&&n<80000) return Math.round((n-25569)*1440); }
+  if(/^\d{5}\.\d+$/.test(s)){ const n=+s; if(n>20000&&n<80000) return Math.round((n-25569)*86400)/60; }
   let m=/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/.exec(s), y,mo,d;
   if(m){ y=+m[1]; mo=+m[2]; d=+m[3]; }
   else { m=/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/.exec(s); if(!m) return null;
@@ -1579,8 +1616,14 @@ function processFile(f){
       const hasSec=v=>/\d:\d{2}:\d{2}/.test(String(v||''))||/^\d{5}\.\d+$/.test(String(v||'').trim());
       const hs=et!=null&&xt!=null&&hasSec(r[map.et])&&hasSec(r[map.xt])?Math.max(0,Math.round((xt-et)*60)):null;
       const acct=map.acct>=0?String(r[map.acct]||'').trim():'';
-      out.push({bot,d:day,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct,ri}); st.read++; }
+      out.push({bot,d:day,d0:d,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct,ri}); st.read++; }
   }
+  // Times without seconds (or seconds always :00, as in many minute-bar backtests) can't tell a 5-second trade from a
+  // 59-second one, so a strategy whose times are all whole minutes is left out of the microscalping check.
+  const whole=v=>Math.abs(v-Math.round(v))<1e-6, byBot=new Map();
+  for(const t of out) if(t.hs!=null){ if(!byBot.has(t.bot)) byBot.set(t.bot,[]); byBot.get(t.bot).push(t); }
+  for(const ts of byBot.values()) if(ts.every(t=>whole(t.et)&&whole(t.xt))) for(const t of ts) t.hs=null;
+  for(const t of out) t.d=tradeDay(t);
   f.trades=out; f.stats=st; f.botsIn=[...new Set(out.map(t=>t.bot))];
 }
 function readFiles(list,replace){
@@ -1594,7 +1637,14 @@ function readFiles(list,replace){
     if(errs.length){ $('fileInfo').textContent=errs.join(' '); }
   });
 }
-function rebuildTrades(){ allTrades=[]; for(const f of files) for(const t of f.trades) allTrades.push(t); computeHedges(); }
+// Trading day of a trade. Futures sessions run from 6 PM New York time to 5 PM the next day, so by default a trade
+// that closes at or after 6 PM ET counts toward the next day's session, and weekend exits count toward Monday.
+// "Calendar date" (Advanced) uses the date in the file instead. Trades without an exit time always use the file date.
+function weekdayOf(d){ const w=(d+4)%7; return w===0?d+1:w===6?d+2:d; }
+function tradeDay(t){ const d0=t.d0!=null?t.d0:t.d;
+  if(settings.dayMode==='cal'||t.xt==null) return weekdayOf(d0);
+  const x=toNY(t.xt), d=Math.floor(x/1440), m=x-d*1440; return weekdayOf(m>=18*60?d+1:d); }
+function rebuildTrades(){ allTrades=[]; for(const f of files) for(const t of f.trades){ t.d=tradeDay(t); allTrades.push(t); } computeHedges(); }
 // For every pair of strategies: the days they held opposite positions at the same time, by kind (same contract, mini vs micro
 // of one market, related markets). Uses only trades with instrument, long/short and entry and exit times.
 let hedgePairs=[], hedgeInfo={n:0,of:0};
@@ -1614,16 +1664,16 @@ function computeHedges(){
 }
 // Flat-by time: 1 when a trade was still open at the firm's daily cutoff, or was opened between the cutoff and the
 // 6 PM ET reopen; 0 when it was not; null when it cannot be told (no times or no cutoff). Times in the file are read
-// in the zone chosen under Advanced (tzOff = hours to add to reach New York time).
+// in the zone chosen under Firm rules (tzOff = a time zone name; older saved settings held 0-3 for ET/CT/MT/PT).
 function flatMin(){ const m=/^(\d{1,2}):(\d{2})$/.exec(String(settings.flatBy||'').trim()); return m?(+m[1])*60+(+m[2]):null; }
 function flatFlag(t){ const c=flatMin(); if(c==null||t.et==null||t.xt==null) return null;
-  const off=(+settings.tzOff||0)*60, e=t.et+off, x=t.xt+off, md=((e%1440)+1440)%1440;
+  const z=tzZone(), e=toNY(t.et,z), x=toNY(t.xt,z), md=((e%1440)+1440)%1440;
   if(md>=c&&md<18*60) return 1;
   let k=Math.floor(e/1440)*1440+c; if(k<=e) k+=1440; return x>k?1:0; }
 // What the engine needs to check firm rules for the current settings, or null when no rule is set.
 function firmRules(){ const s=settings, mm=+s.maxMinis>0?+s.maxMinis:null, pos=v=>+v>0?+v:null;
   const R={pairs:hedgePairs,hedgeIn:s.hedgeIn,hedgeX:s.hedgeX,maxMinis:mm,hedgeData:hedgeInfo.n>0,
-    microSec:pos(s.microSec),microPct:pos(s.microPct),microTrades:s.microTrades==='1',mpl:+s.mplPct>0?+s.mplPct/100*(+s.startBal||0):null,mplPct:pos(s.mplPct),inactDays:pos(s.inactDays),flatBy:flatMin()!=null?String(s.flatBy).trim():null,tzName:{'0':'New York','1':'Chicago','2':'Denver','3':'Los Angeles'}[String(s.tzOff)]||'New York'};
+    microSec:pos(s.microSec),microPct:pos(s.microPct),microTrades:s.microTrades==='1',mpl:+s.mplPct>0?+s.mplPct/100*(+s.startBal||0):null,mplPct:pos(s.mplPct),inactDays:pos(s.inactDays),flatBy:flatMin()!=null?String(s.flatBy).trim():null,tzName:tzLabel(tzZone())};
   if(s.hedgeIn==='none'&&s.hedgeX==='none'&&mm==null&&!R.microSec&&!R.inactDays&&!R.flatBy&&!R.mpl) return null;
   return R; }
 function afterFiles(refitDates){
@@ -2148,8 +2198,8 @@ function frItems(r,meta){
     else out.push(a.mplN?{st:'no',t:`Max position loss (${FR.mplPct}% = ${usd(FR.mpl)} open loss per position): ${plural(a.mplN,'trade')} on ${plural(a.mplDays,'day')} went further against you. The firm closes the position each time (a soft breach), and the third breach closes the account.`}:{st:'ok',t:`Max position loss: no trade went more than ${usd(FR.mpl)} against you.`}); }
   if(FR&&a&&FR.flatBy){
     if(!a.flatKnown) out.push({st:'na',t:`Flat by ${FR.flatBy} ET not checked: it needs entry and exit times.`});
-    else if(a.flat) out.push({st:'no',t:`Flat by ${FR.flatBy} ET: ${plural(a.flat,'trade')} on ${plural(a.flatDays,'day')} ${a.flat===1?'was':'were'} still open at the cutoff, or opened before the 6 PM reopen (file times read as ${FR.tzName} time). The firm would have closed them early, so their results would differ. Not a fail.`});
-    else out.push({st:'ok',t:`Flat by ${FR.flatBy} ET: every trade was closed before the cutoff (file times read as ${FR.tzName} time).`}); }
+    else if(a.flat) out.push({st:'no',t:`Flat by ${FR.flatBy} ET: ${plural(a.flat,'trade')} on ${plural(a.flatDays,'day')} ${a.flat===1?'was':'were'} still open at the cutoff, or opened before the 6 PM reopen (file times read as ${FR.tzName} time). The firm would have closed them early, so their results would differ. Not a fail.`+flatExamples(r.bots)+tzHintText()});
+    else out.push({st:'ok',t:`Flat by ${FR.flatBy} ET: every trade was closed before the cutoff (file times read as ${FR.tzName} time).`+tzHintText()}); }
   if(FR&&a&&FR.inactDays&&a.n){
     out.push(a.gap>FR.inactDays?{st:'no',t:`Inactivity: no trade for ${a.gap} days after ${fmtDay(a.gapFrom)}. The firm deletes accounts with no trade for ${FR.inactDays} days.`}:{st:'ok',t:`Inactivity: the longest stretch without a trade was ${plural(a.gap,'day')} (the limit is ${FR.inactDays}).`}); }
   if(FR&&a&&a.busy) out.push({st:'na',t:`Busiest day: ${plural(a.busy,'trade')} on ${fmtDay(a.busyDay)}. High-frequency trading is banned, with no number given, so this is for reference.`});
