@@ -184,6 +184,16 @@ th .arrow{margin-left:4px;font-size:.65rem}
 .mid{color:var(--warn)}
 .wrap.noviab #detailTests,.wrap.noviab .viab,.wrap.noviab #vbox,.wrap.noviab .viabrows,.wrap.noviab .whynot,.wrap.noviab #resultsPanel th:nth-child(2),.wrap.noviab #resultsPanel td:nth-child(2),.wrap.noviab #resultsPanel th:nth-child(3),.wrap.noviab #resultsPanel td:nth-child(3),.wrap.noviab .vp{display:none!important}
 .wrap.simple #resultsPanel th:nth-child(2),.wrap.simple #resultsPanel td:nth-child(2),.wrap.simple #resultsPanel th:nth-child(3),.wrap.simple #resultsPanel td:nth-child(3){display:none}
+.perf-pick{display:inline-flex;gap:6px;align-items:center;margin-left:auto;color:var(--ink)}
+.perf-pick input{width:4.2em;padding:3px 6px} .perf-pick button{padding:4px 10px;font-size:.78rem}
+.vexp{margin-top:6px} .vexp dl{margin:6px 0 0;display:grid;gap:6px} .vexp dt{font-weight:600;color:var(--ink)} .vexp dd{margin:0}
+.mcwhy{font-size:.78rem;color:var(--muted);margin-top:4px}
+#rules .xh{display:none} #rules fieldset.explain .xh{display:block}
+.xbtn{background:none;border:0;padding:2px 0;color:var(--accent);font-size:.78rem;text-decoration:underline;cursor:pointer;align-self:flex-start}
+.fold>summary .sum{font-weight:400;color:var(--muted);font-size:.78rem;margin-left:6px}
+.rtabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px} .rtabs button{padding:5px 9px;font-size:.78rem;border-radius:99px}
+.rtabs button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+#rules.tabbed fieldset{display:none} #rules.tabbed fieldset.on{display:block} #rules.tabbed fieldset>.fold>summary{display:none}
 .vbox{border:1px solid var(--line);background:var(--sunk);border-radius:6px;padding:8px 10px;font-size:.78rem;color:var(--muted)}
 .vbox b{color:var(--ink);display:block;margin-bottom:3px;font-size:.8rem}
 .vbox ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:1px}
@@ -1789,8 +1799,17 @@ function renderPerf(){
     c.innerHTML=rc?`<span class="tk-pill s-${perfCls(rc.pct)}" title="${esc(perfTip(rc))}">${ord(rc.pct)}</span>`:'<span class="dash" title="Not enough history to compare">—</span>'; }
   note.hidden=false;
   note.innerHTML=`<span>Each strategy's last ${PERF_DAYS} trading days in your file, ranked against every ${PERF_DAYS}-day stretch in it (50th = a typical stretch).</span>`+
-    `<span><span class="tk-pill s-good">green</span> ${ord(TK.watch)} or better</span><span><span class="tk-pill s-warn">yellow</span> under the ${ord(TK.watch)}</span><span><span class="tk-pill s-bad">red</span> under the ${ord(TK.edge)}</span><span>— not enough history</span><span>Live results: <a href="#tracker">Live tracker</a></span>`;
+    `<span><span class="tk-pill s-good">green</span> ${ord(TK.watch)} or better</span><span><span class="tk-pill s-warn">yellow</span> under the ${ord(TK.watch)}</span><span><span class="tk-pill s-bad">red</span> under the ${ord(TK.edge)}</span><span>— not enough history</span><span>Live results: <a href="#tracker">Live tracker</a></span>`+
+    `<span class="perf-pick"><label for="perfMin">Tick only strategies at the</label><input type="number" id="perfMin" min="0" max="100" step="5" value="${perfMin()}"><span>th or better</span><button type="button" id="perfPick">Tick them</button></span><span class="hint" id="perfPickMsg" style="flex-basis:100%"></span>`;
 }
+const PERF_MIN='propSim.perfMin';
+function perfMin(){ try{ const v=localStorage.getItem(PERF_MIN); return v!=null&&v!==''?+v:25; }catch(e){ return 25; } }
+$('perfNote').addEventListener('change',e=>{ if(e.target.id==='perfMin') try{ localStorage.setItem(PERF_MIN,e.target.value); }catch(x){} });
+$('perfNote').addEventListener('click',e=>{ if(e.target.id!=='perfPick') return; const x=+$('perfMin').value||0; try{ localStorage.setItem(PERF_MIN,String(x)); }catch(e){}
+  let on=0,off=0; const skip=[];
+  for(const b of botStats){ const rc=perfRecent(b.bot); if(!rc){ skip.push(b.bot); continue; } const y=rc.pct>=x; settings.bots[b.bot].on=y; y?on++:off++; }
+  save(); renderBots(); renderPf();
+  $('perfPickMsg').textContent=`Ticked ${on} at the ${ord(x)} or better, unticked ${off} below it.`+(skip.length?` Left as they were (not enough history): ${skip.join(', ')}.`:''); });
 $('perfOn').onchange=e=>{ try{ localStorage.setItem(PERF_KEY,e.target.checked?'1':'0'); }catch(x){} renderPerf(); };
 function renderFileReport(){
   const box=$('fileReport'); if(!files.length){ box.hidden=true; box.innerHTML=''; return; }
@@ -1926,9 +1945,9 @@ function run(mode,wantRec){
         const front=ids.map(i=>m.results[i]), rest=m.results.filter((_,i)=>!ids.includes(i)); m.results=[...front,...rest];
         const map=new Map(ids.map((id,k)=>[id,k])); ['safest','fastest','balanced'].forEach(k=>P[k]=map.get(P[k])); if(m.rec) m.rec.idx=map.get(m.rec.idx); }
       lastResults=m.results; lastMeta={R,FR:FR&&Object.assign({},FR,{pairs:undefined}),settings:structuredClone(settings),file:$('fileName').textContent,at:Date.now(),mode,total:m.total||1,bots,picks:m.picks||null,rec:m.rec||null,used,norm:normNow,sizeActive,cts:ctMap(bots,+settings.risk||0)}; viewingSaved=null; renderResults(); finish(); const secs=((performance.now()-t0)/1000).toFixed(1);
-      setStatus((wantRec?(m.rec?`Done in ${secs}s. Tested ${m.total.toLocaleString()} combos.`:'No combo could be evaluated.'):mode==='combo'?`Done in ${secs}s.`:mode==='opt'?`Tested ${m.total.toLocaleString()} combos in ${secs}s. Monte Carlo ran on the top ${m.mcCount}.`
-        :`Tested ${m.total.toLocaleString()} combos in ${secs}s. Monte Carlo ran on ${m.mcCount}. Top picks are shown above the results.`)+(mode==='combo'?'':note),1);
-      lastMeta.recNote=note; if(wantRec&&m.rec) renderRec();
+      setStatus((wantRec?(m.rec?`Done in ${secs}s. Tested ${m.total.toLocaleString()} combos.`:'No combo could be evaluated.'):mode==='combo'?`Done in ${secs}s.`:mode==='opt'?`Tested ${m.total.toLocaleString()} combos in ${secs}s. `+mcWhy(mode,m.mcCount,m.total)
+        :`Tested ${m.total.toLocaleString()} combos in ${secs}s. Top picks are shown above the results. `+mcWhy(mode,m.mcCount,m.total))+(mode==='combo'?'':note),1);
+      lastMeta.recNote=note; lastMeta.mcCount=m.mcCount; if(wantRec&&m.rec) renderRec();
       $(wantRec&&m.rec?'recPanel':mode==='best'?'picksPanel':'resultsPanel').scrollIntoView({behavior:'smooth',block:'start'}); } };
   worker.onerror=e=>{ finish(); setStatus('The simulation stopped with an error: '+e.message); };
   const FR=firmRules(); lastFR=FR;
@@ -1997,7 +2016,7 @@ function renderRows(){
   const order=sortedIdx().slice(0,300);
   $('resBody').innerHTML=order.map(i=>{ const r=lastResults[i], s=r.seq, m=r.mc;
     const mr=verdictText(r,R)==='Viable'?[]:missReasons(r,R);
-    return `<tr class="click" data-i="${i}" tabindex="0"><td class="name">${r.bots.join(' + ')}${(()=>{ const c=lastMeta&&lastMeta.cts; const t=c?r.bots.filter(b=>c[b]).map(b=>c[b].replace(' (set)','')).join(' + '):''; return t?`<span class="hint" style="display:block;font-weight:400;font-family:var(--mono)">${esc(t)}</span>`:''; })()}</td><td ${mr.length?`title="Not viable because ${mr.join('; ').replace(/"/g,'&quot;')}"`:''}>${verdict(r,R)}</td><td class="whynot" style="text-align:left;min-width:130px">${missList(r,R).join(', ')||'—'}</td>
+    return `<tr class="click" data-i="${i}" tabindex="0"><td class="name">${r.bots.join(' + ')}${(()=>{ const c=lastMeta&&lastMeta.cts; const t=c?r.bots.filter(b=>c[b]).map(b=>c[b].replace(' (set)','')).join(' + '):''; return t?`<span class="hint" style="display:block;font-weight:400;font-family:var(--mono)">${esc(t)}</span>`:''; })()}</td><td ${mr.length?`title="Not viable because ${mr.join('; ').replace(/"/g,'&quot;')}"`:''}>${verdict(r,R)}</td><td class="whynot" style="text-align:left;min-width:130px" ${m?'':`title="${esc(mcWhyShort())}"`}>${missList(r,R).join(', ')||'—'}</td>
     <td>${seqRate(s,R)==null?'—':(seqRate(s,R)*100).toFixed(0)+'%'}</td><td class="${s.fail?'neg':''}">${s.fail}</td><td>${s.timeout}</td>
     <td>${s.medDays??'—'}</td><td>${money(s.minCushion)}</td><td class="neg">${money(s.worstDay)}${s.overDays?` <span class="hint">(${s.overDays}d over)</span>`:''}</td>
     <td>${m?m.pass.toFixed(1)+'%':'—'}</td><td>${m?m.fail.toFixed(1)+'%':'—'}</td><td>${m?m.timeout.toFixed(1)+'%':'—'}</td>
@@ -2176,6 +2195,11 @@ function loadRuns(){ try{ return JSON.parse(localStorage.getItem(RUNS))||[]; }ca
 function storeRuns(runs){ try{ localStorage.setItem(RUNS,JSON.stringify(runs)); return true; }catch(e){ return false; } }
 function defaultName(meta){ const s=meta.settings; return meta.mode==='best'?`Top 3 from ${meta.bots.length} strategies @ ${s.risk}%`:meta.mode==='opt'?`Optimizer: ${meta.bots.length} strategies @ ${s.risk}%`:`${meta.bots.join(' + ')} @ ${s.risk}%`; }
 function usd(x){ if(x==null||isNaN(x)) return '—'; return (x<0?'−$':'$')+Math.abs(Math.round(x)).toLocaleString('en-US'); }
+// Why Monte Carlo ran on only some combos, in plain words.
+function mcWhy(mode,n,total){ if(n==null||n>=total) return 'Monte Carlo ran on every combo.';
+  return `Monte Carlo ran on ${n} of ${total.toLocaleString()} combos. It takes much longer than the real-start-date test, so it only runs on `+
+    (mode==='opt'?`the top ${n} by real-start-date results (change this in Optimizer, "Run Monte Carlo on top").`:'combos that pass the real-start-date tests, plus the 30 best by real-start-date results.')+' The rest show — in the simulation columns and "Not simulated" in the results.'; }
+function mcWhyShort(){ const m=lastMeta; return m&&m.mcCount!=null&&m.total>m.mcCount?(m.mode==='opt'?`Not in the top ${m.mcCount} combos, so Monte Carlo was not run on it.`:`Not one of the ${m.mcCount} combos Monte Carlo ran on (it runs on combos that pass the real-start-date tests, plus the 30 best).`):'Monte Carlo was not run on this combo.'; }
 // The viability tests, each with the result's value, the limit from the settings and whether it passed (null = not run).
 function viabilityTests(r,R){
   const s=r.seq, m=r.mc, rate=seqRate(s,R), t=[];
@@ -2187,8 +2211,8 @@ function viabilityTests(r,R){
   if(R.mcMaxFail!=null) t.push({short:'Sim fail',name:'Simulated runs that fail',val:m?m.fail.toFixed(1)+'%':'not run',limit:'at most '+R.mcMaxFail+'%',ok:m?m.fail<=R.mcMaxFail:null});
   return t;
 }
-function missList(r,R){ const t=viabilityTests(r,R), out=t.filter(x=>x.ok===false).map(x=>x.short); if(t.some(x=>x.ok===null)&&!out.length) return ['Simulation not run']; return out; }
-function testsTable(r,R){ return `<div class="scroll"><table class="tests"><thead><tr><th>Viability test</th><th>This combo</th><th>Needs</th><th></th></tr></thead><tbody>${viabilityTests(r,R).map(x=>`<tr><td>${x.name}</td><td>${x.val}</td><td>${x.limit}</td><td class="${x.ok===true?'ok':x.ok===false?'no':'na'}">${x.ok===true?'✓ met':x.ok===false?'✗ missed':'not run'}</td></tr>`).join('')}</tbody></table></div>`; }
+function missList(r,R){ const t=viabilityTests(r,R), out=t.filter(x=>x.ok===false).map(x=>x.short); if(t.some(x=>x.ok===null)&&!out.length) return ['Not simulated']; return out; }
+function testsTable(r,R){ return `<div class="scroll"><table class="tests"><thead><tr><th>Viability test</th><th>This combo</th><th>Needs</th><th></th></tr></thead><tbody>${viabilityTests(r,R).map(x=>`<tr><td>${x.name}</td><td>${x.val}</td><td>${x.limit}</td><td class="${x.ok===true?'ok':x.ok===false?'no':'na'}">${x.ok===true?'✓ met':x.ok===false?'✗ missed':'not run'}</td></tr>`).join('')}</tbody></table></div>${viabilityTests(r,R).some(x=>x.ok===null)?`<p class="mcwhy">${esc(mcWhyShort())}</p>`:''}`; }
 function updateVbox(){ const R=rulesForEngine(), li=[];
   if(R.seqPassPct!=null) li.push(`Real start dates: pass rate at least ${R.seqPassPct}%`);
   if(R.seqMaxFails!=null) li.push(`Failed start dates: at most ${R.seqMaxFails}`);
@@ -2196,7 +2220,14 @@ function updateVbox(){ const R=rulesForEngine(), li=[];
   if(R.worstMax!=null) li.push(`Worst single day no worse than −$${Math.round(R.worstMax).toLocaleString('en-US')}`);
   if(R.mcPassPct!=null) li.push(`Simulation: pass at least ${R.mcPassPct}%`);
   if(R.mcMaxFail!=null) li.push(`Simulation: fail at most ${R.mcMaxFail}%`);
-  $('vbox').innerHTML= li.length ? `<b>Viable means all of these are true</b><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul>` : '<b>No viability tests are switched on</b>Every combo counts as viable.'; }
+  const wasOpen=!!document.querySelector('#vbox details[open]');
+  $('vbox').innerHTML= li.length ? `<b>Viable means all of these are true</b><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul>`+
+    `<details class="fold vexp" ${wasOpen?'open':''}><summary>What do these mean?</summary><dl>
+      <dt>Real start dates</dt><dd>The simulator opens a new account every ${+settings.step||'few'} days in your history and plays your actual trades forward until it passes, fails or the file ends. "Pass rate" is the share that passed, "failed" is how many hit the drawdown, "ran out of data" is how many were still going when the trades ended.</dd>
+      ${R.worstMax!=null?'<dt>Worst single day</dt><dd>Your worst day in the file at the size you picked. One day this bad uses up most of your drawdown.</dd>':''}
+      <dt>Simulation (Monte Carlo)</dt><dd>Reshuffles your trading days thousands of times to show other ways the same trades could have played out. Pass is how many of those runs reached the target; fail is how many hit the drawdown.</dd>
+      <dt>Where the numbers come from</dt><dd>They are starting values to judge combos by, not rules from the firm. Change one or clear its box to switch it off in "Viability tests" below.</dd></dl></details>`
+    : '<b>No viability tests are switched on</b>Every combo counts as viable.'; }
 // Which viability tests a result missed, in plain words (empty when it is viable or only lacks a Monte Carlo run).
 // Viability labels follow the current viability settings, so changing a threshold re-judges the results on screen
 // (the simulation itself is not redone). Saved runs keep the thresholds they were run with.
@@ -2264,7 +2295,7 @@ function renderRec(){
   const R=curR||lastMeta.R, s=r.seq, m=r.mc||{}, ok=!!R.noViab||verdictText(r,R)==='Viable', sh=rec.sharedBots||[], usedAny=(lastMeta.used||[]).length>0, risk=lastMeta.settings.risk;
   const rate=seqRate(s,R), list=sh.join(', '), miss=missReasons(r,R);
   let why;
-  if(!ok) why= (rec.basis==='seq' ? 'No combo met the Monte Carlo test, so this is the best of those that passed the sequential test only. ' : 'No combo met all of your viability settings, so this is the closest. ')+(miss.length?'It missed because '+miss.join('; ')+'. ':'')+'You can lower the risk per trade, tick more strategies, or change the settings in Advanced.';
+  if(!ok) why= (rec.basis==='seq' ? 'No combo met the simulation (Monte Carlo) tests, so this is the best of those that passed the real-start-date tests only. ' : 'No combo met all of your viability settings, so this is the closest. ')+(miss.length?'It missed because '+miss.join('; ')+'. ':'')+'You can lower the risk per trade, tick more strategies, or change the settings in Advanced.';
   else if(!usedAny) why=`Best mix of pass rate and speed among ${rec.poolSize} ${R.noViab?'':'viable '}combo${rec.poolSize===1?'':'s'}.`;
   else if(rec.tier===1) why=`Best mix of pass rate and speed among ${rec.poolSize} ${R.noViab?'':'viable '}combo${rec.poolSize===1?'':'s'} that share at most one strategy with your other accounts. `+(sh.length?`It shares only ${esc(list)}.`:'It shares none.');
   else why=`No ${R.noViab?'':'viable '}combo shared one strategy or fewer with your other accounts, so this is the best of those sharing ${rec.tier===2?'two':'more'}: ${esc(list)}.`;
@@ -2300,8 +2331,8 @@ function renderPicks(){
   const noV=curR&&curR.noViab;
   if(noV){ $('picksNote').textContent= lastMeta.R.noViab ? `Viability judgement is off, so these are chosen from all ${P.poolSize} combos that had Monte Carlo run. Click a pick to see each start date.` : 'Viability judgement is now off, but these picks were chosen while it was on. Run again to choose from all combos.'; $('picksNote').className='hint'; } else
   $('picksNote').textContent= P.basis==='viable' ? `Chosen from ${P.poolSize} combo${P.poolSize===1?'':'s'} that meet both the sequential and Monte Carlo thresholds. Click a pick to see each start date.`
-    : P.basis==='seq' ? 'No combo met the Monte Carlo thresholds. These are the best of the combos that pass the sequential sim only, so they are not fully viable under your rules.'
-    : 'No combo met the sequential thresholds. These are the best available, but none are viable under your rules.';
+    : P.basis==='seq' ? 'No combo met the simulation (Monte Carlo) tests. These are the best of the combos that pass the real-start-date tests only, so they are not fully viable under your rules.'
+    : 'No combo passed the real-start-date tests (listed under "Viable means" in Rules). These are the closest, but none are viable under your rules.';
   $('picksNote').className= P.basis==='viable' ? 'hint' : 'resmsg err';
   const seen={};
   $('picks').innerHTML=[['Safest','Fewest fails, then highest Monte Carlo pass rate',P.safest],['Fastest','Fewest days to pass',P.fastest],['Balanced','Best mix of pass rate and speed',P.balanced]].map(([label,why,i])=>{
@@ -2789,6 +2820,40 @@ document.querySelectorAll('#pageNav button').forEach(b=>b.onclick=()=>setPage(b.
 window.addEventListener('hashchange',()=>setPage(location.hash==='#tracker'?'track':'sim',false));
 setPage(location.hash==='#tracker'?'track':'sim',false);
 
+// Tidier Advanced rules: long explanations sit behind "Explain" in each section; layout A folds every section
+// (closed, with a one-line summary), layout B shows one section at a time under tabs.
+function tidyRules(mode){ if(mode!=='A'&&mode!=='B') return; const form=$('rules');
+  const keep=new Set(['startCount','settingsMsg']);
+  const sets=[...form.querySelectorAll(':scope>fieldset')];
+  for(const fs of sets){ const hs=[...fs.querySelectorAll('p.hint')].filter(p=>!keep.has(p.id)&&!p.closest('.vbox')&&!p.closest('details:not(.fold)')); if(!hs.length) continue;
+    hs.forEach(p=>p.classList.add('xh'));
+    const b=document.createElement('button'); b.type='button'; b.className='xbtn'; b.textContent='Explain these settings';
+    b.onclick=()=>{ const on=fs.classList.toggle('explain'); b.textContent=on?'Hide explanations':'Explain these settings'; };
+    (fs.querySelector('.foldbody')||fs).appendChild(b); }
+  // legends become folds too, so every section looks the same
+  for(const fs of sets){ const lg=fs.querySelector(':scope>legend'); if(!lg) continue; const d=document.createElement('details'); d.className='fold';
+    const s=document.createElement('summary'); s.textContent=lg.textContent; d.appendChild(s); const body=document.createElement('div'); body.className='foldbody';
+    [...fs.childNodes].filter(n=>n!==lg).forEach(n=>body.appendChild(n)); d.appendChild(body); lg.remove(); fs.appendChild(d); }
+  const vf=sets.find(fs=>/^Viability/.test(fs.querySelector('summary').textContent)); if(vf) vf.querySelector('.foldbody').prepend($('vbox'));
+  const nameOf=fs=>fs.querySelector('.fold>summary,summary').firstChild.textContent.replace(' (optional)','').replace('Save or load these settings','Save / load').replace('Sequential sim','Start dates');
+  if(mode==='A'){ form.querySelectorAll('details.fold').forEach(d=>d.open=false);
+    const sumOf={Account:()=>`$${(+settings.startBal||0).toLocaleString('en-US')} → $${(+settings.target||0).toLocaleString('en-US')} · drawdown $${(+settings.dd||0).toLocaleString('en-US')}`,
+      Viability:()=>{ const R=rulesForEngine(); return R.noViab?'off':`${['seqPassPct','seqMaxFails','seqMaxTOPct','worstMax','mcPassPct','mcMaxFail'].filter(k=>R[k]!=null).length} tests on`; },
+      Optimizer:()=>`${settings.minSize}–${settings.maxSize} strategies · Monte Carlo on top ${settings.topK}`};
+    const upd=()=>sets.forEach(fs=>{ const s=fs.querySelector('.fold>summary'); if(!s) return; const k=Object.keys(sumOf).find(k=>s.firstChild.textContent.startsWith(k)); if(!k) return;
+      let sp=s.querySelector('.sum'); if(!sp){ sp=document.createElement('span'); sp.className='sum'; s.appendChild(sp); } try{ sp.textContent=sumOf[k](); }catch(e){} });
+    form.addEventListener('input',()=>setTimeout(upd,0)); form.addEventListener('change',()=>setTimeout(upd,0)); setTimeout(upd,0); }
+  if(mode==='B'){ form.classList.add('tabbed'); form.querySelectorAll('details.fold').forEach(d=>d.open=true);
+    const bar=document.createElement('div'); bar.className='rtabs'; bar.setAttribute('role','tablist');
+    const last=sets.find(fs=>/Save or load/.test(fs.textContent)&&!fs.querySelector('.fold')); if(last){ const d=last.querySelector('details'); if(d) d.open=true; }
+    sets.forEach((fs,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=last===fs?'Save / load':nameOf(fs); if(fs.classList.contains('fileonly')) b.classList.add('fileonly');
+      b.onclick=()=>{ sets.forEach(f=>f.classList.toggle('on',f===fs)); bar.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); try{ localStorage.setItem('propSim.rulesTab',String(i)); }catch(e){} };
+      bar.appendChild(b); });
+    if(last){ const s=last.querySelector('details>summary'); if(s) s.style.display='none'; }
+    form.querySelector('h2').after(bar);
+    let t=0; try{ t=+localStorage.getItem('propSim.rulesTab')||0; }catch(e){} (bar.children[t]||bar.children[0]).click(); }
+}
+tidyRules('B');
 fillForm();
 renderSaved();
 renderAccounts();
