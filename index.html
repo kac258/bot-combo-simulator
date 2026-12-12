@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Prop Challenge Simulator</title>
+<meta name="claude:search" content="A browser tool for traders that loads backtest trade files and simulates whether a strategy or combo of strategies would pass a prop firm challenge. Pick a firm and account, choose strategies and see pass rates, with firm rule details, sources and a consistency check.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e6b63'/%3E%3Cpath d='M6 19l5.5-4 4 3 8-9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23.5' cy='9' r='2.4' fill='white'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -145,6 +146,9 @@ th .arrow{margin-left:4px;font-size:.65rem}
 .firminfo{border:1px solid var(--line);border-radius:8px;background:var(--sunk);padding:10px 12px;font-size:.86rem;display:flex;flex-direction:column;gap:6px}
 .firminfo ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
 .firminfo .stale{color:var(--bad,#b42318)}
+.rsrc{font-size:.76rem;color:var(--muted);white-space:nowrap}.rsrc a{color:var(--muted)}
+.chdet>summary{cursor:pointer;font-size:.8rem;color:var(--muted)}.chlog{margin:6px 0 0;padding-left:18px;font-size:.8rem;display:flex;flex-direction:column;gap:4px}.chlog li.other{color:var(--muted)}
+.cc-out{font-size:.9rem;display:flex;flex-direction:column;gap:4px}.cc-out .ok{color:var(--good,#067647);font-weight:600}.cc-out .no{color:var(--bad,#b42318);font-weight:600}#ccPaste{width:100%;min-height:110px;font-family:var(--mono,monospace);font-size:.85rem}
 .fr{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:.88rem}
 .fr li{display:flex;gap:6px;align-items:baseline}
 .frbox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
@@ -648,6 +652,17 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
         <div class="scroll" id="savedList"></div>
       </section>
 
+      <section class="panel adv-only" id="ccPanel"><details id="ccDetails" class="toolpanel">
+        <summary><h2>Consistency check</h2><span class="hint">Optional. Paste your daily profit and loss from a real account to see if your best day is within the firm's consistency limit.</span></summary>
+        <div class="toolbody">
+        <div class="row" style="grid-template-columns:auto 7em"><label for="ccPct">Best day at most (% of total profit)</label><input type="number" id="ccPct" min="1" max="100" step="1"></div>
+        <label for="ccPaste" class="hint">One day per line. A line can be just the amount, or a date and the amount (the last number on the line is used).</label>
+        <textarea id="ccPaste" placeholder="12/01  450&#10;12/02  -120&#10;12/03  1,050"></textarea>
+        <div class="cc-out" id="ccOut" aria-live="polite"></div>
+        <p class="hint">This uses the most common version: best single day divided by total profit. Some firms count only the current payout cycle or only winning days, so check your firm's page.</p>
+        </div>
+      </details></section>
+
       <!--ACCT-START-->
       <section class="panel" id="acctPanel"><details id="acctDetails" class="toolpanel">
         <summary><h2>Accounts planner</h2><span class="hint">Optional. Run 2 or 3 accounts together to see how often they fail at the same time.</span></summary>
@@ -1129,10 +1144,10 @@ const PROP={
     hedge:'No opposite positions in the same contract, in one account or across accounts (a mini against a micro counts across accounts, but is allowed in one account). No opposite positions in related markets across accounts, for example long ES on one account and short NQ on another. First offence: the accounts are reset to the prior day\'s balance (drawdown used is not given back) and lose on-demand payouts. Repeat offences breach every account involved.',
     notes:['Microscalping: more than 50% of profit from trades held 5 seconds or less is flagged for review; repeat cases forfeit that profit. Checked here.',
       'High-frequency trading is banned (no number given). Warning first, then profits removed and accounts closed. The busiest day is shown for reference.',
-      'Positions are closed automatically at 4:45 PM ET, Monday to Friday, and trading reopens at 6 PM ET (Sunday to Thursday). Not a fail. On holidays with an early close, be flat before the market closes. Checked here.',
+      'Positions are closed automatically at 4:45 PM ET, Monday to Friday, and trading reopens at 6 PM ET (Sunday to Thursday). Not a fail. On holidays with an early close, be flat before the market closes.',
       'Inactivity: an account with no trade (at least $1 profit or loss) for 30 calendar days is deleted. Checked here.',
       'Trade with integrity: no exploiting system errors, update delays, simulated price gaps or fills that would not happen in a real market.',
-      'News trading is allowed on Flex, Pro and Direct (a hard breach on LucidDaily).','Scaling in, flipping, scalping in good faith, bots and trade copiers are allowed. Martingale is discouraged.',
+      'News trading is allowed on Flex, Pro and Direct. On LucidDaily, trading red-folder (high-impact US) news is a hard breach, and a news violation blocks on-demand payouts for 30 days.','Scaling in, flipping, scalping in good faith, bots and trade copiers are allowed. Martingale is discouraged.',
       'Restricted countries: residents or citizens of the listed countries cannot use Lucid (see the source).',
       'The daily loss limit is optional, chosen at checkout. Set it under Advanced if you have one.'],
     sources:[['Hedging','https://support.lucidtrading.com/en/articles/11404734-prohibited-hedging'],['Evaluation','https://support.lucidtrading.com/en/articles/12945790-lucidflex-evaluation-account'],['Funded','https://support.lucidtrading.com/en/articles/12945795-lucidflex-funded-account'],['Drawdown','https://support.lucidtrading.com/en/articles/12945815-lucidflex-drawdown'],['Consistency','https://support.lucidtrading.com/en/articles/12945805-lucidflex-consistency-percentage'],['Scaling','https://support.lucidtrading.com/en/articles/12945808-lucidflex-scaling-plan'],['Other activities','https://support.lucidtrading.com/en/articles/11404728-other-trading-activities'],['Trading times','https://support.lucidtrading.com/en/articles/11404729-allowed-trading-times'],['Pro evaluation','https://support.lucidtrading.com/en/articles/12890029-lucidpro-evaluation-account'],['Pro funded','https://support.lucidtrading.com/en/articles/12890069-lucidpro-funded-account'],['Pro payouts','https://support.lucidtrading.com/en/articles/12890092-lucidpro-payouts'],['Pro daily loss limit','https://support.lucidtrading.com/en/articles/12890122-lucidpro-daily-loss-limit'],['Daily evaluation','https://support.lucidtrading.com/en/articles/15996664-luciddaily-evaluation'],['Daily funded','https://support.lucidtrading.com/en/articles/15997244-luciddaily-funded-account'],['Daily loss limit (Daily)','https://support.lucidtrading.com/en/articles/16085900-luciddaily-daily-loss-limit'],['Microscalping','https://support.lucidtrading.com/en/articles/11404742-prohibited-microscalping'],['High frequency','https://support.lucidtrading.com/en/articles/11404736-prohibited-high-frequency-trading'],['Inactivity','https://support.lucidtrading.com/en/articles/11404632-inactivity-policy'],['Integrity','https://support.lucidtrading.com/en/articles/11404732-trade-with-integrity'],['Restricted countries','https://support.lucidtrading.com/en/articles/11404636-restricted-countries'],['All rules','https://support.lucidtrading.com/en/collections/12931279-rules-and-guidelines']],
@@ -1141,8 +1156,8 @@ const PROP={
       flexFunded:{name:'LucidFlex funded (goal: lock the drawdown)',cons:null,note:'No consistency rule. The goal is the balance where the drawdown locks; change it under Advanced. Max position grows with profit (scaling plan), checked day by day in each run.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2,scale:[[0,1],[1000,2]]},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4,scale:[[0,2],[1000,3],[2000,4]]},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:6,scale:[[0,3],[1000,4],[2000,5],[3000,6]]},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:10,scale:[[0,4],[1000,5],[2000,6],[3000,8],[4500,10]]}}},
       proEval:{name:'LucidPro evaluation',cons:null,dllMode:'stop',note:'Can pass in one day; no consistency rule is stated for the evaluation. Daily loss limit $1,200 / $1,800 / $2,700 (none on 25k) is soft: trading stops until the next session. Same drawdown and lock as Flex.',sizes:{25000:{target:26250,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4,dll:1200},100000:{target:106000,dd:3000,lockAt:103100,maxMinis:6,dll:1800},150000:{target:159000,dd:4500,lockAt:154600,maxMinis:10,dll:2700}}},
       proFunded:{name:'LucidPro funded (goal: first payout)',cons:40,dllMode:'stop',note:'Goal: the payout buffer (start + drawdown + $100) with the best day at most 40% of the cycle profit. Full size from day one. Soft daily loss limit; above the buffer it becomes 60% of the peak end-of-day profit (not modelled). Payouts need $250 / $500 / $750 / $1,000 profit per cycle.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4,dll:1200},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:6,dll:1800},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:10,dll:2700}}},
-      dailyEval:{name:'LucidDaily evaluation (end-of-day drawdown)',cons:50,note:'Best day at most 50% of the profit (30% and 40% options exist). The daily loss limit ($600 / $1,200 / $1,800 / $2,700, soft) is on or off at checkout: set it under Advanced if you have it. Intraday drawdown is also offered; the simulator models the end-of-day version. Red-folder US news is a hard breach: be flat 1 minute before to 1 minute after.',sizes:{25000:{target:26250,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4},100000:{target:106000,dd:3000,lockAt:103100,maxMinis:6},150000:{target:159000,dd:4500,lockAt:154600,maxMinis:10}}},
-      dailyFunded:{name:'LucidDaily funded (goal: payout buffer)',cons:null,note:'No consistency rule. Goal: the payout buffer (start + drawdown + $100). Funded drawdown is intraday unless you chose end-of-day; the simulator models end-of-day. Red-folder US news is a hard breach.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:6},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:10}}}}},
+      dailyEval:{name:'LucidDaily evaluation (end-of-day drawdown)',cons:50,note:'Best day at most 50% of the profit (30% and 40% options exist). The daily loss limit ($600 / $1,200 / $1,800 / $2,700, soft) is on or off at checkout: set it under Advanced if you have it. Intraday drawdown is also offered; the simulator models the end-of-day version. Trading red-folder US news is a hard breach on LucidDaily (Lucid\'s general rules page; the evaluation page gives no time window). News is not checked here.',sizes:{25000:{target:26250,dd:1000,lockAt:26100,maxMinis:2},50000:{target:53000,dd:2000,lockAt:52100,maxMinis:4},100000:{target:106000,dd:3000,lockAt:103100,maxMinis:6},150000:{target:159000,dd:4500,lockAt:154600,maxMinis:10}}},
+      dailyFunded:{name:'LucidDaily funded (goal: payout buffer)',cons:null,note:'No consistency rule. Goal: the payout buffer (start + drawdown + $100). Funded drawdown is intraday unless you chose end-of-day; the simulator models end-of-day. High-impact USD (red-folder) news is a hard breach: be flat, with no new or open positions, from 1 minute before to 1 minute after the release. News is not checked here.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,maxMinis:2},50000:{target:52100,dd:2000,lockAt:52100,maxMinis:4},100000:{target:103100,dd:3000,lockAt:103100,maxMinis:6},150000:{target:154600,dd:4500,lockAt:154600,maxMinis:10}}}}},
   fundednext:{name:'FundedNext Futures',checked:'2026-12-03',hedgeIn:'corr',hedgeX:'corr',inact:30,micro:[10,40],
     hedge:'No opposite positions in the same market or related markets, in one account or across accounts (for example long NQ and short MNQ, or long ES and short YM), and none across firms or with other traders. Penalty: suspension and disqualification; all challenge accounts can be cancelled without refund.',
     notes:['Micro-scalping: 30% of profit from trades held under 10 seconds brings a warning; at 40% the challenge is put on hold, or on funded that profit is deducted. Checked here at 40%.','Direct (instant funded) and Legacy (no longer sold) accounts are left out.','No explicit news ban, but no trading in extreme gaps, low liquidity, or within 2% of the CME daily price limit.','Bots and copying between your own accounts are allowed.','All positions must be closed before the end of the trading day.','A challenge with no trade for 30 days becomes inactive.'],
@@ -1156,7 +1171,7 @@ const PROP={
       rapidDailyFunded:{name:'Rapid Daily funded (goal: payout buffer)',cons:null,dllMode:'stop',note:'Goal: the payout buffer (start + drawdown + $100). Daily payouts, $500 cycle profit minimum. Same daily loss limit as the challenge.',sizes:{25000:{target:26100,dd:1000,lockAt:26100,dll:500,maxMinis:2},50000:{target:52100,dd:2000,lockAt:52100,dll:1000,maxMinis:4},100000:{target:102600,dd:2500,lockAt:102600,dll:1250,maxMinis:6}}}}},
   topstep:{name:'Topstep',checked:'2026-12-03',hedgeIn:'none',hedgeX:'corr',flatBy:'16:10',
     hedge:'No opposite positions in the same or related markets across accounts at the same time, even briefly or by accident (examples: ES against MES, NQ against MNQ). Topstep\'s page does not say whether this applies inside one account. Enforcement: a warning with time to unhedge, then automatic liquidation; repeated cases can close every account permanently.',
-    notes:['All positions must be closed by 3:10 PM CT (4:10 PM ET); avoid new trades after 3:08 PM CT. Checked here.',
+    notes:['All positions must be closed by 3:10 PM CT (4:10 PM ET); avoid new trades after 3:08 PM CT.',
       'News: around CPI, FOMC, NFP and PPI (5 minutes before and after), no new mini positions and micros are capped. Trading full size into a major release is banned.',
       'The daily loss limit is optional at checkout ($1,000 / $2,000 / $3,000). Hitting it flattens you until 5 PM CT; it is not a violation. Set it under Advanced if you have one.',
       'Bots are allowed in the Combine and Express Funded account (not in Live Funded). Trade copiers are allowed if they never create a hedge.',
@@ -1167,7 +1182,7 @@ const PROP={
       xfa:{name:'Express Funded (goal: lock the drawdown)',cons:null,inact:30,note:'Balance starts at $0 (shown here as the account size). The drawdown locks at $0 (shown as the starting balance) once you are up by the drawdown amount; that is the goal. ASSUMPTION to check: Topstep publishes the scaling plan only as a picture, so the tiers here (50K: 2 minis, 3 from +$1,500, 5 from +$2,000; similar steps on 100K and 150K) come from its risk-adjustment thresholds. Confirm them on your TopstepX Risk Settings page and edit under Advanced.',sizes:{50000:{target:52000,dd:2000,lockAt:52000,maxMinis:5,scale:[[0,2],[1500,3],[2000,5]]},100000:{target:103000,dd:3000,lockAt:103000,maxMinis:10,scale:[[0,3],[1500,4],[2000,5],[3000,10]]},150000:{target:154500,dd:4500,lockAt:154500,maxMinis:15,scale:[[0,3],[1500,4],[2000,5],[3000,10],[4500,15]]}}}}},
   tradeify:{name:'Tradeify',checked:'2026-12-03',hedgeIn:'corr',hedgeX:'corr',flatBy:'16:45',inact:7,
     hedge:'No opposite positions in the same instrument or the same product group (stock indexes, energy, metals, currencies, rates, grains, livestock), in one account or across your accounts, minis and micros alike. Example: long ES on one account and short NQ on another. Penalty: every account involved gets violation status, profits from that period are forfeited, possible permanent ban.',
-    notes:['Positions are closed by 4:45 PM ET (12:59 PM ET on early-close holidays); auto-closed with no penalty. Checked here.',
+    notes:['Positions are closed by 4:45 PM ET (12:59 PM ET on early-close holidays); auto-closed with no penalty.',
       'At least one trade per week (Monday to Friday) on every account, or it can be marked inactive. Checked here as 7 days.',
       'Microscalping (funded only): over 50% of trades and over 50% of profit must come from trades held longer than 10 seconds, or no payout. Checked on the funded presets.','Lightning (instant funded) is left out.',
       'News trading is allowed. DCA, flipping and scaling in are allowed.',
@@ -1183,7 +1198,7 @@ const PROP={
       growthFunded:{name:'Growth funded (goal: first payout)',cons:35,minDays:5,dllMode:'stop',micro:[10,50,1],note:'Goal: the first payout balance, with the best day at most 35% of the profit and 5 profitable days (approximated as 5 trading days). Full size from day one. The daily loss limit rises once you are up 6% (not modelled). Drawdown locks at start + $100.',sizes:{25000:{target:26500,dd:1000,lockAt:26100,dll:600,maxMinis:1},50000:{target:53000,dd:2000,lockAt:52100,dll:1250,maxMinis:4},100000:{target:104500,dd:3500,lockAt:103600,dll:2500,maxMinis:8},150000:{target:156500,dd:5000,lockAt:155100,dll:3750,maxMinis:12}}}}},
   iqcapital:{name:'IQ Capital',checked:'2026-12-03',hedgeIn:'corr',hedgeX:'corr',flatBy:'16:45',inact:8,
     hedge:'Hedging is banned on futures: no opposite positions in the same or related markets, in one account or across accounts or traders. The penalty is not spelled out beyond account termination.',
-    notes:['All positions are closed automatically at 4:45 PM New York time; no overnight or weekend holding. Checked here.',
+    notes:['All positions are closed automatically at 4:45 PM New York time; no overnight or weekend holding.',
       'At least one trade every 8 calendar days, or access is revoked. Checked here.',
       'Core accounts: max loss on one open position (all trades in one market together) is 1% of the start in the challenge and 0.5% funded. Each hit closes the position (soft breach); the third is a hard breach. Checked here from the MAE column, trade by trade.',
       'News trading is fully allowed.','Extreme scalping (second- or tick-based) and high-frequency trading are banned, with no numbers given.',
@@ -1201,6 +1216,40 @@ const PROP={
       rapid3d:{name:'Rapid funded, 3-day payouts',cons:40,minDays:3,note:'Best day at most 40% of the profit, no daily loss limit, 3 active days. 25k contract limit not published. ASSUMPTION: IQ publishes no profit goal for funded accounts, so the goal is set to start + drawdown + $100; change it under Advanced. The drawdown only freezes at the starting balance after the first payout, so it keeps trailing here.',sizes:{25000:{target:26100,dd:1000},50000:{target:52100,dd:2000,maxMinis:5},100000:{target:103100,dd:3000,maxMinis:10}}},
       flexFunded:{name:'Flex funded',cons:null,minDays:5,dllMode:'stop',note:'No consistency rule. Payouts every 5 profitable days ($150 / $250 / $500+), approximated as 5 trading days. Contract limits not published. ASSUMPTION: IQ publishes no profit goal for funded accounts, so the goal is set to start + drawdown + $100; change it under Advanced. The drawdown only freezes at the starting balance after the first payout, so it keeps trailing here.',sizes:{25000:{target:26100,dd:1000,dll:650},50000:{target:52100,dd:2000,dll:1300},100000:{target:103100,dd:3000,dll:1800}}}}}
 };
+// Which official page backs each rule shown in Firm details. Labels match the firm's sources list above.
+// An entry is a label, or [label, 'YYYY-MM-DD'] when that rule was re-checked later than the firm's "checked" date.
+// null = no single page (the rule is the simulator's own note); the firm's full source list is still shown.
+const RULE_SRC={
+  lucid:{hedge:'Hedging',notes:['Microscalping','High frequency','Trading times','Inactivity','Integrity',['Other activities','2026-12-12'],'Other activities','Restricted countries','Evaluation'],
+    accts:{flexEval:'Evaluation',flexFunded:'Funded',proEval:'Pro evaluation',proFunded:'Pro funded',dailyEval:['Daily evaluation','2026-12-12'],dailyFunded:['Daily funded','2026-12-12']}},
+  fundednext:{hedge:'Prohibited strategies',notes:['Micro-scalping',null,'Prohibited strategies','Prohibited strategies','Terms','Terms'],
+    accts:{flexChallenge:'Flex challenge',flexFunded:'Flex funded',rapidProChallenge:'Rapid Pro',rapidProFunded:'Rapid Pro',rapidDaily:'Rapid Daily',rapidDailyFunded:'Rapid Daily'}},
+  topstep:{hedge:'Hedging',notes:['Products and hours','News limits','Daily loss limit','Combine','Prohibited conduct','Express Funded'],
+    accts:{combine:'Combine',xfa:'Express Funded'}},
+  tradeify:{hedge:'Hedging',notes:['Essential rules','Essential rules','Guidelines',null,'Guidelines','Guidelines','Guidelines','Drawdown'],
+    accts:{selectEval:'Select evaluation',selectFlex:'Select payouts and scaling',selectDaily:'Select payouts and scaling',growthEval:'Growth evaluation',growthFunded:'Growth funded'}},
+  iqcapital:{hedge:'Prohibited',notes:[null,'Core challenge','Max position loss','News','Prohibited','Allowed','Core challenge',null],
+    accts:{core:'Core challenge',coreDll:'Core-DLL challenge',rapid:'Rapid challenge',flex:'Flex',coreFunded:'Core funded',coreDllFunded:'Core-DLL funded',rapid1d:'Rapid funded',rapid3d:'Rapid funded',flexFunded:'Flex'}}
+};
+// ---------- What changed: EDIT HERE ----------
+// Public log of firm rule changes, newest first. Add a line whenever a rule in PROP changes.
+// firm: a key from PROP ('' = several firms). src: the official page that shows the change.
+const RULE_CHANGES=[
+  {d:'2026-12-12',firm:'lucid',t:'LucidDaily news rule corrected. Lucid\'s funded page says to be flat from 1 minute before to 1 minute after high-impact USD news. The evaluation page gives no time window; Lucid\'s general rules say trading red-folder news on LucidDaily is a hard breach. Added: a news violation blocks on-demand payouts for 30 days.',src:'https://support.lucidtrading.com/en/articles/15997244-luciddaily-funded-account'},
+  {d:'2026-12-03',firm:'',t:'Rules added for Lucid Trading, FundedNext Futures, Topstep, Tradeify and IQ Capital, read from each firm\'s official help pages.',src:''}
+];
+// Where "Report a wrong rule" goes. A prefilled GitHub issue by default (needs a free GitHub account);
+// swap for a form link or a mailto: address. {firm} {acct} {size} are filled in.
+const REPORT_URL='https://github.com/kac258/bot-combo-simulator/issues/new?labels=wrong-rule&title={title}&body={body}';
+function reportLink(F,A,size){ const title=`Wrong rule: ${F.name}, ${A.name.replace(/\s*\(goal:[^)]*\)/,'')}${size?', $'+(+size/1000)+'k':''}`;
+  const body='Which rule is wrong?\n\nWhat does the firm say now? (paste the link to the firm\'s page if you have it)\n';
+  return REPORT_URL.replace('{title}',encodeURIComponent(title)).replace('{body}',encodeURIComponent(body)); }
+function ruleSrc(F,entry,label){ if(!entry) return ''; const [l,d]=Array.isArray(entry)?entry:[entry,null];
+  const hit=F.sources.find(x=>x[0]===l); if(!hit) return '';
+  return ` <span class="rsrc"><a href="${hit[1]}" target="_blank" rel="noopener" title="${esc(l)}">${label||'source'} ↗</a> · checked ${fmtShort(d||F.checked)}</span>`; }
+function fmtShort(iso){ return new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
+function changesHtml(firm){ const rows=RULE_CHANGES.slice().sort((a,b)=>b.d.localeCompare(a.d));
+  return `<ul class="chlog">${rows.map(c=>`<li${firm&&c.firm&&c.firm!==firm?' class="other"':''}><b>${fmtShort(c.d)}${c.firm&&PROP[c.firm]?' · '+esc(PROP[c.firm].name):''}:</b> ${esc(c.t)}${c.src?` <a href="${c.src}" target="_blank" rel="noopener">source ↗</a>`:''}</li>`).join('')}</ul>`; }
 // ---------- Firm links: EDIT HERE ----------
 // One link per firm (keys match the firm presets above). To use an affiliate link, paste it over the plain
 // website and set aff:true; the short disclosure then shows next to that firm's link. code: optional discount
@@ -1260,14 +1309,16 @@ function daysSince(iso){ return Math.floor((Date.now()-Date.parse(iso+'T00:00:00
 function renderFirmInfo(){
   const box=$('firmInfo'), F=PROP[settings.firm];
   if(!F){ box.hidden=true; box.innerHTML=''; return; }
-  const A=F.accts[settings.acct], Z=A.sizes[settings.size], age=daysSince(F.checked);
+  const A=F.accts[settings.acct], Z=A.sizes[settings.size], age=daysSince(F.checked), RS=RULE_SRC[settings.firm]||{};
   const sc=Z.scale?' Max position by profit: '+Z.scale.map(([p,m])=>`${m} mini${m===1?'':'s'} from +$${p.toLocaleString('en-US')}`).join(', ')+'.':'';
   box.hidden=false;
   box.innerHTML=`${age>60?`<div class="stale">${esc(F.name)}'s rules were checked ${age} days ago. Firms change their rules, so check the sources before relying on these.</div>`:''}
     <details><summary>Firm details: ${esc(F.name)}, ${esc(A.name)}, checked ${fmtLong(F.checked)}</summary>
-    <div>${esc(A.note)}${Z.maxMinis?` Max position ${Z.maxMinis} mini${Z.maxMinis===1?'':'s'} (${Z.maxMinis*10} micros).`:''}${sc}</div>
-    <ul><li><b>Hedging:</b> ${esc(F.hedge)}</li>${F.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
-    <div class="hint">Sources: ${F.sources.map(([l,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</div></details>
+    <div>${esc(A.note)}${Z.maxMinis?` Max position ${Z.maxMinis} mini${Z.maxMinis===1?'':'s'} (${Z.maxMinis*10} micros).`:''}${sc}${ruleSrc(F,RS.accts&&RS.accts[settings.acct])}</div>
+    <ul><li><b>Hedging:</b> ${esc(F.hedge)}${ruleSrc(F,RS.hedge)}</li>${F.notes.map((n,i)=>`<li>${esc(n)}${ruleSrc(F,RS.notes&&RS.notes[i])}</li>`).join('')}</ul>
+    <div class="hint">All sources: ${F.sources.map(([l,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}</div>
+    <div class="hint firmfoot"><a href="${reportLink(F,A,settings.size)}" target="_blank" rel="noopener">Report a wrong rule</a></div>
+    <details class="chdet"><summary>What changed in firm rules</summary>${changesHtml(settings.firm)}</details></details>
     ${firmLink(settings.firm,settings.acct,settings.size)}`;
 }
 function fmtLong(iso){ return new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
@@ -2853,6 +2904,24 @@ function tidyRules(mode){ if(mode!=='A'&&mode!=='B') return; const form=$('rules
     form.querySelector('h2').after(bar);
     let t=0; try{ t=+localStorage.getItem('propSim.rulesTab')||0; }catch(e){} (bar.children[t]||bar.children[0]).click(); }
 }
+
+// ---------- Consistency check (paste daily P&L) ----------
+function ccParse(txt){ const out=[]; for(const line of String(txt).split(/\r?\n/)){ const m=line.replace(/\$/g,'').match(/[-−(]?\d[\d,]*(?:\.\d+)?\)?/g); if(!m) continue;
+    let v=m[m.length-1]; const neg=/^[-−(]/.test(v); v=+v.replace(/[^\d.]/g,''); if(!isNaN(v)) out.push(neg?-v:v); } return out; }
+function ccRender(){ const out=$('ccOut'); if(!out) return; const days=ccParse($('ccPaste').value), pct=+$('ccPct').value;
+  if(!days.length){ out.innerHTML=''; return; }
+  if(!(pct>0&&pct<=100)){ out.innerHTML='<span>Enter the consistency limit as a percent, for example 40.</span>'; return; }
+  const total=days.reduce((a,b)=>a+b,0), best=Math.max(...days), bi=days.indexOf(best);
+  let h=`<span>${days.length} day${days.length===1?'':'s'} · total ${usd(total)} · best day ${usd(best)} (line ${bi+1})</span>`;
+  if(total<=0||best<=0){ out.innerHTML=h+'<span>No profit yet, so the consistency rule does not apply.</span>'; return; }
+  const share=best/total*100, need=best/(pct/100), maxBest=total*pct/100;
+  h+= share<=pct+1e-9 ? `<span class="ok">Within the limit: best day is ${share.toFixed(1)}% of the profit (limit ${pct}%).</span><span>Your best day could grow to ${usd(maxBest)} before it breaks the limit.</span>`
+    : `<span class="no">Over the limit: best day is ${share.toFixed(1)}% of the profit (limit ${pct}%).</span><span>You need ${usd(need-total)} more profit (total ${usd(need)}) with no day bigger than ${usd(best)} to get back under ${pct}%.</span>`;
+  out.innerHTML=h; }
+(function(){ const p=$('ccPct'), t=$('ccPaste'); if(!p) return;
+  const sync=()=>{ if(!p.dataset.touched) p.value=settings.consPct||40; };
+  sync(); $('ccDetails').addEventListener('toggle',()=>{ sync(); ccRender(); });
+  p.addEventListener('input',()=>{ p.dataset.touched='1'; ccRender(); }); t.addEventListener('input',ccRender); })();
 tidyRules('B');
 fillForm();
 renderSaved();
