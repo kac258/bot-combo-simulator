@@ -1530,8 +1530,9 @@ function guessMap(headers){
   const xt=opt(['exit time','exit datetime','close time','exit date time'],/^exit.*time/);
   const ins=opt(['instrument','symbol','contract','ticker','market','product'],/instrument|symbol/);
   const acct=opt(['account','account name','acct','account id'],/^account/);
+  const cm=opt(['commission raw','commission','commissions','comm','fees','fee'],/commission/);
   const dir=opt(['market pos','market position','direction','side','long/short','long short','position','buy/sell','action','type'],/market pos|direction|^side$/);
-  return {bot,date,pnl,mae,qty,et,xt,ins,dir,acct};
+  return {bot,date,pnl,mae,qty,et,xt,ins,dir,acct,cm};
 }
 function parseMoney(s){
   if(s==null) return null; s=String(s).trim(); if(!s) return null;
@@ -1647,7 +1648,8 @@ function processFile(f){
       const hasSec=v=>/\d:\d{2}:\d{2}/.test(String(v||''))||/^\d{5}\.\d+$/.test(String(v||'').trim());
       const hs=et!=null&&xt!=null&&hasSec(r[map.et])&&hasSec(r[map.xt])?Math.max(0,Math.round((xt-et)*60)):null;
       const acct=map.acct>=0?String(r[map.acct]||'').trim():'';
-      out.push({bot,d:day,d0:d,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct,ri}); st.read++; }
+      const cm=map.cm!=null&&map.cm>=0?num(map.cm):null;
+      out.push({bot,d:day,d0:d,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct,ri,cm}); st.read++; }
   }
   // Times without seconds (or seconds always :00, as in many minute-bar backtests) can't tell a 5-second trade from a
   // 59-second one, so a strategy whose times are all whole minutes is left out of the microscalping check. Its trades that
@@ -1790,21 +1792,22 @@ function renderBots(){ $('botsPanel').hidden=!botStats.length;
 // "Current strategy performance": each strategy's live percentile in its backtest cone, taken from the Live tracker.
 const PERF_KEY='propSim.perfCol';
 function perfIsOn(){ try{ return localStorage.getItem(PERF_KEY)==='1'; }catch(e){ return false; } }
-// Recent: the strategy's last N trading days in its file (20 = month, 63 = quarter, 126 = half year), ranked against every N-day stretch in that file.
-const PERF_PER='propSim.perfDays', PERF_OPTS=[[20,'last month (20 trading days)'],[63,'last quarter (63 trading days)'],[126,'last 6 months (126 trading days)']];
-let PERF_DAYS=(()=>{ try{ const v=+localStorage.getItem(PERF_PER); return PERF_OPTS.some(o=>o[0]===v)?v:20; }catch(e){ return 20; } })();
-const perfSpan=()=>PERF_DAYS===63?'quarter':PERF_DAYS===126?'6 months':'month';
-function perfRecentOf(D,P){
-  const m=new Map(); for(let i=0;i<D.length;i++) m.set(D[i],(m.get(D[i])||0)+P[i]);
-  if(!m.size) return null; const ds=[...m.keys()], lo=Math.min(...ds), hi=Math.max(...ds), v=[];
-  for(let d=lo;d<=hi;d++) if(isWk(d)) v.push(m.get(d)||0);
-  if(v.length<PERF_DAYS*3) return null;
-  const w=[]; let s=0; for(let i=0;i<v.length;i++){ s+=v[i]; if(i>=PERF_DAYS) s-=v[i-PERF_DAYS]; if(i>=PERF_DAYS-1) w.push(s); }
+// Recent (slump check): each trade's net per contract, p = (profit - commission) / contracts (no contracts column: the
+// trade as it is; no commission column: 0). Trades sorted by exit time, oldest first (ties keep file order). Every rolling
+// 20-trade window, stepping one trade, current (last) window included. pct = (windows below + half the windows equal) /
+// windows x 100. Needs 60 trades.
+const PERF_N=20, PERF_MIN_N=60;
+const perfSpan=()=>'last '+PERF_N+' trades', perfLast=perfSpan;
+function perfRecentOf(list){
+  if(!list||list.length<PERF_MIN_N) return null;
+  const o=list.map((t,i)=>[t,i]).sort((a,b)=>(a[0].k-b[0].k)||(a[1]-b[1])).map(x=>x[0]), v=o.map(t=>t.p);
+  const w=[]; for(let k=0;k+PERF_N<=v.length;k++){ let s=0; for(let j=k;j<k+PERF_N;j++) s+=v[j]; w.push(Math.round(s*1e6)/1e6); }
   const x=w[w.length-1]; let below=0, eq=0; for(const y of w){ if(y<x) below++; else if(y===x) eq++; }
-  return {pct:(below+eq/2)/w.length*100, p:x, end:hi}; }
-function perfRecent(bot){ const t=allTrades.filter(t=>t.bot===bot); return perfRecentOf(t.map(t=>t.d),t.map(t=>t.p)); }
+  return {pct:(below+eq/2)/w.length*100, p:x, from:o[o.length-PERF_N].d, end:o[o.length-1].d, n:o.length, nw:w.length}; }
+const perfKey=t=>t.xt!=null?t.xt:(t.d0!=null?t.d0:t.d)*1440;
+function perfRecent(bot){ return perfRecentOf(allTrades.filter(t=>t.bot===bot).map(t=>({p:(t.p-(t.cm||0))/(t.c||1),k:perfKey(t),d:t.d}))); }
 const perfCls=p=>p<TK.edge?'bad':p<TK.watch?'warn':'good';
-const perfTip=rc=>`Last ${perfSpan()} (${PERF_DAYS} trading days) in the backtest (to ${fmtDay(rc.end)}): ${money(rc.p,true)}, better than ${Math.round(rc.pct)}% of all ${PERF_DAYS}-day stretches in it`;
+const perfTip=rc=>`Last ${PERF_N} trades in the backtest (${fmtDay(rc.from)} to ${fmtDay(rc.end)}): ${money(rc.p,true)} per contract after commission, better than ${Math.round(rc.pct)}% of all ${rc.nw} rolling ${PERF_N}-trade windows`;
 function renderPerf(){
   const on=perfIsOn(); $('perfOn').checked=on;
   const cells=[...$('botBody').querySelectorAll('td[data-perf]')], note=$('perfNote');
@@ -1813,16 +1816,14 @@ function renderPerf(){
   for(const c of cells){ const rc=perfRecent(c.dataset.perf);
     c.innerHTML=rc?`<span class="tk-pill s-${perfCls(rc.pct)}" title="${esc(perfTip(rc))}">${ord(rc.pct)}</span>`:'<span class="dash" title="Not enough history to compare">—</span>'; }
   note.hidden=false;
-  note.innerHTML=`<span class="perf-pick" style="margin-left:0"><label for="perfDays" style="white-space:nowrap">Recent period:</label><select id="perfDays" class="perf-days-in">${PERF_OPTS.map(o=>`<option value="${o[0]}" ${o[0]===PERF_DAYS?'selected':''}>${o[1]}</option>`).join('')}</select></span>`+
-    `<span>Each strategy's last ${perfSpan()} in your file, ranked against every ${PERF_DAYS}-day stretch in it (50th = a typical stretch). Needs at least ${PERF_DAYS*3} trading days of history.</span>`+
+  note.innerHTML=`<span>Slump check: each strategy's last ${PERF_N} trades (per contract, after commission) ranked against every rolling ${PERF_N}-trade window in its file (50th = a typical stretch). Needs at least ${PERF_MIN_N} trades.</span>`+
     `<span><span class="tk-pill s-good">green</span> ${ord(TK.watch)} or better</span><span><span class="tk-pill s-warn">yellow</span> under the ${ord(TK.watch)}</span><span><span class="tk-pill s-bad">red</span> under the ${ord(TK.edge)}</span><span>— not enough history</span><span>Live results: <a href="#tracker">Live tracker</a></span>`+
     `<span class="perf-pick"><label for="perfMin">Tick only strategies at the</label><input type="number" id="perfMin" class="perf-min-in" min="0" max="100" step="5" value="${perfMin()}"><span>th or better</span><button type="button" id="perfPick">Tick them</button></span><span class="hint" id="perfPickMsg" style="flex-basis:100%"></span>`;
 }
 const PERF_MIN='propSim.perfMin';
-function perfMin(){ try{ const v=localStorage.getItem(PERF_MIN); return v!=null&&v!==''?+v:25; }catch(e){ return 25; } }
+function perfMin(){ try{ const v=localStorage.getItem(PERF_MIN); return v!=null&&v!==''?+v:50; }catch(e){ return 50; } }
 function perfCtlChange(e){ const c=e.target.classList;
   if(c.contains('perf-min-in')){ try{ localStorage.setItem(PERF_MIN,e.target.value); }catch(x){} document.querySelectorAll('.perf-min-in').forEach(i=>{ if(i!==e.target) i.value=e.target.value; }); renderPerfReq(); }
-  if(c.contains('perf-days-in')){ PERF_DAYS=+e.target.value||20; try{ localStorage.setItem(PERF_PER,String(PERF_DAYS)); }catch(x){} renderPerf(); renderPerfReq(); if(typeof tkRenderGlance==='function') try{ tkRenderGlance(); }catch(x){} }
   if(e.target.id==='perfReq'){ try{ localStorage.setItem(PERF_REQ,e.target.checked?'1':'0'); }catch(x){} renderPerfReq(); } }
 $('perfNote').addEventListener('change',perfCtlChange); $('perfReqRow').addEventListener('change',perfCtlChange);
 // Optional requirement for the sim: leave out ticked strategies whose recent period ranks below the Xth percentile.
@@ -1831,20 +1832,19 @@ function perfReqOn(){ try{ return localStorage.getItem('propSim.perfReq')==='1';
 function perfReqSplit(bots){ const x=perfMin(), keep=[], out=[], nohist=[];
   for(const b of bots){ const rc=perfRecent(b); if(!rc){ nohist.push(b); keep.push(b); } else if(rc.pct<x) out.push(b); else keep.push(b); }
   return {x,keep,out,nohist}; }
-const perfLast=()=>perfSpan()==='month'?'last month':'last '+perfSpan();
 function renderPerfReq(){ const row=$('perfReqRow'); if(!botStats.length){ row.innerHTML=''; return; }
   const on=perfReqOn(), ticked=botStats.filter(b=>settings.bots[b.bot].on).map(b=>b.bot);
   const keepFocus=document.activeElement&&row.contains(document.activeElement)?document.activeElement.id:null;
   let msg=''; if(on){ const r=perfReqSplit(ticked);
     msg=r.out.length?`The sim will leave out ${r.out.length} ticked strateg${r.out.length===1?'y':'ies'} below the ${ord(r.x)}: ${r.out.join(', ')}.`:`All ticked strategies meet it.`;
     if(r.nohist.length) msg+=` Not enough history to judge, so still used: ${r.nohist.join(', ')}.`; }
-  row.innerHTML=`<label><input type="checkbox" id="perfReq" ${on?'checked':''}> Only use strategies whose</label><select id="perfDays2" class="perf-days-in" aria-label="Recent period">${PERF_OPTS.map(o=>`<option value="${o[0]}" ${o[0]===PERF_DAYS?'selected':''}>${o[1]}</option>`).join('')}</select><label for="perfReqMin">ranks at the</label><input type="number" id="perfReqMin" class="perf-min-in" min="0" max="100" step="5" value="${perfMin()}"><span>th percentile or better (vs every stretch that long in its backtest)</span>${msg?`<p class="hint">${esc(msg)}</p>`:''}`;
+  row.innerHTML=`<label><input type="checkbox" id="perfReq" ${on?'checked':''}> Only use strategies whose</label><label for="perfReqMin">last ${PERF_N} trades rank at the</label><input type="number" id="perfReqMin" class="perf-min-in" min="0" max="100" step="5" value="${perfMin()}"><span>th percentile or better (slump check, per contract after commission)</span>${msg?`<p class="hint">${esc(msg)}</p>`:''}`;
   if(keepFocus&&$(keepFocus)) $(keepFocus).focus(); }
 $('perfNote').addEventListener('click',e=>{ if(e.target.id!=='perfPick') return; const x=+$('perfMin').value||0; try{ localStorage.setItem(PERF_MIN,String(x)); }catch(e){}
   let on=0,off=0; const skip=[];
   for(const b of botStats){ const rc=perfRecent(b.bot); if(!rc){ skip.push(b.bot); continue; } const y=rc.pct>=x; settings.bots[b.bot].on=y; y?on++:off++; }
   save(); renderBots(); renderPf();
-  $('perfPickMsg').textContent=`Ticked ${on} at the ${ord(x)} or better over the ${perfSpan()==='month'?'last month':'last '+perfSpan()}, unticked ${off} below it.`+(skip.length?` Left as they were (not enough history): ${skip.join(', ')}.`:''); });
+  $('perfPickMsg').textContent=`Ticked ${on} at the ${ord(x)} or better over the ${perfLast()}, unticked ${off} below it.`+(skip.length?` Left as they were (not enough history): ${skip.join(', ')}.`:''); });
 $('botBody').addEventListener('change',e=>{ if(e.target.dataset&&e.target.dataset.k==='on') setTimeout(renderPerfReq,0); });
 $('perfOn').onchange=e=>{ try{ localStorage.setItem(PERF_KEY,e.target.checked?'1':'0'); }catch(x){} renderPerf(); };
 function renderFileReport(){
@@ -2803,7 +2803,7 @@ function tkRenderGlance(){
   const num=s=>{ const n=s.cnt?s.cnt[N]:(s.since||[]).length, p=s.cum?s.cum[N]:s.pnl;
     return (s.status==='early'?`${n} of ${TK.min} trades`:`${s.now&&s.now.pct!=null?ord(s.now.pct)+' pct · ':''}${n} trade${n===1?'':'s'}`)+` · ${money(p,true)}`; };
   const row=(s,name,sub,isCombo)=>{ const st=s.status||'early', c=TK_ST[st][1], v=isCombo?'combo':s.name;
-    const B=!isCombo&&s.bt&&TK.bt.bots[s.bt], rc=B?perfRecentOf(B.d,B.p):null;
+    const B=!isCombo&&s.bt&&TK.bt.bots[s.bt], rc=B?(allTrades.some(t=>t.bot===s.bt)?perfRecent(s.bt):perfRecentOf(B.d.map((d,i)=>({p:B.p[i]/(B.m&&B.m[i]>0?B.m[i]:1),k:d*1440,d})))):null;
     const two=isCombo?'':`<span class="pair"><span><small>Recent</small>${rc?`<span class="tk-pill s-${perfCls(rc.pct)}" title="${esc(perfTip(rc))}">${ord(rc.pct)}</span>`:'<span class="tk-pill s-mute">—</span>'}</span><span><small>Live</small>${s.now&&s.now.pct!=null?`<span class="tk-pill s-${s.status==='early'?'mute':perfCls(s.now.pct)}">${ord(s.now.pct)}</span>`:'<span class="tk-pill s-mute">—</span>'}</span></span>`;
     return `<button type="button" class="tk-row${isCombo?' combo':''}${tkView===v?' sel':''}" data-view="${esc(v)}"><span class="dot ${c}" aria-hidden="true"></span><span class="nm">${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="say ${c}">${esc(tkGlSay(s))}${two}</span><span class="num">${num(s)}</span></button>`; };
   const rank={pull:0,below:1,watch:2,fine:3,above:4,early:5,off:6};
@@ -2812,7 +2812,7 @@ function tkRenderGlance(){
   const inC=bots.filter(b=>['fine','watch','above'].includes(b.status)).length, outC=bots.filter(b=>['below','pull'].includes(b.status)).length;
   el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 style="font-size:1.1rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700">Inside the cone?</h2><span class="hint">Live since ${shortDay(r.start)}, last trade ${shortDay(r.last)} · ${inC} inside, ${outC} outside${bots.length-inC-outC?`, ${bots.length-inC-outC} too early or not used`:''}</span></div>
     <div class="tk-glist">${r.combo&&r.combo.cone?row(r.combo,'All strategies together',`${r.used.length} strateg${r.used.length===1?'y':'ies'}`,true):''}${bots.map(b=>row(b,b.name,b.bt!==b.name?'backtest: '+b.bt:'' ,false)).join('')}${nomatch}</div>
-    <p class="hint" style="margin:0">The cone is the range the backtest says is normal by now (5th to 95th percentile). <b>Recent</b> ranks each strategy's last ${perfSpan()} (${PERF_DAYS} backtest trading days) against every ${PERF_DAYS}-day stretch in the backtest; <b>Live</b> is where its live trades sit in the cone. Click a strategy to see its chart below.</p>`;
+    <p class="hint" style="margin:0">The cone is the range the backtest says is normal by now (5th to 95th percentile). <b>Recent</b> ranks each strategy's last ${PERF_N} backtest trades (per contract) against every rolling ${PERF_N}-trade window in the backtest; <b>Live</b> is where its live trades sit in the cone. Click a strategy to see its chart below.</p>`;
 }
 $('tkGlance').addEventListener('click',e=>{ const b=e.target.closest('button[data-view]'); if(!b) return; tkView=b.dataset.view; tkRenderGlance(); tkRenderCombo(); tkRenderBots(); $('tkCombo').scrollIntoView({behavior:'smooth',block:'nearest'}); });
 $('tkGlance').addEventListener('change',e=>{ const el=e.target; if(el.dataset.k!=='match') return; TK.match[el.dataset.bot]=el.value; tkSave(); tkRender(); });
