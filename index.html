@@ -1594,14 +1594,14 @@ function mapSig(headers){ return headers.map(hnorm).join('|'); }
 function loadMaps(){ try{ return JSON.parse(localStorage.getItem(MAPS))||{}; }catch(e){ return {}; } }
 function rememberMap(f){ const all=loadMaps(); const h=f.headers;
   const nm=i=>i>=0?h[i]:null;
-  all[mapSig(h)]={bot:nm(f.map.bot),date:nm(f.map.date),pnl:nm(f.map.pnl),ins:nm(f.map.ins),dir:nm(f.map.dir),order:f.order};
+  all[mapSig(h)]={bot:nm(f.map.bot),date:nm(f.map.date),pnl:nm(f.map.pnl),ins:nm(f.map.ins),dir:nm(f.map.dir),cm:nm(f.map.cm),comm:f.commMode||'auto',order:f.order};
   try{ localStorage.setItem(MAPS,JSON.stringify(all)); }catch(e){} }
 function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 function applyHeaders(f,t){ // set a file's table and guess (or recall) its columns
   f.headers=t.headers; f.rows=t.rows; f.map=guessMap(t.headers);
   const saved=loadMaps()[mapSig(t.headers)];
   if(saved){ const ix=h=>h==null?-1:t.headers.findIndex(x=>x===h);
-    const m={bot:ix(saved.bot),date:ix(saved.date),pnl:ix(saved.pnl)}; if(saved.ins!==undefined) m.ins=ix(saved.ins); if(saved.dir!==undefined) m.dir=ix(saved.dir); if(m.date>=0&&m.pnl>=0){ f.map=Object.assign(f.map,m); if(saved.order) f.order=saved.order; } }
+    const m={bot:ix(saved.bot),date:ix(saved.date),pnl:ix(saved.pnl)}; if(saved.ins!==undefined) m.ins=ix(saved.ins); if(saved.dir!==undefined) m.dir=ix(saved.dir); if(saved.cm!==undefined) m.cm=ix(saved.cm); if(m.date>=0&&m.pnl>=0){ f.map=Object.assign(f.map,m); if(saved.order) f.order=saved.order; if(saved.comm) f.commMode=saved.comm; } }
 }
 function buildFile(text,name){
   if(/\.xls[xmb]?$/i.test(name)||String(text).slice(0,2)==='PK') throw new Error('This looks like an Excel file but could not be read as one. Save it as .xlsx or CSV and try again.');
@@ -1628,8 +1628,26 @@ function buildExcelFile(buf,name){
   const pick=order.find(sn=>{ const m=guessMap(tables[sn].headers); return m.date>=0&&m.pnl>=0; })||order[0];
   const f={id:newId(),name,order:'auto',nameOverride:'',sheets:order,tables}; setSheet(f,pick); processFile(f); return f;
 }
+// Commission: is the profit column already net of commission? 'auto' works it out:
+// 1. profit header says gross -> not net. 2. a gross/raw profit column next to it: if profit = that - commission on most
+// rows -> net; if profit = that -> not net. 3. profit header says net or scaled -> net. 4. otherwise net (NinjaTrader's
+// Profit already has commission taken out). Commission is taken off only when the profit is not net.
+function commNet(f){
+  const {rows,map,headers}=f; if(!(map.cm>=0)) return {net:true,why:'no commission column'};
+  if(f.commMode==='net') return {net:true,why:'set by you'}; if(f.commMode==='gross') return {net:false,why:'set by you'};
+  const hn=headers.map(hnorm), ph=hn[map.pnl]||'';
+  if(/gross/.test(ph)) return {net:false,why:'the profit column is gross'};
+  const g=hn.findIndex((h,i)=>i!==map.pnl&&i!==map.cm&&/gross|profit raw|raw profit/.test(h));
+  if(g>=0){ let n=0,netHit=0,same=0;
+    for(const r of rows){ const a=parseMoney(r[map.pnl]), b=parseMoney(r[g]), c=parseMoney(r[map.cm]); if(a==null||b==null||c==null||!c) continue; n++;
+      if(Math.abs(a-(b-Math.abs(c)))<0.011) netHit++; else if(Math.abs(a-b)<0.011) same++; }
+    if(n>=5&&netHit>=n*0.8) return {net:true,why:`profit = ${headers[g]} minus commission`};
+    if(n>=5&&same>=n*0.8) return {net:false,why:`profit = ${headers[g]}, before commission`}; }
+  if(/net|scaled/.test(ph)) return {net:true,why:'the profit column is net'};
+  return {net:true,why:'assumed, as in NinjaTrader exports'}; }
 function processFile(f){
   const {rows,map}=f; let order=f.order, ambiguous=false;
+  const cn=commNet(f); f.commNet=cn;
   if(order==='auto'&&map.date>=0){ const d=detectOrder(rows,map.date); order=d.order; ambiguous=d.ambiguous; }
   f.orderUsed=order; f.ambiguous=ambiguous;
   const st={read:0,badDate:0,badPnl:0,noBot:0}, out=[], fb=fileBotName(f.name);
@@ -1649,7 +1667,7 @@ function processFile(f){
       const hs=et!=null&&xt!=null&&hasSec(r[map.et])&&hasSec(r[map.xt])?Math.max(0,Math.round((xt-et)*60)):null;
       const acct=map.acct>=0?String(r[map.acct]||'').trim():'';
       const cm=map.cm!=null&&map.cm>=0?num(map.cm):null;
-      out.push({bot,d:day,d0:d,p,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct,ri,cm}); st.read++; }
+      out.push({bot,d:day,d0:d,p:cn.net||!cm?p:p-cm,c:c>0?c:null,mae,et,xt,ins,dir,hs,acct,ri,cm}); st.read++; }
   }
   // Times without seconds (or seconds always :00, as in many minute-bar backtests) can't tell a 5-second trade from a
   // 59-second one, so a strategy whose times are all whole minutes is left out of the microscalping check. Its trades that
@@ -1757,16 +1775,20 @@ function computeBotStats(){
   save();
 }
 // Auto-size: scale each strategy so its worst loss equals 1% of the starting balance.
-// "Automatic" leaves the file as filed when every strategy's worst loss is already within 0.6x to 1.6x of that.
+// "Automatic" decides strategy by strategy: one whose worst loss is within 0.6x to 1.6x of that keeps the file's
+// contracts; only a strategy outside that range is scaled. One strategy's outlier never changes another's size.
 function updateSizing(){
   normMap=new Map(); sizeActive=false; sizeInfoText='';
   if(!botStats.length) return;
   const ref=0.01*(+settings.startBal||50000), losers=botStats.filter(b=>b.worst<0);
-  const looksSized=losers.length>0&&losers.every(b=>-b.worst/ref>=0.6&&-b.worst/ref<=1.6);
-  const mode=settings.autoSize||'auto';
-  sizeActive= mode==='on' || (mode==='auto'&&!looksSized);
+  const inRange=b=>b.worst<0&&-b.worst/ref>=0.6&&-b.worst/ref<=1.6;
+  const mode=settings.autoSize||'auto', out=mode==='auto'?losers.filter(b=>!inRange(b)):[];
+  sizeActive= mode==='on' || out.length>0;
   const lo=losers.length?Math.min(...losers.map(b=>-b.worst)):0, hi=losers.length?Math.max(...losers.map(b=>-b.worst)):0;
-  if(sizeActive){ for(const b of botStats) normMap.set(b.bot,b.worst<0?Math.min(20,Math.max(0.05,ref/-b.worst)):1);
+  if(mode==='auto'&&out.length){ for(const b of out) normMap.set(b.bot,Math.min(20,Math.max(0.05,ref/-b.worst)));
+    const kept=losers.length-out.length;
+    sizeInfoText=`Sizing: ${out.length} strateg${out.length===1?'y has a worst loss':'ies have worst losses'} outside 0.6x to 1.6x of ${usd(ref)} (1% of ${usd(+settings.startBal||50000)}), so only ${out.length===1?'it is':'they are'} scaled to that: ${out.map(b=>`${b.bot} (worst ${usd(b.worst)})`).join(', ')}.${kept?` The other ${kept} keep${kept===1?'s':''} the contracts in the file.`:''}`; }
+  else if(sizeActive){ for(const b of botStats) normMap.set(b.bot,b.worst<0?Math.min(20,Math.max(0.05,ref/-b.worst)):1);
     sizeInfoText=`Sizing: each strategy is scaled so its worst loss is ${usd(ref)} (1% of ${usd(+settings.startBal||50000)}). The factor for each strategy is in the Strategies table (Advanced). Worst losses in the files ran from ${usd(-lo)} to ${usd(-hi)}.`; }
   else sizeInfoText= mode==='off' ? 'Sizing: files are used as filed, treated as 1% risk per trade.'
     : `Sizing: these files already look sized to about 1% risk (worst trades ${usd(-lo)} to ${usd(-hi)} against ${usd(ref)} for 1%), so they are used as filed.`;
@@ -1778,7 +1800,7 @@ function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b
   if(b.c){ const auto=Math.max(1,Math.round(b.c*nf*m)), o=ctSet(b.bot), n=esc(b.bot);
     if(!row.cells[4].querySelector('input')) row.cells[4].innerHTML=`<span class="ctin"><span>${b.c} →</span><input type="number" min="1" step="1" data-bot="${n}" data-k="ct" aria-label="Contracts for ${n} (blank = automatic)"><span>${esc(b.ins||'ct')}</span></span>`;
     const inp=row.cells[4].querySelector('input'); inp.placeholder=auto; if(document.activeElement!==inp) inp.value=o||''; inp.title=o?'Set by you. Clear it to go back to automatic sizing ('+auto+').':'Automatic from your risk setting. Type a number to set it yourself.'; }
-  else row.cells[4].textContent=sizeActive?'×'+nf.toFixed(2):'—';
+  else row.cells[4].textContent=normMap.has(b.bot)?'×'+nf.toFixed(2):'—';
   row.cells[5].textContent=money(b.total*k,true); row.cells[5].className=b.total*k<0?'neg':'pos';
   row.cells[6].textContent=money(b.worst*k); row.cells[6].classList.add('neg'); }
 function renderBots(){ $('botsPanel').hidden=!botStats.length;
@@ -1792,11 +1814,11 @@ function renderBots(){ $('botsPanel').hidden=!botStats.length;
 // "Current strategy performance": each strategy's live percentile in its backtest cone, taken from the Live tracker.
 const PERF_KEY='propSim.perfCol';
 function perfIsOn(){ try{ return localStorage.getItem(PERF_KEY)==='1'; }catch(e){ return false; } }
-// Recent (slump check): each trade's net per contract, p = (profit - commission) / contracts (no contracts column: the
-// trade as it is; no commission column: 0). Trades sorted by exit time, oldest first (ties keep file order). Every rolling
+// Recent (slump check): each trade per contract, p = profit / contracts (profit already has commission taken out;
+// no contracts column: the trade as it is). Trades sorted by exit time, oldest first (ties keep file order). Every rolling
 // 20-trade window, stepping one trade, current (last) window included. pct = (windows below + half the windows equal) /
-// windows x 100. Needs 60 trades.
-const PERF_N=20, PERF_MIN_N=60;
+// windows x 100. Needs 40 trades.
+const PERF_N=20, PERF_MIN_N=40;
 const perfSpan=()=>'last '+PERF_N+' trades', perfLast=perfSpan;
 function perfRecentOf(list){
   if(!list||list.length<PERF_MIN_N) return null;
@@ -1805,19 +1827,19 @@ function perfRecentOf(list){
   const x=w[w.length-1]; let below=0, eq=0; for(const y of w){ if(y<x) below++; else if(y===x) eq++; }
   return {pct:(below+eq/2)/w.length*100, p:x, from:o[o.length-PERF_N].d, end:o[o.length-1].d, n:o.length, nw:w.length}; }
 const perfKey=t=>t.xt!=null?t.xt:(t.d0!=null?t.d0:t.d)*1440;
-function perfRecent(bot){ return perfRecentOf(allTrades.filter(t=>t.bot===bot).map(t=>({p:(t.p-(t.cm||0))/(t.c||1),k:perfKey(t),d:t.d}))); }
+function perfRecent(bot){ return perfRecentOf(allTrades.filter(t=>t.bot===bot).map(t=>({p:t.p/(t.c||1),k:perfKey(t),d:t.d}))); }
 const perfCls=p=>p<TK.edge?'bad':p<TK.watch?'warn':'good';
-const perfTip=rc=>`Last ${PERF_N} trades in the backtest (${fmtDay(rc.from)} to ${fmtDay(rc.end)}): ${money(rc.p,true)} per contract after commission, better than ${Math.round(rc.pct)}% of all ${rc.nw} rolling ${PERF_N}-trade windows`;
+const perfTip=rc=>`Last ${PERF_N} trades in the backtest (${fmtDay(rc.from)} to ${fmtDay(rc.end)}): ${money(rc.p,true)} per contract, better than ${Math.round(rc.pct)}% of all ${rc.nw} rolling ${PERF_N}-trade windows`;
 function renderPerf(){
   const on=perfIsOn(); $('perfOn').checked=on;
   const cells=[...$('botBody').querySelectorAll('td[data-perf]')], note=$('perfNote');
   if(!on){ cells.forEach(c=>c.innerHTML=''); note.hidden=true; return; }
   tkWords();
   for(const c of cells){ const rc=perfRecent(c.dataset.perf);
-    c.innerHTML=rc?`<span class="tk-pill s-${perfCls(rc.pct)}" title="${esc(perfTip(rc))}">${ord(rc.pct)}</span>`:'<span class="dash" title="Not enough history to compare">—</span>'; }
+    c.innerHTML=rc?`<span class="tk-pill s-${perfCls(rc.pct)}" title="${esc(perfTip(rc))}">${ord(rc.pct)}</span>`:'<span class="dash" title="Too few trades (needs ${PERF_MIN_N})">too few trades</span>'; }
   note.hidden=false;
-  note.innerHTML=`<span>Slump check: each strategy's last ${PERF_N} trades (per contract, after commission) ranked against every rolling ${PERF_N}-trade window in its file (50th = a typical stretch). Needs at least ${PERF_MIN_N} trades.</span>`+
-    `<span><span class="tk-pill s-good">green</span> ${ord(TK.watch)} or better</span><span><span class="tk-pill s-warn">yellow</span> under the ${ord(TK.watch)}</span><span><span class="tk-pill s-bad">red</span> under the ${ord(TK.edge)}</span><span>— not enough history</span><span>Live results: <a href="#tracker">Live tracker</a></span>`+
+  note.innerHTML=`<span>Slump check: each strategy's last ${PERF_N} trades (per contract) ranked against every rolling ${PERF_N}-trade window in its file (50th = a typical stretch). Needs at least ${PERF_MIN_N} trades.</span>`+
+    `<span><span class="tk-pill s-good">green</span> ${ord(TK.watch)} or better</span><span><span class="tk-pill s-warn">yellow</span> under the ${ord(TK.watch)}</span><span><span class="tk-pill s-bad">red</span> under the ${ord(TK.edge)}</span><span>too few trades: under ${PERF_MIN_N}</span><span>Live results: <a href="#tracker">Live tracker</a></span>`+
     `<span class="perf-pick"><label for="perfMin">Tick only strategies at the</label><input type="number" id="perfMin" class="perf-min-in" min="0" max="100" step="5" value="${perfMin()}"><span>th or better</span><button type="button" id="perfPick">Tick them</button></span><span class="hint" id="perfPickMsg" style="flex-basis:100%"></span>`;
 }
 const PERF_MIN='propSim.perfMin';
@@ -1837,8 +1859,8 @@ function renderPerfReq(){ const row=$('perfReqRow'); if(!botStats.length){ row.i
   const keepFocus=document.activeElement&&row.contains(document.activeElement)?document.activeElement.id:null;
   let msg=''; if(on){ const r=perfReqSplit(ticked);
     msg=r.out.length?`The sim will leave out ${r.out.length} ticked strateg${r.out.length===1?'y':'ies'} below the ${ord(r.x)}: ${r.out.join(', ')}.`:`All ticked strategies meet it.`;
-    if(r.nohist.length) msg+=` Not enough history to judge, so still used: ${r.nohist.join(', ')}.`; }
-  row.innerHTML=`<label><input type="checkbox" id="perfReq" ${on?'checked':''}> Only use strategies whose</label><label for="perfReqMin">last ${PERF_N} trades rank at the</label><input type="number" id="perfReqMin" class="perf-min-in" min="0" max="100" step="5" value="${perfMin()}"><span>th percentile or better (slump check, per contract after commission)</span>${msg?`<p class="hint">${esc(msg)}</p>`:''}`;
+    if(r.nohist.length) msg+=` Too few trades to judge, so still used: ${r.nohist.join(', ')}.`; }
+  row.innerHTML=`<label><input type="checkbox" id="perfReq" ${on?'checked':''}> Only use strategies whose</label><label for="perfReqMin">last ${PERF_N} trades rank at the</label><input type="number" id="perfReqMin" class="perf-min-in" min="0" max="100" step="5" value="${perfMin()}"><span>th percentile or better (slump check, per contract)</span>${msg?`<p class="hint">${esc(msg)}</p>`:''}`;
   if(keepFocus&&$(keepFocus)) $(keepFocus).focus(); }
 $('perfNote').addEventListener('click',e=>{ if(e.target.id!=='perfPick') return; const x=+$('perfMin').value||0; try{ localStorage.setItem(PERF_MIN,String(x)); }catch(e){}
   let on=0,off=0; const skip=[];
@@ -1865,7 +1887,7 @@ function renderFileReport(){
     return `<div class="frep" data-f="${f.id}"><div class="frep-head"><strong>${esc(f.name)}</strong><span class="meta">${bad?'columns not found':`${n.toLocaleString()} trades · ${f.botsIn.length} strateg${f.botsIn.length===1?'y':'ies'}${rng}`}</span><button type="button" data-act="rm">Remove</button></div>
       ${bad?'<div class="frep-bad">Could not tell which columns hold the exit date and the profit. Choose them below.</div>':''}
       ${warns.map(w=>`<div class="frep-warn">${w}</div>`).join('')}
-      <details ${bad||f.ambiguous?'open':''}><summary>Columns used: ${f.sheets?`sheet = ${esc(f.sheet)}, `:''}bot = ${f.map.bot>=0?nm(f,f.map.bot):'file name'}, exit date = ${nm(f,f.map.date)}, profit = ${nm(f,f.map.pnl)}${f.map.ins>=0?`, instrument = ${nm(f,f.map.ins)}`:''}${f.map.dir>=0?`, long/short = ${nm(f,f.map.dir)}`:''}</summary>
+      <details ${bad||f.ambiguous?'open':''}><summary>Columns used: ${f.sheets?`sheet = ${esc(f.sheet)}, `:''}bot = ${f.map.bot>=0?nm(f,f.map.bot):'file name'}, exit date = ${nm(f,f.map.date)}, profit = ${nm(f,f.map.pnl)}${f.map.ins>=0?`, instrument = ${nm(f,f.map.ins)}`:''}${f.map.dir>=0?`, long/short = ${nm(f,f.map.dir)}`:''}${f.map.cm>=0&&f.commNet?`, commission = ${nm(f,f.map.cm)} (${f.commNet.net?'already in the profit':'taken off the profit'}: ${esc(f.commNet.why)})`:''}</summary>
         <div class="maprow">
           ${f.sheets&&f.sheets.length>1?`<label>Sheet<select data-k="sheet">${f.sheets.map(sn=>`<option value="${esc(sn)}" ${sn===f.sheet?'selected':''}>${esc(sn)}</option>`).join('')}</select></label>`:''}
           <label>Strategy name<select data-k="strategy">${opts(f,f.map.bot,true)}</select></label>
@@ -1873,6 +1895,8 @@ function renderFileReport(){
           <label>Profit per trade<select data-k="pnl">${opts(f,f.map.pnl)}</select></label>
           <label>Instrument (for firm rules)<select data-k="ins">${opts(f,f.map.ins,'(none)')}</select></label>
           <label>Long or short (for firm rules)<select data-k="dir">${opts(f,f.map.dir,'(none)')}</select></label>
+          <label>Commission<select data-k="cm">${opts(f,f.map.cm,'(none)')}</select></label>
+          ${f.map.cm>=0?`<label>Is commission already in the profit?<select data-k="comm"><option value="auto" ${!f.commMode||f.commMode==='auto'?'selected':''}>Work it out</option><option value="net" ${f.commMode==='net'?'selected':''}>Yes, already taken out</option><option value="gross" ${f.commMode==='gross'?'selected':''}>No, take it off</option></select></label>`:''}
           <label>Date order<select data-k="order"><option value="auto" ${f.order==='auto'?'selected':''}>Work it out</option><option value="mdy" ${f.order==='mdy'?'selected':''}>Month first (03/04 = March 4)</option><option value="dmy" ${f.order==='dmy'?'selected':''}>Day first (03/04 = 3 April)</option></select></label>
           <label>Name every trade in this file as<input type="text" data-k="name" value="${esc(f.nameOverride||'')}" placeholder="(leave blank to use the column)"></label>
         </div></details></div>`; }).join('');
@@ -1883,7 +1907,7 @@ function renderFileReport(){
 $('fileReport').addEventListener('change',e=>{
   const card=e.target.closest('.frep'); if(!card) return; const f=files.find(x=>x.id===card.dataset.f); if(!f) return; const k=e.target.dataset.k; if(!k) return;
   if(k==='sheet'){ f.order='auto'; setSheet(f,e.target.value); processFile(f); afterFiles(false); return; }
-  if(k==='order') f.order=e.target.value; else if(k==='name') f.nameOverride=e.target.value; else f.map[k]=+e.target.value;
+  if(k==='order') f.order=e.target.value; else if(k==='name') f.nameOverride=e.target.value; else if(k==='comm') f.commMode=e.target.value; else f.map[k]=+e.target.value;
   processFile(f); rememberMap(f); afterFiles(false); });
 $('fileReport').addEventListener('click',e=>{ const b=e.target.closest('button[data-act=rm]'); if(!b) return; const id=b.closest('.frep').dataset.f; files=files.filter(f=>f.id!==id); afterFiles(false); });
 
@@ -2358,7 +2382,7 @@ function renderRec(){
     ${(()=>{ const l=frList(r,lastMeta); if(!l) return ''; const F=PROP[lastMeta.settings.firm];
       const note=rec.ruleNote==='filtered'?`<p class="hint">${plural(rec.ruleDropped,'combo')} that broke a firm rule ${rec.ruleDropped===1?'was':'were'} left out.</p>`:rec.ruleNote==='none-clean'?'<p class="hint">Every combo tested breaks a firm rule, so this one does too. Untick the strategies involved, or lower the risk per trade.</p>':'';
       return `<div class="frbox"><b>${F?esc(F.name)+' rules':'Firm rules'}</b>${l}${note}</div>`; })()}
-    ${lastMeta.sizeActive?'<p class="hint">Each strategy was first scaled so its worst loss equals 1% of the starting balance, then multiplied by the risk per trade above and rounded to whole contracts.</p>':''}${lastMeta.settings.intraday!=='0'?'<p class="hint">Intraday dips (MAE) count against the floor. Worst day is the worst intraday point.</p>':''}
+    ${lastMeta.sizeActive?'<p class="hint">'+(lastMeta.settings.autoSize==='on'?'Each strategy was':'Strategies whose worst loss was outside 0.6x to 1.6x of 1% were')+' first scaled so its worst loss equals 1% of the starting balance, then multiplied by the risk per trade above and rounded to whole contracts.</p>':''}${lastMeta.settings.intraday!=='0'?'<p class="hint">Intraday dips (MAE) count against the floor. Worst day is the worst intraday point.</p>':''}
     ${lastMeta.recNote?`<p class="hint">${esc(lastMeta.recNote.trim())}</p>`:''}
     ${firmLink(lastMeta.settings.firm,lastMeta.settings.acct,lastMeta.settings.size)}
     <div class="btns simple-only"><button type="button" id="recAlt">Show the other options</button></div>`;
@@ -2418,12 +2442,12 @@ function buildCSV(results,meta,name){
   L.push([]); L.push(['RULES']); L.push(['Setting','Value']);
   [['Prop firm preset',PROP[s.firm]?`${PROP[s.firm].name}, ${PROP[s.firm].accts[s.acct].name}, ${s.size} (rules checked ${PROP[s.firm].checked})`:'Custom'],['Starting balance',s.startBal],['Pass target balance',s.target],['Trailing EOD drawdown',s.dd],['Min cushion floor',s.floor],['Trail stops at balance',s.lockAt===''?'Never':s.lockAt],
    ['Daily loss limit',s.dll===''?'None':`${s.dll} (${s.dllMode==='fail'?'fails':'stops the day'})`],['Daily profit target (flatten)',s.dpt===''||s.dpt==null?'None':s.dpt],['Consistency (best day % of profit)',s.consPct===''?'None':s.consPct],['Max position (minis)',s.maxMinis===''?'No limit':s.maxMinis],['Hedging in one account',s.hedgeIn],['Hedging across accounts',s.hedgeX],
-   ['Risk per trade %',s.risk],['Size each strategy to 1% first',meta.sizeActive?'Yes (worst loss = 1% of starting balance)':'No (file used as filed)'],['Sequential first start',s.seqFrom],['Sequential last start',s.seqTo],['Days between starts',s.step],
+   ['Risk per trade %',s.risk],['Size each strategy to 1% first',meta.sizeActive?(s.autoSize==='on'?'Yes (worst loss = 1% of starting balance)':'Only strategies outside 0.6x-1.6x of 1%'):'No (file used as filed)'],['Sequential first start',s.seqFrom],['Sequential last start',s.seqTo],['Days between starts',s.step],
    ['Seq viable if pass % >=',s.seqPassPct],['Seq viable if fails <=',s.seqMaxFails],['Timeouts in pass rate',s.seqExclTO==='0'?'Counted':'Left out'],['Viable only if worst day loss <= drawdown minus floor ($)',(+s.dd||0)-(+s.floor||0)],['Seq viable if timeouts <= % of starts',s.seqMaxTOPct===''?'No limit':s.seqMaxTOPct],['MC trials',s.mcTrials],['MC horizon (trading days)',s.mcHorizon],
    ['MC viable if pass % >=',s.mcPassPct],['MC viable if fail % <=',s.mcMaxFail],['Random seed',s.seed],['Data from',s.dataFrom||'Start of file'],['Data to',s.dataTo||'End of file'],
    ['Optimizer min strategies',s.minSize],['Optimizer max strategies',s.maxSize],['MC run on top',s.topK]].forEach(r=>L.push(r));
   L.push([]); L.push(['BOTS (trades treated as 1% risk, then multiplied by risk %)']); L.push(['Strategy','Scale to 1% (from worst loss)','Risk %','Total multiplier on file P&L']);
-  meta.bots.forEach(b=>{ const nf=meta.norm&&meta.norm[b]!=null?meta.norm[b]:1; L.push([b,meta.sizeActive?nf.toFixed(3):'as filed',s.risk,(nf*effWith(s,b).mult).toFixed(3)]); });
+  meta.bots.forEach(b=>{ const nf=meta.norm&&meta.norm[b]!=null?meta.norm[b]:1; L.push([b,meta.sizeActive&&(s.autoSize==='on'||nf!==1)?nf.toFixed(3):'as filed',s.risk,(nf*effWith(s,b).mult).toFixed(3)]); });
   if(results.length===1){ L.push([]); L.push(['START DATES']); L.push(['Start','Result','Reason','Ended','Trading days','Final balance','Min cushion']);
     results[0].seq.runs.forEach(x=>L.push([fmtDay(x.start),x.res,x.why||'',x.end==null?'':fmtDay(x.end),x.n,r0(x.bal),r0(x.minC)])); }
   return L.map(r=>r.map(csvEsc).join(',')).join('\r\n');
