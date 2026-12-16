@@ -466,6 +466,8 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
         <div class="row"><label for="lockAt">Trail stops at balance ($, blank = never)</label><input type="number" id="lockAt" step="100"></div>
         <div class="row"><label for="dll">Daily loss limit ($, blank = none)</label><input type="number" id="dll" min="0" step="50"></div>
         <div class="row"><label for="dllMode">When the daily limit is hit</label><select id="dllMode" style="font-family:var(--sans)"><option value="stop">Stop for the day (loss capped at the limit)</option><option value="fail">Fail the account</option></select></div>
+        <div class="row"><label for="dpt">Daily profit target: flatten for the day at ($, blank = none)</label><input type="number" id="dpt" min="0" step="50"></div>
+        <p class="hint">Daily profit target: trades are taken in order of exit time (file order without times). Once the account's profit for the day reaches the target, it flattens and stops until the next trading day: trades that close later that day are skipped. This is your own stop, not a firm rule, so firm presets leave it as you set it.</p>
         <p class="hint">Daily loss limit: if a day's loss (or its intraday dip, with intraday dips on) reaches the limit, either the day ends at exactly minus the limit, or the run fails. Blank switches it off.</p>
         <p class="hint" id="ddHint">The floor trails the end-of-day high-water mark. With intraday dips on, any open loss that touches the floor fails the run: each trade's MAE column is how far it went against you, and trades open at the same time (from the entry and exit time columns) have their dips added together. Trades without an MAE use their closed loss. A pass whose cushion ever dipped below the cushion floor counts as a fail.</p>
       </fieldset>
@@ -797,8 +799,16 @@ function dayPeak(ts){ let m=0;
   return Math.round(m*10)/10; }
 // Scaling plan: the max position allowed at a given profit (R.scale = [[profit from, minis], ...] ascending).
 function scaleAt(R,profit){ let m=R.scale[0][1]; for(const [p,c] of R.scale) if(profit>=p) m=c; return m; }
+// Daily profit target (dpt): take the day's trades in exit-time order and stop once the running profit reaches it.
+// Trades that close after that point are skipped (flattened before they could add anything).
+function capDay(ts,dpt){
+  if(!(dpt>0)||!ts||ts.length<2) return ts;
+  const timed=ts.every(t=>t.xt!=null), o=timed?ts.map((t,i)=>[t,i]).sort((a,b)=>a[0].xt-b[0].xt||a[1]-b[1]).map(x=>x[0]):ts;
+  let cum=0; for(let i=0;i<o.length;i++){ cum+=o[i].p; if(cum>=dpt-1e-9){ if(i===o.length-1) return ts; const hit=o[i].xt; return timed?o.filter((t,j)=>j<=i||t.xt<=hit):o.slice(0,i+1); } }
+  return ts;
+}
 // trades: [{bot, d, p, mae, et, xt}] already sized ; returns {days, pnl, dip}
-function buildDaily(trades, bots, mult, from, to, useMae){
+function buildDaily(trades, bots, mult, from, to, useMae, dpt){
   const set = new Set(bots); const map = new Map();
   let lo=Infinity, hi=-Infinity;
   for(const t of trades){ if(t.d<from||t.d>to) continue; if(t.d<lo) lo=t.d; if(t.d>hi) hi=t.d; }
@@ -807,7 +817,7 @@ function buildDaily(trades, bots, mult, from, to, useMae){
     const x=k===1?t:{...t,p:t.p*k,mae:t.mae!=null?t.mae*k:null};
     if(!map.has(t.d)) map.set(t.d,[]); map.get(t.d).push(x); }
   const days=[], pnl=[], dip=[], peak=[];
-  for(let d=lo; d<=hi; d++){ const ts=map.get(d); if(isWeekend(d)&&!ts) continue; days.push(d);
+  for(let d=lo; d<=hi; d++){ const ts=capDay(map.get(d),dpt); if(isWeekend(d)&&!ts) continue; days.push(d);
     if(ts){ let s=0; for(const t of ts) s+=t.p; pnl.push(s); dip.push(dayDip(ts,useMae)); peak.push(dayPeak(ts)); } else { pnl.push(0); dip.push(0); peak.push(0); } }
   return {days, pnl, dip, peak};
 }
@@ -950,7 +960,7 @@ self.onmessage = (e)=>{
   const post=(m)=>self.postMessage(m);
   if(mode==='accounts'){ runAccounts(e.data,R,from,to,post); return; }
   if(mode==='combo'){
-    const series=buildDaily(trades,bots,mult,from,to,R.useMae);
+    const series=buildDaily(trades,bots,mult,from,to,R.useMae,R.dpt);
     const seq=sequential(series,starts,R);
     post({type:'progress',frac:.3,msg:'Sequential done. Running Monte Carlo…'});
     const mc=monteCarlo(series,R,mulberry32(R.seed));
@@ -961,7 +971,7 @@ self.onmessage = (e)=>{
   let all=[]; for(let k=R.minSize;k<=Math.min(R.maxSize,bots.length);k++) all=all.concat(combos(bots,k));
   const res=[]; let lastPost=0;
   for(let i=0;i<all.length;i++){
-    const series=buildDaily(trades,all[i],mult,from,to,R.useMae);
+    const series=buildDaily(trades,all[i],mult,from,to,R.useMae,R.dpt);
     const seq=sequential(series,starts,R);
     res.push({bots:all[i],seq,mc:null});
     const now=Date.now(); if(now-lastPost>120){ lastPost=now; post({type:'progress',frac:(i+1)/all.length*0.5,msg:`Sequential sim: ${i+1} of ${all.length} combos`}); }
@@ -978,7 +988,7 @@ self.onmessage = (e)=>{
     idx=[...s].sort((a,b)=>a-b);
   } else idx=[...Array(Math.min(R.topK,res.length)).keys()];
   idx.forEach((i,k)=>{
-    const series=buildDaily(trades,res[i].bots,mult,from,to,R.useMae);
+    const series=buildDaily(trades,res[i].bots,mult,from,to,R.useMae,R.dpt);
     res[i].mc=monteCarlo(series,R,mulberry32(R.seed));
     res[i].fc=firmChecks(trades,res[i].bots,e.data.used,FR);
     post({type:'progress',frac:.5+(k+1)/idx.length*.5,msg:`Monte Carlo: ${k+1} of ${idx.length} combos`});
@@ -1013,17 +1023,17 @@ function recommend(res,R,used,FR){
 
 // ---- accounts planner ----
 // All accounts share one calendar of days, so "same day" Monte Carlo can draw the same date for each account.
-function buildAligned(acctTrades,accs,from,to,useMae){
+function buildAligned(acctTrades,accs,from,to,useMae,dpt){
   let lo=Infinity,hi=-Infinity; for(const tr of acctTrades) for(const t of tr){ if(t.d<from||t.d>to) continue; if(t.d<lo) lo=t.d; if(t.d>hi) hi=t.d; }
   if(lo===Infinity) return null;
   const maps=accs.map(()=>new Map()), traded=new Set();
   accs.forEach((a,k)=>{ const set=new Set(a.bots); for(const t of acctTrades[k]){ if(t.d<from||t.d>to||!set.has(t.bot)) continue; if(!maps[k].has(t.d)) maps[k].set(t.d,[]); maps[k].get(t.d).push(t); traded.add(t.d); } });
   const days=[]; for(let d=lo;d<=hi;d++){ if(isWeekend(d)&&!traded.has(d)) continue; days.push(d); }
-  return {days, series:maps.map(m=>{ const pnl=[],dip=[]; for(const d of days){ const ts=m.get(d); if(ts){ let s=0; for(const t of ts) s+=t.p; pnl.push(s); dip.push(dayDip(ts,useMae)); } else { pnl.push(0); dip.push(0); } } return {days,pnl,dip}; })};
+  return {days, series:maps.map(m=>{ const pnl=[],dip=[]; for(const d of days){ const ts=capDay(m.get(d),dpt); if(ts){ let s=0; for(const t of ts) s+=t.p; pnl.push(s); dip.push(dayDip(ts,useMae)); } else { pnl.push(0); dip.push(0); } } return {days,pnl,dip}; })};
 }
 function runAccounts(data,R,from,to,post){
   const accs=data.accounts, starts=data.starts, same=data.mcMode!=='indep';
-  const al=buildAligned(data.acctTrades,accs,from,to,R.useMae); if(!al){ post({type:'done',error:'No trades in the data window.'}); return; }
+  const al=buildAligned(data.acctTrades,accs,from,to,R.useMae,R.dpt); if(!al){ post({type:'done',error:'No trades in the data window.'}); return; }
   const seqs=al.series.map(s=>sequential(s,starts,R));
   const bad=[]; let seqAll=0;
   starts.forEach((st,j)=>{ const res=seqs.map(s=>s.runs[j].res); const f=[]; res.forEach((r,k)=>{ if(r==='FAIL') f.push(k); });
@@ -1113,13 +1123,13 @@ function flatExamples(bots){ const set=new Set(bots||[]), z=tzZone(), out=[];
   for(const t of allTrades){ if(set.size&&!set.has(t.bot)) continue; if(flatFlag(t)!==1) continue;
     out.push(`${esc(t.bot)} ${fmtDay(t.d)}: ${hhmm(t.et)} to ${hhmm(t.xt)} in the file = ${hhmm(toNY(t.et,z))} to ${hhmm(toNY(t.xt,z))} ET`); if(out.length>=3) break; }
   return out.length?` For example: ${out.join('; ')}.`:''; }
-const DEFAULTS={dayMode:'session',startBal:50000,target:53000,dd:2000,floor:0,lockAt:52100,dll:'',dllMode:'stop',consPct:40,maxMinis:4,hedgeIn:'same',hedgeX:'corr',microSec:5,microPct:50,microTrades:'0',minDays:'',mplPct:'',scaleTiers:'',inactDays:30,flatBy:'16:45',tzOff:guessTz(),risk:1,firm:'lucid',acct:'flexEval',size:'50000',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
+const DEFAULTS={dayMode:'session',startBal:50000,target:53000,dd:2000,floor:0,lockAt:52100,dll:'',dllMode:'stop',dpt:'',consPct:40,maxMinis:4,hedgeIn:'same',hedgeX:'corr',microSec:5,microPct:50,microTrades:'0',minDays:'',mplPct:'',scaleTiers:'',inactDays:30,flatBy:'16:45',tzOff:guessTz(),risk:1,firm:'lucid',acct:'flexEval',size:'50000',useViab:'1',worstDayMax:1750,worstAuto:true,autoSize:'auto',intraday:'1',mode:'simple',datesTouched:false,
   seqFrom:'2026-01-01',seqTo:'2026-08-15',step:5,seqPassPct:87,seqMaxFails:2,seqExclTO:'1',seqMaxTOPct:25,
   mcTrials:10000,mcHorizon:300,autoHorizon:'1',mcPassPct:85,mcMaxFail:15,seed:42,
   dataFrom:'',dataTo:'',minSize:1,maxSize:5,topK:10,
   view:'file',qWin:50,qAvgWin:300,qAvgLoss:200,qTpd:2,qDays:60,qSpread:'0.5',qComm:0,qTrials:10000,
   bots:{}};
-const FIELDS=['dayMode','startBal','target','dd','floor','lockAt','dll','dllMode','consPct','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','minDays','mplPct','scaleTiers','inactDays','flatBy','tzOff','risk','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
+const FIELDS=['dayMode','startBal','target','dd','floor','lockAt','dll','dllMode','dpt','consPct','maxMinis','hedgeIn','hedgeX','microSec','microPct','microTrades','minDays','mplPct','scaleTiers','inactDays','flatBy','tzOff','risk','autoSize','intraday','useViab','worstDayMax','seqFrom','seqTo','step','seqPassPct','seqMaxFails','seqExclTO','seqMaxTOPct','mcTrials','mcHorizon','autoHorizon','mcPassPct','mcMaxFail','seed','dataFrom','dataTo','minSize','maxSize','topK'];
 // Prop firm presets. Each firm's rules were read from its official help pages on the date in "checked".
 // Firms change their rules, so the page warns when a firm's rules have not been checked for 60 days.
 // A preset fills the account fields; the cushion floor, risk and the daily loss limit mode stay the trader's own.
@@ -1291,7 +1301,7 @@ function updateRuleSummary(){ try{ updateVbox(); }catch(e){}
   const s=settings, usd0=x=>'$'+Math.round(+x||0).toLocaleString('en-US');
   const chip=(l,v,c)=>`<span class="chip${c?' '+c:''}"><span>${l}</span><b>${v}</b></span>`, qv=s.view==='quick';
   $('ruleSummary').innerHTML=(s.firm==='custom'?chip('Rules','Custom','note'):'')+chip('Account',usd0(s.startBal))+chip('Profit target','+'+usd0(s.target-s.startBal))+chip('Drawdown',usd0(s.dd))+
-    (+s.dll>0?chip('Daily loss limit',usd0(s.dll)+(s.dllMode==='fail'?', fails':', stops the day')):'')+(+s.consPct>0?chip('Best day','max '+(+s.consPct)+'%'):'')+
+    (+s.dll>0?chip('Daily loss limit',usd0(s.dll)+(s.dllMode==='fail'?', fails':', stops the day')):'')+(+s.dpt>0?chip('Daily profit target','flatten at +'+usd0(s.dpt)):'')+(+s.consPct>0?chip('Best day','max '+(+s.consPct)+'%'):'')+
     (+s.maxMinis>0&&!qv?chip('Max size',(+s.maxMinis)+' mini'+(+s.maxMinis===1?'':'s')):'')+(+s.minDays>1?chip('Min days',+s.minDays):'')+(qv?'':chip('Your cushion floor',usd0(s.floor)))+
     `<a href="#" id="editRules">Change the rules</a>`;
   renderAssumptions(); scheduleQc();
@@ -1342,6 +1352,7 @@ function firmAssumeItems(){ const F=PROP[settings.firm], out=[];
   return out; }
 function ruleList(R,file){ const r=['a trailing drawdown of '+usd(R.dd)+' measured at the end of each day'];
   if(R.lockAt!=null) r.push('the drawdown stops trailing at '+usd(R.lockAt));
+  if(R.dpt!=null) r.push('a daily profit target of '+usd(R.dpt)+' (flatten and stop for the day)');
   if(R.dll!=null) r.push('a daily loss limit of '+usd(R.dll)+(R.dllMode==='fail'?' that fails the account':' that stops trading for the day'));
   if(R.cons!=null) r.push('the best day at most '+Math.round(R.cons*100)+'% of the profit');
   if(R.minDays!=null) r.push('at least '+R.minDays+' trading days');
@@ -1907,7 +1918,7 @@ function parseTiers(v){ const out=[]; for(const part of String(v||'').split(/[,;
   out.sort((a,b)=>a[0]-b[0]); return out.length?out:null; }
 function rulesForEngine(){
   const s=settings, nn=v=>v===''||v==null||isNaN(+v)?null:+v;
-  return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,dll:(s.dll===''||s.dll==null||!(+s.dll>0))?null:+s.dll,dllMode:s.dllMode==='fail'?'fail':'stop',scale:parseTiers(s.scaleTiers),minDays:+s.minDays>1?+s.minDays:null,cons:+s.consPct>0&&+s.consPct<100?+s.consPct/100:null,
+  return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,dll:(s.dll===''||s.dll==null||!(+s.dll>0))?null:+s.dll,dllMode:s.dllMode==='fail'?'fail':'stop',dpt:+s.dpt>0?+s.dpt:null,scale:parseTiers(s.scaleTiers),minDays:+s.minDays>1?+s.minDays:null,cons:+s.consPct>0&&+s.consPct<100?+s.consPct/100:null,
     seqPassPct:nn(s.seqPassPct),seqMaxFails:nn(s.seqMaxFails),seqExclTO:s.seqExclTO!=='0',seqMaxTOPct:nn(s.seqMaxTOPct),worstMax:nn(s.worstDayMax),noViab:s.useViab==='0',mcTrials:Math.max(100,+s.mcTrials|0),mcHorizon:Math.max(1,+s.mcHorizon|0),
     mcPassPct:nn(s.mcPassPct),mcMaxFail:nn(s.mcMaxFail),seed:+s.seed|0,minSize:Math.max(1,+s.minSize|0),maxSize:Math.max(1,+s.maxSize|0),topK:Math.max(1,+s.topK|0),
     from:toDay(s.dataFrom)??-1e9, to:toDay(s.dataTo)??1e9, useMae:s.intraday!=='0'};
@@ -2377,7 +2388,7 @@ function buildCSV(results,meta,name){
   L.push([]); L.push(['RESULTS']); L.push(RES_HEAD); csvMeta=meta; resultRows(results,R).forEach(r=>L.push(r)); csvMeta=null;
   L.push([]); L.push(['RULES']); L.push(['Setting','Value']);
   [['Prop firm preset',PROP[s.firm]?`${PROP[s.firm].name}, ${PROP[s.firm].accts[s.acct].name}, ${s.size} (rules checked ${PROP[s.firm].checked})`:'Custom'],['Starting balance',s.startBal],['Pass target balance',s.target],['Trailing EOD drawdown',s.dd],['Min cushion floor',s.floor],['Trail stops at balance',s.lockAt===''?'Never':s.lockAt],
-   ['Daily loss limit',s.dll===''?'None':`${s.dll} (${s.dllMode==='fail'?'fails':'stops the day'})`],['Consistency (best day % of profit)',s.consPct===''?'None':s.consPct],['Max position (minis)',s.maxMinis===''?'No limit':s.maxMinis],['Hedging in one account',s.hedgeIn],['Hedging across accounts',s.hedgeX],
+   ['Daily loss limit',s.dll===''?'None':`${s.dll} (${s.dllMode==='fail'?'fails':'stops the day'})`],['Daily profit target (flatten)',s.dpt===''||s.dpt==null?'None':s.dpt],['Consistency (best day % of profit)',s.consPct===''?'None':s.consPct],['Max position (minis)',s.maxMinis===''?'No limit':s.maxMinis],['Hedging in one account',s.hedgeIn],['Hedging across accounts',s.hedgeX],
    ['Risk per trade %',s.risk],['Size each strategy to 1% first',meta.sizeActive?'Yes (worst loss = 1% of starting balance)':'No (file used as filed)'],['Sequential first start',s.seqFrom],['Sequential last start',s.seqTo],['Days between starts',s.step],
    ['Seq viable if pass % >=',s.seqPassPct],['Seq viable if fails <=',s.seqMaxFails],['Timeouts in pass rate',s.seqExclTO==='0'?'Counted':'Left out'],['Viable only if worst day loss <= drawdown minus floor ($)',(+s.dd||0)-(+s.floor||0)],['Seq viable if timeouts <= % of starts',s.seqMaxTOPct===''?'No limit':s.seqMaxTOPct],['MC trials',s.mcTrials],['MC horizon (trading days)',s.mcHorizon],
    ['MC viable if pass % >=',s.mcPassPct],['MC viable if fail % <=',s.mcMaxFail],['Random seed',s.seed],['Data from',s.dataFrom||'Start of file'],['Data to',s.dataTo||'End of file'],
