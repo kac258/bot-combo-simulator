@@ -64,6 +64,10 @@ td.name{font-family:var(--sans);font-weight:600}
 tbody tr.click{cursor:pointer}
 tbody tr.click:hover{background:var(--sunk)}
 tbody tr.sel{background:var(--accent-soft)}
+#resultsPanel td.name{white-space:normal;min-width:150px;max-width:230px;position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--line)}
+#resultsPanel th:first-child{left:0;z-index:2;box-shadow:1px 0 0 var(--line)}
+#resultsPanel tbody tr.click:hover td.name{background:var(--sunk)}#resultsPanel tbody tr.sel td.name{background:var(--accent-soft)}
+.scrollhint{margin:0;font-size:.8rem;color:var(--accent);font-weight:600}
 .bots td input[type=number]{width:72px}
 .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-family:var(--sans);font-size:.74rem;font-weight:600}
 .pill.good{background:var(--good-soft);color:var(--good)}
@@ -625,7 +629,8 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
         <p class="resmsg" id="resMsg" role="status" aria-live="polite" hidden></p>
         <details id="resDetails" class="resdetails">
         <summary id="resSummary">Show all results</summary>
-        <div class="scroll"><table>
+        <p class="scrollhint" id="resScrollHint" hidden>Scroll the table sideways to see every stat for each combo →</p>
+        <div class="scroll" id="resScroll"><table>
           <thead><tr><th>Combo</th><th>Verdict</th><th>Tests missed</th><th>Seq pass</th><th>Fails</th><th>Timeouts</th><th>Seq median d</th><th>Min cushion</th><th>Worst day</th><th>MC pass</th><th>MC fail</th><th>MC timeout</th><th>MC median d</th><th>P90 d</th><th>P5 cushion</th></tr></thead>
           <tbody id="resBody"><tr><td colspan="15"><div class="empty"><strong>No results yet</strong>Load a CSV, check the strategies you want, then test them as one combo or let the optimizer try every combination.</div></td></tr></tbody>
         </table></div>
@@ -2075,8 +2080,10 @@ function renderResults(R){
   renderAccounts();
   updateResNote();
 }
+function resScrollHint(){ const sc=$('resScroll'), h=$('resScrollHint'); if(sc&&h) h.hidden=!(lastResults.length&&sc.scrollWidth>sc.clientWidth+4); }
+window.addEventListener('resize',resScrollHint); $('resDetails').addEventListener('toggle',resScrollHint);
 function renderRows(){
-  const R=curR; markSortHeaders();
+  const R=curR; markSortHeaders(); requestAnimationFrame(resScrollHint);
   const order=sortedIdx().slice(0,300);
   $('resBody').innerHTML=order.map(i=>{ const r=lastResults[i], s=r.seq, m=r.mc;
     const mr=verdictText(r,R)==='Viable'?[]:missReasons(r,R);
