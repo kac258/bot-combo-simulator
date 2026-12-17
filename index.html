@@ -67,6 +67,7 @@ tbody tr.sel{background:var(--accent-soft)}
 #resultsPanel td.name{white-space:normal;min-width:150px;max-width:230px;position:sticky;left:0;z-index:1;background:var(--surface);box-shadow:1px 0 0 var(--line)}
 #resultsPanel th:first-child{left:0;z-index:2;box-shadow:1px 0 0 var(--line)}
 #resultsPanel tbody tr.click:hover td.name{background:var(--sunk)}#resultsPanel tbody tr.sel td.name{background:var(--accent-soft)}
+.rescards{margin-top:4px}.resview{margin:0;display:flex;gap:6px;align-items:center}.resview input{margin:0}
 .scrollhint{margin:0;font-size:.8rem;color:var(--accent);font-weight:600}
 .bots td input[type=number]{width:72px}
 .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-family:var(--sans);font-size:.74rem;font-weight:600}
@@ -629,12 +630,17 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
         <p class="resmsg" id="resMsg" role="status" aria-live="polite" hidden></p>
         <details id="resDetails" class="resdetails">
         <summary id="resSummary">Show all results</summary>
+        <label class="hint resview"><input type="checkbox" id="resAsTable"> Show as a table (sort by any column)</label>
+        <div class="picks rescards" id="resCards"></div>
+        <div class="btns"><button type="button" id="resMore" hidden>Show more combos</button></div>
+        <div id="resTableWrap" hidden>
         <p class="scrollhint" id="resScrollHint" hidden>Scroll the table sideways to see every stat for each combo →</p>
         <div class="scroll" id="resScroll"><table>
           <thead><tr><th>Combo</th><th>Verdict</th><th>Tests missed</th><th>Seq pass</th><th>Fails</th><th>Timeouts</th><th>Seq median d</th><th>Min cushion</th><th>Worst day</th><th>MC pass</th><th>MC fail</th><th>MC timeout</th><th>MC median d</th><th>P90 d</th><th>P5 cushion</th></tr></thead>
           <tbody id="resBody"><tr><td colspan="15"><div class="empty"><strong>No results yet</strong>Load a CSV, check the strategies you want, then test them as one combo or let the optimizer try every combination.</div></td></tr></tbody>
         </table></div>
         <p class="hint">Days are trading days (weekdays). Seq median and min cushion cover passing start dates. Click a row to see each start date.</p>
+        </div>
         </details>
       </section>
 
@@ -2072,7 +2078,7 @@ document.querySelectorAll('#resultsPanel thead th').forEach((th,c)=>{
 });
 function renderResults(R){
   R=R||lastMeta?.R||rulesForEngine(); curR=R; resSort=null;
-  renderRows();
+  resCardN=30; renderRows(); renderCards();
   if(lastResults.length===1) showDetail(0); else $('detailPanel').hidden=true;
   $('resDetails').open=!(lastMeta&&lastMeta.picks); setResSummary(); $('resMsg').hidden=true;
   renderPicks(); renderRec();
@@ -2082,6 +2088,28 @@ function renderResults(R){
 }
 function resScrollHint(){ const sc=$('resScroll'), h=$('resScrollHint'); if(sc&&h) h.hidden=!(lastResults.length&&sc.scrollWidth>sc.clientWidth+4); }
 window.addEventListener('resize',resScrollHint); $('resDetails').addEventListener('toggle',resScrollHint);
+let resCardN=30; const resTable=()=>{ try{ return localStorage.getItem('propSim.resTable')==='1'; }catch(e){ return false; } };
+function cardHTML(r,i){ const R=curR, s=r.seq, m=r.mc||{}, mr=verdictText(r,R)==='Viable'?[]:missReasons(r,R), fr=frShort(r,lastMeta);
+  return `<button type="button" class="pick" data-i="${i}"><span class="adv">${verdict(r,R)}</span>
+    ${mr.length?`<span class="whynot adv">Not viable because ${esc(mr.join('; '))}.</span>`:''}${!r.mc?`<span class="pick-why">${esc(mcWhyShort())}</span>`:''}
+    ${fr?`<span class="whynot">Breaks a firm rule: ${esc(fr)}.</span>`:''}
+    <strong class="pick-combo">${r.bots.map(esc).join(' + ')}</strong>${ctLine(r.bots,lastMeta,'pick-ct').replace(/^<p/,'<span').replace(/p>$/,'span>')}
+    <dl><dt>Seq pass rate</dt><dd>${seqRate(s,R)==null?'—':(seqRate(s,R)*100).toFixed(0)+'%'}</dd>
+    <dt>Seq fails / timeouts</dt><dd>${s.fail} / ${s.timeout}</dd>
+    <dt>MC pass / fail</dt><dd>${m.pass!=null?m.pass.toFixed(1)+'% / '+m.fail.toFixed(1)+'%':'—'}</dd>
+    <dt>Days, median / P90</dt><dd>${m.med??s.medDays??'—'} / ${m.p90??'—'}</dd>
+    <dt>Min cushion</dt><dd>${usd(s.minCushion)}</dd>
+    <dt>P5 cushion (MC)</dt><dd>${usd(m.p5c)}</dd>
+    <dt>Worst day</dt><dd class="neg">${usd(s.worstDay)}${s.overDays?` (${s.overDays}d over)`:''}</dd></dl></button>`; }
+function renderCards(){ const t=resTable(); $('resAsTable').checked=t; $('resTableWrap').hidden=!t; $('resCards').hidden=t;
+  if(t){ $('resMore').hidden=true; return; }
+  const order=sortedIdx(), n=Math.min(resCardN,order.length);
+  $('resCards').innerHTML=lastResults.length?order.slice(0,n).map(i=>cardHTML(lastResults[i],i)).join(''):'<div class="empty"><strong>No results yet</strong>Load a CSV, check the strategies you want, then run.</div>';
+  const more=$('resMore'); more.hidden=n>=order.length; more.textContent=`Show more combos (${n} of ${order.length.toLocaleString()} shown)`; }
+$('resAsTable').addEventListener('change',e=>{ try{ localStorage.setItem('propSim.resTable',e.target.checked?'1':'0'); }catch(x){} renderCards(); resScrollHint(); });
+$('resMore').addEventListener('click',()=>{ resCardN+=30; renderCards(); });
+$('resCards').addEventListener('click',e=>{ const b=e.target.closest('.pick'); if(!b) return;
+  document.querySelectorAll('#resCards .pick').forEach(x=>x.classList.toggle('sel',x===b)); showDetail(+b.dataset.i); $('detailPanel').scrollIntoView({behavior:'smooth',block:'start'}); });
 function renderRows(){
   const R=curR; markSortHeaders(); requestAnimationFrame(resScrollHint);
   const order=sortedIdx().slice(0,300);
