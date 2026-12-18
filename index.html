@@ -820,8 +820,27 @@ function capDay(ts,dpt){
   let cum=0; for(let i=0;i<o.length;i++){ cum+=o[i].p; if(cum>=dpt-1e-9){ if(i===o.length-1) return ts; const hit=o[i].xt; return timed?o.filter((t,j)=>j<=i||t.xt<=hit):o.slice(0,i+1); } }
   return ts;
 }
+// Max position (lim, in minis; 10 micros = 1 mini). The sim maxes out the contracts: a single trade bigger than the limit
+// is cut to the most whole contracts that fit. With entry and exit times, a trade that would take the open position over
+// the limit is cut to the room left, or skipped when no whole contract fits; exits at the same minute are taken first.
+// Without times overlaps can't be seen, so only the single-trade trim applies. Returns {ts, skip, trim}.
+function capPos(ts,lim){
+  const out={ts,skip:0,trim:0}; if(!(lim>0)||!ts||!ts.length) return out;
+  const fit=ts.map(t=>{ if(t.me==null||t.me<=lim+1e-9) return t; const u=t.u||1, n=Math.floor(lim/u+1e-9); out.trim++;
+    if(n<1){ out.skip++; out.trim--; return null; } const k=n*u/t.me; return {...t,p:t.p*k,mae:t.mae!=null?t.mae*k:null,me:n*u}; });
+  let kept=fit.filter(Boolean);
+  if(kept.length>1&&kept.every(t=>t.et!=null&&t.xt!=null)){
+    const ev=[]; kept.forEach((t,i)=>{ if(t.me!=null){ ev.push([t.et,1,i]); ev.push([t.xt,0,i]); } });
+    ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]); const on=new Set(), drop=new Set(); let cur=0;
+    for(const [,isIn,i] of ev){ let t=kept[i];
+      if(isIn){ if(cur+t.me>lim+1e-9){ const u=t.u||1, n=Math.floor((lim-cur)/u+1e-9);
+          if(n<1){ drop.add(i); continue; } const k=n*u/t.me; t=kept[i]={...t,p:t.p*k,mae:t.mae!=null?t.mae*k:null,me:n*u}; out.trim++; }
+        on.add(i); cur+=t.me; } else if(on.has(i)){ on.delete(i); cur-=t.me; } }
+    if(drop.size){ out.skip+=drop.size; kept=kept.filter((_,i)=>!drop.has(i)); } }
+  out.ts=kept.length?kept:null; return out;
+}
 // trades: [{bot, d, p, mae, et, xt}] already sized ; returns {days, pnl, dip}
-function buildDaily(trades, bots, mult, from, to, useMae, dpt){
+function buildDaily(trades, bots, mult, from, to, useMae, dpt, lim){
   const set = new Set(bots); const map = new Map();
   let lo=Infinity, hi=-Infinity;
   for(const t of trades){ if(t.d<from||t.d>to) continue; if(t.d<lo) lo=t.d; if(t.d>hi) hi=t.d; }
@@ -830,7 +849,7 @@ function buildDaily(trades, bots, mult, from, to, useMae, dpt){
     const x=k===1?t:{...t,p:t.p*k,mae:t.mae!=null?t.mae*k:null};
     if(!map.has(t.d)) map.set(t.d,[]); map.get(t.d).push(x); }
   const days=[], pnl=[], dip=[], peak=[];
-  for(let d=lo; d<=hi; d++){ const ts=capDay(map.get(d),dpt); if(isWeekend(d)&&!ts) continue; days.push(d);
+  for(let d=lo; d<=hi; d++){ const raw=map.get(d), ts=capDay(capPos(raw,lim).ts,dpt); if(isWeekend(d)&&!raw) continue; days.push(d);
     if(ts){ let s=0; for(const t of ts) s+=t.p; pnl.push(s); dip.push(dayDip(ts,useMae)); peak.push(dayPeak(ts)); } else { pnl.push(0); dip.push(0); peak.push(0); } }
   return {days, pnl, dip, peak};
 }
@@ -921,17 +940,17 @@ function hedgeCheck(bots,used,FR){
 }
 // Biggest position held at once (in minis; 10 micros = 1 mini) across the combo's bots, and the days over the limit.
 // With entry and exit times trades that overlap are added up; without them each trade is taken on its own.
-function contractCheck(trades,bots,FR){
-  const set=new Set(bots), byDay=new Map(); let any=false, timed=true;
-  for(const t of trades){ if(!set.has(t.bot)||t.me==null) continue; any=true; if(t.et==null||t.xt==null) timed=false; if(!byDay.has(t.d)) byDay.set(t.d,[]); byDay.get(t.d).push(t); }
+function contractCheck(trades,bots,FR,from,to){
+  const set=new Set(bots), byDay=new Map(); let any=false, timed=true; from=from??-1e9; to=to??1e9;
+  for(const t of trades){ if(!set.has(t.bot)||t.me==null||t.d<from||t.d>to) continue; any=true; if(t.et==null||t.xt==null) timed=false; if(!byDay.has(t.d)) byDay.set(t.d,[]); byDay.get(t.d).push(t); }
   if(!any) return null;
-  let peak=0, over=0, worstD=null; const lim=FR&&FR.maxMinis!=null?FR.maxMinis:null;
+  let peak=0, over=0, worstD=null, skip=0, trim=0; const lim=FR&&FR.maxMinis!=null?FR.maxMinis:null;
   for(const [d,ts] of byDay){ let m=0;
     if(ts.every(t=>t.et!=null&&t.xt!=null)){ const ev=[]; for(const t of ts){ ev.push([t.et,1,t.me]); ev.push([t.xt,0,t.me]); }
       ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]); let cur=0; for(const e of ev){ cur+=e[1]?e[2]:-e[2]; if(cur>m) m=cur; } }
     else for(const t of ts) if(t.me>m) m=t.me;
-    m=Math.round(m*10)/10; if(m>peak){ peak=m; worstD=d; } if(lim!=null&&m>lim+1e-9) over++; }
-  return {peak,over,day:worstD,timed};
+    m=Math.round(m*10)/10; if(m>peak){ peak=m; worstD=d; } if(lim!=null&&m>lim+1e-9){ over++; const c=capPos(ts,lim); skip+=c.skip; trim+=c.trim; } }
+  return {peak,over,day:worstD,timed,skip,trim};
 }
 // Microscalping (share of profit from trades held a few seconds or less), the daily flat-by time, the longest
 // stretch with no trade (inactivity), and the busiest day by trade count.
@@ -947,8 +966,8 @@ function activityCheck(trades,bots,FR){
   let busy=0, busyDay=null; for(const [d,c] of perDay) if(c>busy){ busy=c; busyDay=d; }
   return {n, microShare:withSec&&tot>0?quick/tot*100:null, microTradeShare:withSec?quickN/withSec*100:null, microKnown:withSec, potN, potKnown, potShare:potN&&tot>0?potP/tot*100:null, mplN, mplKnown, mplDays:mplDays.size, flat, flatDays:flatDays.size, flatKnown, gap, gapFrom, busy, busyDay};
 }
-function firmChecks(trades,bots,used,FR){ if(!FR) return null; return {hedge:hedgeCheck(bots,used,FR),ct:contractCheck(trades,bots,FR),act:activityCheck(trades,bots,FR)}; }
-function rulesClean(fc,FR){ if(!fc) return true; if(fc.hedge.inDays||fc.hedge.xDays) return false; if(fc.ct&&FR.maxMinis!=null&&fc.ct.over) return false;
+function firmChecks(trades,bots,used,FR,from,to){ if(!FR) return null; return {hedge:hedgeCheck(bots,used,FR),ct:contractCheck(trades,bots,FR,from,to),act:activityCheck(trades,bots,FR)}; }
+function rulesClean(fc,FR){ if(!fc) return true; if(fc.hedge.inDays||fc.hedge.xDays) return false;
   const a=fc.act; if(a&&FR.microPct!=null&&a.microShare!=null&&a.microShare>FR.microPct) return false; if(a&&FR.mpl!=null&&a.mplN>=3) return false;
   if(a&&FR.microPct!=null&&FR.microTrades&&a.microTradeShare!=null&&a.microTradeShare>FR.microPct) return false; return true; }
 
@@ -973,18 +992,18 @@ self.onmessage = (e)=>{
   const post=(m)=>self.postMessage(m);
   if(mode==='accounts'){ runAccounts(e.data,R,from,to,post); return; }
   if(mode==='combo'){
-    const series=buildDaily(trades,bots,mult,from,to,R.useMae,R.dpt);
+    const series=buildDaily(trades,bots,mult,from,to,R.useMae,R.dpt,R.maxPos);
     const seq=sequential(series,starts,R);
     post({type:'progress',frac:.3,msg:'Sequential done. Running Monte Carlo…'});
     const mc=monteCarlo(series,R,mulberry32(R.seed));
-    post({type:'done',results:[{bots,seq,mc,fc:firmChecks(trades,bots,e.data.used,FR)}]});
+    post({type:'done',results:[{bots,seq,mc,fc:firmChecks(trades,bots,e.data.used,FR,from,to)}]});
     return;
   }
   // optimize
   let all=[]; for(let k=R.minSize;k<=Math.min(R.maxSize,bots.length);k++) all=all.concat(combos(bots,k));
   const res=[]; let lastPost=0;
   for(let i=0;i<all.length;i++){
-    const series=buildDaily(trades,all[i],mult,from,to,R.useMae,R.dpt);
+    const series=buildDaily(trades,all[i],mult,from,to,R.useMae,R.dpt,R.maxPos);
     const seq=sequential(series,starts,R);
     res.push({bots:all[i],seq,mc:null});
     const now=Date.now(); if(now-lastPost>120){ lastPost=now; post({type:'progress',frac:(i+1)/all.length*0.5,msg:`Sequential sim: ${i+1} of ${all.length} combos`}); }
@@ -1001,9 +1020,9 @@ self.onmessage = (e)=>{
     idx=[...s].sort((a,b)=>a-b);
   } else idx=[...Array(Math.min(R.topK,res.length)).keys()];
   idx.forEach((i,k)=>{
-    const series=buildDaily(trades,res[i].bots,mult,from,to,R.useMae,R.dpt);
+    const series=buildDaily(trades,res[i].bots,mult,from,to,R.useMae,R.dpt,R.maxPos);
     res[i].mc=monteCarlo(series,R,mulberry32(R.seed));
-    res[i].fc=firmChecks(trades,res[i].bots,e.data.used,FR);
+    res[i].fc=firmChecks(trades,res[i].bots,e.data.used,FR,from,to);
     post({type:'progress',frac:.5+(k+1)/idx.length*.5,msg:`Monte Carlo: ${k+1} of ${idx.length} combos`});
   });
   const out={type:'done',results:res,total:all.length,mcCount:idx.length};
@@ -1036,17 +1055,17 @@ function recommend(res,R,used,FR){
 
 // ---- accounts planner ----
 // All accounts share one calendar of days, so "same day" Monte Carlo can draw the same date for each account.
-function buildAligned(acctTrades,accs,from,to,useMae,dpt){
+function buildAligned(acctTrades,accs,from,to,useMae,dpt,lim){
   let lo=Infinity,hi=-Infinity; for(const tr of acctTrades) for(const t of tr){ if(t.d<from||t.d>to) continue; if(t.d<lo) lo=t.d; if(t.d>hi) hi=t.d; }
   if(lo===Infinity) return null;
   const maps=accs.map(()=>new Map()), traded=new Set();
   accs.forEach((a,k)=>{ const set=new Set(a.bots); for(const t of acctTrades[k]){ if(t.d<from||t.d>to||!set.has(t.bot)) continue; if(!maps[k].has(t.d)) maps[k].set(t.d,[]); maps[k].get(t.d).push(t); traded.add(t.d); } });
   const days=[]; for(let d=lo;d<=hi;d++){ if(isWeekend(d)&&!traded.has(d)) continue; days.push(d); }
-  return {days, series:maps.map(m=>{ const pnl=[],dip=[]; for(const d of days){ const ts=capDay(m.get(d),dpt); if(ts){ let s=0; for(const t of ts) s+=t.p; pnl.push(s); dip.push(dayDip(ts,useMae)); } else { pnl.push(0); dip.push(0); } } return {days,pnl,dip}; })};
+  return {days, series:maps.map(m=>{ const pnl=[],dip=[]; for(const d of days){ const ts=capDay(capPos(m.get(d),lim).ts,dpt); if(ts){ let s=0; for(const t of ts) s+=t.p; pnl.push(s); dip.push(dayDip(ts,useMae)); } else { pnl.push(0); dip.push(0); } } return {days,pnl,dip}; })};
 }
 function runAccounts(data,R,from,to,post){
   const accs=data.accounts, starts=data.starts, same=data.mcMode!=='indep';
-  const al=buildAligned(data.acctTrades,accs,from,to,R.useMae,R.dpt); if(!al){ post({type:'done',error:'No trades in the data window.'}); return; }
+  const al=buildAligned(data.acctTrades,accs,from,to,R.useMae,R.dpt,R.maxPos); if(!al){ post({type:'done',error:'No trades in the data window.'}); return; }
   const seqs=al.series.map(s=>sequential(s,starts,R));
   const bad=[]; let seqAll=0;
   starts.forEach((st,j)=>{ const res=seqs.map(s=>s.runs[j].res); const f=[]; res.forEach((r,k)=>{ if(r==='FAIL') f.push(k); });
@@ -1066,7 +1085,7 @@ function runAccounts(data,R,from,to,post){
     if(passes===accs.length) jAll++; if(fails===1) jOne++; if(fails>=2) jTwo++; failSum+=fails;
     if(t%1000===999) post({type:'progress',frac:(t+1)/N,msg:`Monte Carlo: ${t+1} of ${N} trials`});
   }
-  const FR=data.FR, fcs=accs.map((a,k)=>{ if(!FR) return null; const others=accs.filter((_,j)=>j!==k).flatMap(b=>b.bots); return {hedge:hedgeCheck(a.bots,others,FR),ct:contractCheck(data.acctTrades[k],a.bots,FR),act:activityCheck(data.acctTrades[k],a.bots,FR)}; });
+  const FR=data.FR, fcs=accs.map((a,k)=>{ if(!FR) return null; const others=accs.filter((_,j)=>j!==k).flatMap(b=>b.bots); return {hedge:hedgeCheck(a.bots,others,FR),ct:contractCheck(data.acctTrades[k],a.bots,FR,from,to),act:activityCheck(data.acctTrades[k],a.bots,FR)}; });
   post({type:'done',accounts:accs.map((a,k)=>({fc:fcs[k],seq:seqs[k],mc:{pass:per[k].pass/N*100,fail:per[k].fail/N*100,timeout:per[k].to/N*100,med:median(per[k].d)}})),
     joint:{allPass:jAll/N*100,oneFail:jOne/N*100,twoFail:jTwo/N*100,expFails:failSum/N,seqAll,starts:starts.length},bad});
 }
@@ -1770,12 +1789,13 @@ function ctSet(bot){ const v=+((settings.bots[bot]||{}).ct); return v>0?Math.rou
 function usedCt(c,bot,risk){ const o=ctSet(bot); if(o) return o; return Math.max(1,Math.round(c*(normMap.get(bot)||1)*risk)); }
 function tradeMult(t,risk){ const k=(normMap.get(t.bot)||1)*risk; if(!t.c) return k; return usedCt(t.c,t.bot,risk)/t.c; }
 // Contracts each strategy trades at the current settings, as text ("2 MES"), for the results
-function ctText(bot,risk){ const b=botStats.find(x=>x.bot===bot); if(!b||!b.c) return null; return usedCt(b.c,bot,risk)+(b.ins?' '+b.ins:' ct')+(ctSet(bot)?' (set)':''); }
+function ctText(bot,risk){ const b=botStats.find(x=>x.bot===bot); if(!b||!b.c) return null; const n=usedCt(b.c,bot,risk), u=sizeOf(b.ins), mx=+settings.maxMinis>0?+settings.maxMinis:null, cap=mx!=null&&n*u>mx+1e-9?Math.floor(mx/u+1e-9):null;
+  return (cap!=null?cap:n)+(b.ins?' '+b.ins:' ct')+(cap!=null?` (max, sized ${n})`:'')+(ctSet(bot)?' (set)':''); }
 function ctMap(bots,risk){ const o={}; for(const b of bots){ const t=ctText(b,risk); if(t) o[b]=t; } return o; }
 function ctLine(bots,meta,cls){ const m=meta&&meta.cts; if(!m) return ''; const parts=bots.filter(b=>m[b]).map(b=>`${esc(b)} <b>${esc(m[b])}</b>`); return parts.length?`<p class="${cls}">Contracts: ${parts.join(' · ')}</p>`:''; }
 // me = position size in minis after sizing (10 micros = 1 mini); null without a contracts column.
 function trades(risk){ if(risk==null) risk=+settings.risk||0; return allTrades.map(t=>{ const k=tradeMult(t,risk);
-  return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt,hs:t.hs,pm:t.ns&&t.et!=null&&t.xt!=null?(t.xt-t.et<1?1:0):null,fl:flatFlag(t),me:t.c?usedCt(t.c,t.bot,risk)*sizeOf(t.ins):null}; }); }
+  return {bot:t.bot,d:t.d,p:t.p*k,mae:t.mae!=null?t.mae*k:null,et:t.et,xt:t.xt,hs:t.hs,pm:t.ns&&t.et!=null&&t.xt!=null?(t.xt-t.et<1?1:0):null,fl:flatFlag(t),me:t.c?usedCt(t.c,t.bot,risk)*sizeOf(t.ins):null,u:t.c?sizeOf(t.ins):null}; }); }
 function useMae(){ return settings.intraday!=='0'; }
 function maeInfo(){ const n=allTrades.length, wm=allTrades.filter(t=>t.mae!=null).length, wt=allTrades.filter(t=>t.et!=null&&t.xt!=null).length; return {n,wm,wt}; }
 function computeBotStats(){
@@ -1981,7 +2001,7 @@ function rulesForEngine(){
   return {startBal:+s.startBal,target:+s.target,dd:+s.dd,floor:+s.floor||0,lockAt:s.lockAt===''?null:+s.lockAt,dll:(s.dll===''||s.dll==null||!(+s.dll>0))?null:+s.dll,dllMode:s.dllMode==='fail'?'fail':'stop',dpt:+s.dpt>0?+s.dpt:null,scale:parseTiers(s.scaleTiers),minDays:+s.minDays>1?+s.minDays:null,cons:+s.consPct>0&&+s.consPct<100?+s.consPct/100:null,
     seqPassPct:nn(s.seqPassPct),seqMaxFails:nn(s.seqMaxFails),seqExclTO:s.seqExclTO!=='0',seqMaxTOPct:nn(s.seqMaxTOPct),worstMax:nn(s.worstDayMax),noViab:s.useViab==='0',mcTrials:Math.max(100,+s.mcTrials|0),mcHorizon:Math.max(1,+s.mcHorizon|0),
     mcPassPct:nn(s.mcPassPct),mcMaxFail:nn(s.mcMaxFail),seed:+s.seed|0,minSize:Math.max(1,+s.minSize|0),maxSize:Math.max(1,+s.maxSize|0),topK:Math.max(1,+s.topK|0),
-    from:toDay(s.dataFrom)??-1e9, to:toDay(s.dataTo)??1e9, useMae:s.intraday!=='0'};
+    from:toDay(s.dataFrom)??-1e9, to:toDay(s.dataTo)??1e9, useMae:s.intraday!=='0', maxPos:+s.maxMinis>0?+s.maxMinis:null};
 }
 function nCombos(n,lo,hi){ let t=0; const C=(n,k)=>{let r=1;for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return Math.round(r);}; for(let k=lo;k<=Math.min(hi,n);k++) t+=C(n,k); return t; }
 function run(mode,wantRec){
@@ -2354,7 +2374,8 @@ function frItems(r,meta){
       if(!h.inDays&&!h.xDays) out.push({st:'ok',t:'No hedging: no two strategies held opposite positions in the same or related markets at the same time'+(FR.hedgeX!=='none'?(meta.acct?', including against the other accounts.':', including against strategies ticked as already running elsewhere.'):'.')}); } }
   if(FR&&FR.maxMinis!=null&&fc){ const c=fc.ct, L=FR.maxMinis;
     if(!c) out.push({st:'na',t:'Max position not checked: the file has no contracts column.'});
-    else if(c.over) out.push({st:'no',t:`Max position: up to ${c.peak} minis at once (on ${fmtDay(c.day)}), over the ${L} mini limit on ${plural(c.over,'day')}. Lower the risk per trade or use fewer strategies.`});
+    else if(c.over){ const sk=c.skip||0, tr=c.trim||0, did=[tr?`cut ${plural(tr,'trade')} down to the contracts that fit`:'', sk?`skipped ${plural(sk,'trade')} with no room left`:''].filter(Boolean).join(' and ');
+      out.push({st:'na',t:`Max position: the strategies would hold up to ${c.peak} minis at once (on ${fmtDay(c.day)}), over the ${L} mini limit on ${plural(c.over,'day')}. The sim ${did||'kept the position within the limit'}, so the account never held more than the max. The pass rates above already include this.`+(c.timed?'':' Some trades have no entry and exit times, so overlapping trades could not be checked.')}); }
     else out.push({st:'ok',t:`Max position: at most ${c.peak} mini${c.peak===1?'':'s'} at once, within the ${L} mini limit`+(c.timed?'.':'. Some trades have no entry and exit times, so overlapping trades could not be added up.')}); }
   const a=fc&&fc.act;
   if(FR&&a&&FR.microSec!=null&&FR.microPct!=null){
@@ -2383,7 +2404,7 @@ function frList(r,meta){ const it=frItems(r,meta); if(!it.length) return '';
   return `<ul class="fr">${it.map(x=>`<li class="${x.st}"><span class="i" aria-hidden="true">${x.st==='ok'?'✓':x.st==='no'?'!':'–'}</span><span>${x.t}</span></li>`).join('')}</ul>`; }
 function frBroken(r,meta){ return frItems(r,meta).filter(x=>x.st==='no').length; }
 function frShort(r,meta){ const fc=r.fc; if(!fc) return ''; const a=[]; if(fc.hedge.inDays) a.push('hedging in account '+fc.hedge.inDays+'d'); if(fc.hedge.xDays) a.push('hedging across accounts '+fc.hedge.xDays+'d');
-  if(fc.ct&&meta.FR&&meta.FR.maxMinis!=null&&fc.ct.over) a.push(`over ${meta.FR.maxMinis} minis ${fc.ct.over}d`);
+  
   const x=fc.act, F=meta.FR; if(x&&F){ if(F.microPct!=null&&x.microShare!=null&&x.microShare>F.microPct) a.push(`microscalping ${Math.round(x.microShare)}% of profit`);
     if(false&&F.flatBy&&x.flat) a.push(`open past ${F.flatBy} ET ${x.flat} trades`); if(F.inactDays&&x.gap>F.inactDays) a.push(`${x.gap} days without a trade`); if(F.mpl!=null&&x.mplN) a.push(`${x.mplN} trades past max position loss`); }
   return a.join('; '); }
