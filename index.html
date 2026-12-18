@@ -1828,8 +1828,8 @@ function perfIsOn(){ try{ return localStorage.getItem(PERF_KEY)==='1'; }catch(e)
 // Recent (slump check): each trade per contract, p = profit / contracts (profit already has commission taken out;
 // no contracts column: the trade as it is). Trades sorted by exit time, oldest first (ties keep file order). Every rolling
 // 20-trade window, stepping one trade, current (last) window included. pct = (windows below + half the windows equal) /
-// windows x 100. Needs 40 trades.
-const PERF_N=20, PERF_MIN_N=40;
+// windows x 100. Needs 20 trades.
+const PERF_N=20, PERF_MIN_N=20;
 const perfSpan=()=>'last '+PERF_N+' trades', perfLast=perfSpan;
 function perfRecentOf(list){
   if(!list||list.length<PERF_MIN_N) return null;
@@ -2860,18 +2860,21 @@ function tkRenderGlance(){
   const el=$('tkGlance'), r=tkRes, ok=!!(TK.bt&&r&&r.N&&r.bots&&r.bots.length); el.hidden=!ok; $('trackerPage').classList.toggle('ready',ok); if(!ok){ el.innerHTML=''; return; }
   const N=r.N, btNames=TK.bt?Object.keys(TK.bt.bots).sort((a,b)=>a.localeCompare(b)):[];
   const num=s=>{ const n=s.cnt?s.cnt[N]:(s.since||[]).length, p=s.cum?s.cum[N]:s.pnl;
-    return (s.status==='early'?`${n} of ${TK.min} trades`:`${s.now&&s.now.pct!=null?ord(s.now.pct)+' pct · ':''}${n} trade${n===1?'':'s'}`)+` · ${money(p,true)}`; };
-  const row=(s,name,sub,isCombo)=>{ const st=s.status||'early', c=TK_ST[st][1], v=isCombo?'combo':s.name;
-    const B=!isCombo&&s.bt&&TK.bt.bots[s.bt], rc=B?(allTrades.some(t=>t.bot===s.bt)?perfRecent(s.bt):perfRecentOf(B.d.map((d,i)=>({p:B.p[i]/(B.m&&B.m[i]>0?B.m[i]:1),k:d*1440,d})))):null;
+    return (s.status==='early'?`${n} of ${TK.min} live trades`:`${s.now&&s.now.pct!=null?ord(s.now.pct)+' pct · ':''}${n} trade${n===1?'':'s'}`)+` · ${money(p,true)}`; };
+  const recentOf=s=>{ const B=s&&s.bt&&TK.bt.bots[s.bt]; return B?(allTrades.some(t=>t.bot===s.bt)?perfRecent(s.bt):perfRecentOf(B.d.map((d,i)=>({p:B.p[i]/(B.m&&B.m[i]>0?B.m[i]:1),k:d*1440,d})))):null; };
+  // too few live trades: judge by the backtest slump check (in at the Tick them threshold or better)
+  const early=s=>{ if(s.status!=='early') return null; const rc=recentOf(s); if(!rc) return {ok:null,say:`Too early to tell: fewer than ${PERF_MIN_N} backtest trades`}; const ok=rc.pct>=perfMin(); return {ok,say:`${ok?'Inside the cone':'Slump'} (backtest, ${ord(rc.pct)})`}; };
+  const row=(s,name,sub,isCombo)=>{ const st=s.status||'early', E=isCombo?null:early(s), c=E&&E.ok!=null?(E.ok?'good':'bad'):TK_ST[st][1], v=isCombo?'combo':s.name;
+    const rc=isCombo?null:recentOf(s);
     const two=isCombo?'':`<span class="pair"><span><small>Recent</small>${rc?`<span class="tk-pill s-${perfCls(rc.pct)}" title="${esc(perfTip(rc))}">${ord(rc.pct)}</span>`:'<span class="tk-pill s-mute">—</span>'}</span><span><small>Live</small>${s.now&&s.now.pct!=null?`<span class="tk-pill s-${s.status==='early'?'mute':perfCls(s.now.pct)}">${ord(s.now.pct)}</span>`:'<span class="tk-pill s-mute">—</span>'}</span></span>`;
-    return `<button type="button" class="tk-row${isCombo?' combo':''}${tkView===v?' sel':''}" data-view="${esc(v)}"><span class="dot ${c}" aria-hidden="true"></span><span class="nm">${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="say ${c}">${esc(tkGlSay(s))}${two}</span><span class="num">${num(s)}</span></button>`; };
+    return `<button type="button" class="tk-row${isCombo?' combo':''}${tkView===v?' sel':''}" data-view="${esc(v)}"><span class="dot ${c}" aria-hidden="true"></span><span class="nm">${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="say ${c}">${esc(E?E.say:tkGlSay(s))}${two}</span><span class="num">${num(s)}</span></button>`; };
   const rank={pull:0,below:1,watch:2,fine:3,above:4,early:5,off:6};
   const bots=r.bots.filter(b=>b.bt).sort((a,b)=>(rank[a.status]??9)-(rank[b.status]??9)||a.name.localeCompare(b.name));
   const nomatch=r.bots.filter(b=>!b.bt).map(b=>`<div class="tk-row"><span class="dot mute" aria-hidden="true"></span><span class="nm">${esc(b.name)}</span><span class="say mute">Which backtest strategy is this? <select data-bot="${esc(b.name)}" data-k="match" aria-label="Backtest strategy for ${esc(b.name)}"><option value="">No match</option>${btNames.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select></span><span class="num"></span></div>`).join('');
-  const inC=bots.filter(b=>['fine','watch','above'].includes(b.status)).length, outC=bots.filter(b=>['below','pull'].includes(b.status)).length;
+  const inC=bots.filter(b=>['fine','watch','above'].includes(b.status)||(early(b)||{}).ok===true).length, outC=bots.filter(b=>['below','pull'].includes(b.status)||(early(b)||{}).ok===false).length;
   el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 style="font-size:1.1rem;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:700">Inside the cone?</h2><span class="hint">Live since ${shortDay(r.start)}, last trade ${shortDay(r.last)} · ${inC} inside, ${outC} outside${bots.length-inC-outC?`, ${bots.length-inC-outC} too early or not used`:''}</span></div>
     <div class="tk-glist">${r.combo&&r.combo.cone?row(r.combo,'All strategies together',`${r.used.length} strateg${r.used.length===1?'y':'ies'}`,true):''}${bots.map(b=>row(b,b.name,b.bt!==b.name?'backtest: '+b.bt:'' ,false)).join('')}${nomatch}</div>
-    <p class="hint" style="margin:0">The cone is the range the backtest says is normal by now (5th to 95th percentile). <b>Recent</b> ranks each strategy's last ${PERF_N} backtest trades (per contract) against every rolling ${PERF_N}-trade window in the backtest; <b>Live</b> is where its live trades sit in the cone. Click a strategy to see its chart below.</p>`;
+    <p class="hint" style="margin:0">The cone is the range the backtest says is normal by now (5th to 95th percentile). <b>Recent</b> ranks each strategy's last ${PERF_N} backtest trades (per contract) against every rolling ${PERF_N}-trade window in the backtest; <b>Live</b> is where its live trades sit in the cone. Until a strategy has ${TK.min} live trades, it is judged by Recent alone (in at the ${ord(perfMin())} or better). Click a strategy to see its chart below.</p>`;
 }
 $('tkGlance').addEventListener('click',e=>{ const b=e.target.closest('button[data-view]'); if(!b) return; tkView=b.dataset.view; tkRenderGlance(); tkRenderCombo(); tkRenderBots(); $('tkCombo').scrollIntoView({behavior:'smooth',block:'nearest'}); });
 $('tkGlance').addEventListener('change',e=>{ const el=e.target; if(el.dataset.k!=='match') return; TK.match[el.dataset.bot]=el.value; tkSave(); tkRender(); });
