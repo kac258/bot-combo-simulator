@@ -1,5 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Prop Challenge Simulator</title>
+<meta name="claude:search" content="A browser tool that simulates prop-firm trading challenges. Load backtest trade files or type a few stats to see how often strategies would pass a firm's rules, with a live tracker page. Warm light layout with teal accents, cards and result tables.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e6b63'/%3E%3Cpath d='M6 19l5.5-4 4 3 8-9' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='23.5' cy='9' r='2.4' fill='white'/%3E%3C/svg%3E">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -382,6 +383,13 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
 .wrap.simple .tk-verdict .tk-vright{flex-basis:100%}
 .tk-chart{max-height:380px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.sitefoot{border-top:1px solid var(--line);margin-top:12px;padding-top:20px;display:flex;flex-direction:column;gap:16px;color:var(--muted);font-size:.84rem;scroll-margin-top:16px}
+.sitefoot h2{margin-bottom:6px}
+.sitefoot h3{font-size:.86rem;color:var(--ink);margin:0 0 4px;font-weight:600}
+.sitefoot p{margin:0 0 6px;max-width:75ch}
+.foot-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.aboutlink{font-size:.86rem;font-weight:600;text-decoration:none;padding:8px 4px}
+.aboutlink:hover{text-decoration:underline}
 </style>
 
 <div class="wrap">
@@ -392,6 +400,7 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
     </div>
     <div class="modebar">
       <nav class="pagenav" id="pageNav" aria-label="Pages"><button type="button" data-page="sim" aria-pressed="true">Simulator</button><button type="button" data-page="track" aria-pressed="false">Live tracker</button></nav>
+      <a class="aboutlink" href="#about">About</a>
       <label class="advswitch"><input type="checkbox" id="advSwitch" role="switch"><span class="track" aria-hidden="true"><i></i></span>Show advanced options</label>
     </div>
   </header>
@@ -769,6 +778,21 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
       </section>
     </div>
   </div>
+
+  <footer class="sitefoot" id="about">
+    <div>
+      <h2>About this tool</h2>
+      <p>Prop Challenge Simulator is a free tool for futures traders who trade prop-firm accounts, whether with automated strategies, TradingView alerts or by hand. Load your backtest trades, or type a few stats, and see how often your strategies would pass a firm's challenge, and why they fail when they don't.</p>
+      <p>It was built by a futures trader who runs automated strategies on prop accounts, to answer one question honestly before paying for a challenge: is this likely to pass?</p>
+      <p>It is an independent tool. It is not owned by, endorsed by or connected to any prop firm. Firm rules are checked against each firm's own website, but firms change their rules, so always confirm on the firm's site before you buy.</p>
+    </div>
+    <div class="foot-cols">
+      <div><h3>Your data</h3><p>Everything runs in your browser. Your trades are never uploaded or seen by anyone.</p></div>
+      <div><h3>Affiliate disclosure</h3><p>Some links to prop firms on this site may be affiliate links. If you buy an account through one, this site may earn a commission at no extra cost to you. It never changes the results: every firm goes through the same simulation.</p></div>
+      <div><h3>Not financial advice</h3><p>Results are simulations based on past trades. They are not a promise of future results or a recommendation to buy any account. Trading futures carries a risk of loss.</p></div>
+      <div><h3>Contact</h3><p>Questions, ideas, or a firm you'd like added? Email <a href="mailto:[your contact email]">[your contact email]</a>.</p></div>
+    </div>
+  </footer>
 </div>
 
 <!-- Excel reader (SheetJS 0.18.5, Apache-2.0), started only when an Excel file is opened -->
