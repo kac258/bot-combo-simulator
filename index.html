@@ -499,7 +499,7 @@ button.tk-row:hover{background:var(--sunk);border-color:var(--line)}
       <fieldset>
         <details class="fold"><summary>Sizing</summary><div class="foldbody">
         <div class="row"><label for="autoSize">Size each strategy to 1%</label><select id="autoSize" style="font-family:var(--sans)"><option value="auto">Automatic</option><option value="on">Always scale</option><option value="off">Use file as filed</option></select></div>
-        <p class="hint" id="sizeHint">Risk per trade % is set at the top of the page. The trades are treated as 1% risk, then multiplied by that number: 2 doubles every strategy, 0.5 halves it. When the file has a contracts column, every trade is rounded to the nearest whole contract (never below 1), and the Strategies table shows the contracts used. To fix a strategy at a set number of contracts, type it in the Strategies table; that strategy then ignores the risk setting. Leave the box blank for automatic sizing. "Always scale" first resizes each strategy so its worst loss equals 1% of the starting balance, which suits backtests run at any contract size. "Automatic" leaves a file alone when every strategy's worst loss is already close to 1%.</p>
+        <p class="hint" id="sizeHint">Risk per trade % is set at the top of the page. The trades are treated as 1% risk, then multiplied by that number: 2 doubles every strategy, 0.5 halves it. When the file has a contracts column, every trade is rounded to the nearest whole contract (never below 1), and the Strategies table shows the contracts used. Without one, the file is used at whole multiples of its own size (1x, 2x, 3x), never less. To fix a strategy at a set number of contracts, type it in the Strategies table; that strategy then ignores the risk setting. Leave the box blank for automatic sizing. "Always scale" first resizes each strategy so its worst loss equals 1% of the starting balance, which suits backtests run at any contract size. "Automatic" leaves a file alone when every strategy's worst loss is already close to 1%.</p>
         </div></details>
       </fieldset>
       <fieldset>
@@ -1415,7 +1415,7 @@ function renderAssumptions(){ const el=$('assumePanel'); if(!el) return; const R
   const items=[
     '<b>Your trades are the future:</b> the results replay the trades in your file. Live trading can do worse than a backtest (fills, slippage, and rules tuned to past data).',
     '<b>Costs:</b> the profit column is used as it is. If your export does not include commission and slippage, results are too optimistic.',
-    `<b>Sizing:</b> each file is treated as 1% risk and multiplied by your risk setting (now ${risk}%). Trades are rounded to whole contracts, never below 1.`,
+    `<b>Sizing:</b> each file is treated as 1% risk and multiplied by your risk setting (now ${risk}%). Trades are rounded to whole contracts, never below 1. A file with no contracts column is used at whole multiples of its own size, never below 1x.`,
     '<b>Strategies share one account:</b> the strategies in a combo trade together and their daily results are added up on the real dates they happened, so bad days they share are kept.',
     settings.intraday!=='0'?'<b>Intraday dips:</b> each trade\'s MAE (how far it went against you) counts against the floor, and trades open at the same time have their dips added. Trades without an MAE use their closed loss. The firm\'s drawdown is modelled as end-of-day; intraday trailing drawdown is not modelled.':'<b>Intraday dips are off:</b> only closed end-of-day results are checked, so a trade that dipped through the floor before recovering is not caught.',
     '<b>Real start dates:</b> each start date plays the real days that followed it. Late start dates have less data left and may "run out of data".',
@@ -1783,13 +1783,15 @@ function fitDates(){
 $('fitDates').onclick=()=>{ fitDates(); setStatus('Start dates set to fit this file.'); };
 
 // Multiplier on one trade's P&L at a risk %: 1% sizing x risk, rounded to whole contracts when the file has a
-// contracts column (never below 1 contract). Without contracts the multiplier stays as calculated.
+// contracts column (never below 1 contract). Without contracts the size in the file counts as one unit, so the multiplier
+// is a whole number too (never below 1): a fraction of an unknown size may not be tradable.
 // A contract count typed for a strategy replaces the risk-based sizing for that strategy (files with a contracts column only).
 function ctSet(bot){ const v=+((settings.bots[bot]||{}).ct); return v>0?Math.round(v):null; }
 function usedCt(c,bot,risk){ const o=ctSet(bot); if(o) return o; return Math.max(1,Math.round(c*(normMap.get(bot)||1)*risk)); }
-function tradeMult(t,risk){ const k=(normMap.get(t.bot)||1)*risk; if(!t.c) return k; return usedCt(t.c,t.bot,risk)/t.c; }
+function fileUnits(bot,risk){ return Math.max(1,Math.round((normMap.get(bot)||1)*risk)); }
+function tradeMult(t,risk){ if(!t.c) return fileUnits(t.bot,risk); return usedCt(t.c,t.bot,risk)/t.c; }
 // Contracts each strategy trades at the current settings, as text ("2 MES"), for the results
-function ctText(bot,risk){ const b=botStats.find(x=>x.bot===bot); if(!b||!b.c) return null; const n=usedCt(b.c,bot,risk), u=sizeOf(b.ins), mx=+settings.maxMinis>0?+settings.maxMinis:null, cap=mx!=null&&n*u>mx+1e-9?Math.floor(mx/u+1e-9):null;
+function ctText(bot,risk){ const b=botStats.find(x=>x.bot===bot); if(!b) return null; if(!b.c) return fileUnits(bot,risk)+'x the file size'; const n=usedCt(b.c,bot,risk), u=sizeOf(b.ins), mx=+settings.maxMinis>0?+settings.maxMinis:null, cap=mx!=null&&n*u>mx+1e-9?Math.floor(mx/u+1e-9):null;
   return (cap!=null?cap:n)+(b.ins?' '+b.ins:' ct')+(cap!=null?` (max, sized ${n})`:'')+(ctSet(bot)?' (set)':''); }
 function ctMap(bots,risk){ const o={}; for(const b of bots){ const t=ctText(b,risk); if(t) o[b]=t; } return o; }
 function ctLine(bots,meta,cls){ const m=meta&&meta.cts; if(!m) return ''; const parts=bots.filter(b=>m[b]).map(b=>`${esc(b)} <b>${esc(m[b])}</b>`); return parts.length?`<p class="${cls}">Contracts: ${parts.join(' · ')}</p>`:''; }
@@ -1823,15 +1825,16 @@ function updateSizing(){
     sizeInfoText=`Sizing: each strategy is scaled so its worst loss is ${usd(ref)} (1% of ${usd(+settings.startBal||50000)}). The factor for each strategy is in the Strategies table (Advanced). Worst losses in the files ran from ${usd(-lo)} to ${usd(-hi)}.`; }
   else sizeInfoText= mode==='off' ? 'Sizing: files are used as filed, treated as 1% risk per trade.'
     : `Sizing: these files already look sized to about 1% risk (worst trades ${usd(-lo)} to ${usd(-hi)} against ${usd(ref)} for 1%), so they are used as filed.`;
+  const nc=botStats.filter(b=>!b.c).map(b=>b.bot); if(nc.length) sizeInfoText+=` No contracts column for ${nc.length===botStats.length?'these trades':nc.join(', ')}: used at whole multiples of the size in the file (1x, 2x, 3x), never less than 1x. Include a contracts or quantity column to test smaller sizes.`;
 }
 // Sizing: after the 1% sizing above, every strategy's P&L is multiplied by the risk % (2 = double, 0.5 = half)
 function eff(bot){ return effWith(settings,bot); }
 function effWith(S,bot){ return {mult:(+S.risk||0)}; }
-function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b.c?usedCt(b.c,b.bot,m)/b.c:m*nf;
+function botCells(row,b){ const m=eff(b.bot).mult, nf=normMap.get(b.bot)||1, k=b.c?usedCt(b.c,b.bot,m)/b.c:fileUnits(b.bot,m);
   if(b.c){ const auto=Math.max(1,Math.round(b.c*nf*m)), o=ctSet(b.bot), n=esc(b.bot);
     if(!row.cells[4].querySelector('input')) row.cells[4].innerHTML=`<span class="ctin"><span>${b.c} →</span><input type="number" min="1" step="1" data-bot="${n}" data-k="ct" aria-label="Contracts for ${n} (blank = automatic)"><span>${esc(b.ins||'ct')}</span></span>`;
     const inp=row.cells[4].querySelector('input'); inp.placeholder=auto; if(document.activeElement!==inp) inp.value=o||''; inp.title=o?'Set by you. Clear it to go back to automatic sizing ('+auto+').':'Automatic from your risk setting. Type a number to set it yourself.'; }
-  else row.cells[4].textContent=normMap.has(b.bot)?'×'+nf.toFixed(2):'—';
+  else { row.cells[4].textContent=k+'x file'; row.cells[4].title='No contracts column in the file, so it is used at whole multiples of its own size.'; }
   row.cells[5].textContent=money(b.total*k,true); row.cells[5].className=b.total*k<0?'neg':'pos';
   row.cells[6].textContent=money(b.worst*k); row.cells[6].classList.add('neg'); }
 function renderBots(){ $('botsPanel').hidden=!botStats.length;
@@ -2503,7 +2506,7 @@ function buildCSV(results,meta,name){
    ['MC viable if pass % >=',s.mcPassPct],['MC viable if fail % <=',s.mcMaxFail],['Random seed',s.seed],['Data from',s.dataFrom||'Start of file'],['Data to',s.dataTo||'End of file'],
    ['Optimizer min strategies',s.minSize],['Optimizer max strategies',s.maxSize],['MC run on top',s.topK]].forEach(r=>L.push(r));
   L.push([]); L.push(['BOTS (trades treated as 1% risk, then multiplied by risk %)']); L.push(['Strategy','Scale to 1% (from worst loss)','Risk %','Total multiplier on file P&L']);
-  meta.bots.forEach(b=>{ const nf=meta.norm&&meta.norm[b]!=null?meta.norm[b]:1; L.push([b,meta.sizeActive&&(s.autoSize==='on'||nf!==1)?nf.toFixed(3):'as filed',s.risk,(nf*effWith(s,b).mult).toFixed(3)]); });
+  meta.bots.forEach(b=>{ const nf=meta.norm&&meta.norm[b]!=null?meta.norm[b]:1; L.push([b,meta.sizeActive&&(s.autoSize==='on'||nf!==1)?nf.toFixed(3):'as filed',s.risk,(x=>x?x[1]:(nf*effWith(s,b).mult).toFixed(3))(/^(\d+)x the file size/.exec((meta.cts||{})[b]||''))]); });
   if(results.length===1){ L.push([]); L.push(['START DATES']); L.push(['Start','Result','Reason','Ended','Trading days','Final balance','Min cushion']);
     results[0].seq.runs.forEach(x=>L.push([fmtDay(x.start),x.res,x.why||'',x.end==null?'':fmtDay(x.end),x.n,r0(x.bal),r0(x.minC)])); }
   return L.map(r=>r.map(csvEsc).join(',')).join('\r\n');
