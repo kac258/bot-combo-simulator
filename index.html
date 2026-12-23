@@ -1660,7 +1660,7 @@ function buildExcelFile(buf,name){
 }
 // Commission: is the profit column already net of commission? 'auto' works it out:
 // 1. profit header says gross -> not net. 2. a gross/raw profit column next to it: if profit = that - commission on most
-// rows -> net; if profit = that -> not net. 3. profit header says net or scaled -> net. 4. otherwise net (NinjaTrader's
+// rows -> net; if profit = that and it is called gross -> not net ("raw" can just mean before resizing, so it proves nothing). 3. profit header says net or scaled -> net. 4. otherwise net (NinjaTrader's
 // Profit already has commission taken out). Commission is taken off only when the profit is not net.
 function commNet(f){
   const {rows,map,headers}=f; if(!(map.cm>=0)) return {net:true,why:'no commission column'};
@@ -1672,7 +1672,7 @@ function commNet(f){
     for(const r of rows){ const a=parseMoney(r[map.pnl]), b=parseMoney(r[g]), c=parseMoney(r[map.cm]); if(a==null||b==null||c==null||!c) continue; n++;
       if(Math.abs(a-(b-Math.abs(c)))<0.011) netHit++; else if(Math.abs(a-b)<0.011) same++; }
     if(n>=5&&netHit>=n*0.8) return {net:true,why:`profit = ${headers[g]} minus commission`};
-    if(n>=5&&same>=n*0.8) return {net:false,why:`profit = ${headers[g]}, before commission`}; }
+    if(n>=5&&same>=n*0.8&&/gross/.test(hn[g])) return {net:false,why:`profit = ${headers[g]}, before commission`}; }
   if(/net|scaled/.test(ph)) return {net:true,why:'the profit column is net'};
   return {net:true,why:'assumed, as in NinjaTrader exports'}; }
 function processFile(f){
